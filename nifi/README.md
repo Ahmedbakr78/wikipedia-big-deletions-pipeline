@@ -26,6 +26,8 @@ python3 build_template.py --check  # CI: fail if the XML is stale
 
 ## Processors
 
+<img src="../docs/diagrams/nifi-flow.svg" alt="NiFi processor graph" width="100%">
+
 ```
 InvokeHTTP (live API)  --+
                         +--> SplitJson --> EvaluateJsonPath --> UpdateAttribute --> RouteOnAttribute --alerts--> AttributesToJSON --> PublishKafka_2_6 --> LogAttribute

@@ -60,6 +60,11 @@ def test_privacy_editor_handles_are_hashed_and_dropped():
     assert "approx_count_distinct" in STREAM
 
 
+def test_replay_reads_the_multiline_fallback():
+    # the saved API response is one pretty-printed JSON document
+    assert 'option("multiLine", "true")' in STREAM
+
+
 def test_run_script_has_the_kafka_package():
     assert "--packages" in RUN
     assert "org.apache.spark:spark-sql-kafka-0-10_" in RUN

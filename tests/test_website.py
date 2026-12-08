@@ -117,8 +117,17 @@ def test_responsive_layout_and_mobile_drawer(css):
 def test_theme_toggle_and_account_controls_exist(html):
     for needle in ('id="theme-toggle"', 'id="view-account"', 'id="accent-swatches"',
                    'id="density-seg"', 'id="font-scale"', 'id="motion-toggle"',
-                   'id="silent-toggle"', 'id="settings-export"', 'id="clear-data"'):
+                   'id="silent-toggle"', 'id="settings-export"', 'id="clear-data"',
+                   'id="threshold-range"', 'id="pg-oldlen"', 'id="pg-newlen"',
+                   'id="collapse-btn"'):
         assert needle in html, needle
+
+
+def test_threshold_and_sidebar_are_wired(css, js):
+    assert '[data-sidebar="collapsed"]' in css
+    assert "RULES.threshold = settings.threshold" in js
+    assert "updatePlayground" in js
+    assert "function updateRuleLabels" in js
 
 
 def test_all_views_and_nav_links_are_present(html):

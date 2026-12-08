@@ -6,7 +6,7 @@
 
 **Selected Topic 7** · Real-Time Data Pipeline Projects · **Provided by Ahmed Abobakr**
 
-[![Tests](https://img.shields.io/badge/tests-91%20passed-brightgreen)](#testing)
+[![Tests](https://img.shields.io/badge/tests-93%20passed-brightgreen)](#testing)
 [![Apache NiFi](https://img.shields.io/badge/Apache%20NiFi-1.28.1-728da3)](https://nifi.apache.org/)
 [![Apache Kafka](https://img.shields.io/badge/Apache%20Kafka-one%20local%20broker-231f20)](https://kafka.apache.org/)
 [![Apache Spark](https://img.shields.io/badge/Apache%20Spark-3.5.1-e25a1c)](https://spark.apache.org/)
@@ -116,7 +116,7 @@ Prerequisites: JDK 21, NiFi 1.28.1, one Kafka broker, Spark 3.5.1, Python 3.
 ```bash
 # 0) tests -- no Java needed
 pip install -r requirements-dev.txt
-python3 -m pytest tests -q                 # 91 passed
+python3 -m pytest tests -q                 # 93 passed
 
 # 1) Kafka topic
 cd kafka && ./create-topics.sh             # creates wiki-deletions
@@ -165,7 +165,7 @@ Full details: [`docs/SETUP.md`](docs/SETUP.md) ·
 │   ├── smoke_test_source.sh         # 10-minute source check
 │   ├── fetch_fallback.sh            # save + anonymise a live response
 │   └── verify_all.sh                # every offline check
-├── tests/                           # 91 tests, no Java needed
+├── tests/                           # 93 tests, no Java needed
 ├── docs/
 │   ├── ARCHITECTURE.md              ├── PRESENTATION.md
 │   ├── SETUP.md                     ├── ETHICS.md
@@ -253,10 +253,10 @@ logic in batch mode without Kafka.
 
 ## Testing
 
-91 automated tests, none of which need Java/Spark/NiFi:
+93 automated tests, none of which need Java/Spark/NiFi:
 
 ```bash
-python3 -m pytest tests -q      # 91 passed
+python3 -m pytest tests -q      # 93 passed
 ./scripts/verify_all.sh         # tests + template freshness + compile + website
 ```
 
@@ -273,6 +273,22 @@ The six manual checklist tests (source, filter, Kafka, end-to-end, restart,
 back-pressure) are documented one by one with commands, expected results and
 screenshot checklists in [`docs/TEST_EVIDENCE.md`](docs/TEST_EVIDENCE.md).
 
+### Really executed (JDK 21 · Spark 3.5.1 · Kafka 3.9.1)
+
+```
+spark-submit --master 'local[4]' spark/wiki_deletions_stream.py \
+  --replay data/fallback_recentchanges.json --json
+  -> 12 alerts, 5 windows, matches data/expected_counts.json
+
+kafka/create-topics.sh -> wiki-deletions created
+kafka/produce-sample.sh -> 12 messages; kafka/consume.sh -n 12 -> exactly those 12
+spark-submit --packages ... wiki_deletions_stream.py --trigger "5 seconds"
+  -> windows printed only after the watermark closed them
+restart with the same checkpoints/ -> resumed at batch 5, only new windows
+```
+
+Outputs are kept in [`docs/evidence/`](docs/evidence/).
+
 ## The control room website
 
 A dependency-free dashboard in `website/`: open `index.html` -- no build, no
@@ -284,11 +300,14 @@ server, no network.
 </p>
 
 - **Light / dark / system** themes, five accent colours, density and font scale.
-- **Mobile ready**: the sidebar becomes a drawer below 960 px.
+- **Mobile ready**: the sidebar becomes a drawer below 960 px (and folds to an
+  icon rail on desktop).
 - **No scrollbars** anywhere (content still scrolls).
 - **Silent reload**: updates happen in place, with no entrance animations.
 - **Live simulator** replaying the fallback through the same rules, with
   start/pause/step/reset and four speeds.
+- **Rules playground** and a **configurable alert threshold** (1 000-20 000 B)
+  that re-classifies the demo instantly.
 - **Alerts explorer** with search, reason filter, sort, JSON/CSV export.
 - **Account panel** with profile, appearance, notifications, behaviour,
   backup/import, reset and clear-data controls.
@@ -325,7 +344,7 @@ printed.
 
 - **v1.0.0** -- first complete release: NiFi flow generator + template, Kafka
   scripts, Spark streaming job with windowed aggregation, fallback data,
-  91 tests, full docs and the control room dashboard.
+  93 tests, full docs and the control room dashboard.
 - Unreleased ideas: a second Kafka topic for dead letters, Grafana/console
   sink, multi-broker profile.
 

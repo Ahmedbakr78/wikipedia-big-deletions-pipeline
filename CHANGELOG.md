@@ -6,6 +6,13 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- Website: rules playground, configurable alert threshold (1 000-20 000 B),
+  collapsible desktop sidebar.
+- Spark: real end-to-end run on JDK 21 + Spark 3.5.1; fixed `multiLine` JSON
+  reading for the pretty-printed fallback and UTC window labels.
+- Docs: real-run evidence in `docs/evidence/`.
+
 ### Ideas
 - A dead-letter Kafka topic for malformed records.
 - Optional Grafana/JSON console sink next to the readable output.

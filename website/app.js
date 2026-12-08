@@ -76,6 +76,8 @@ const DEFAULTS = {
   autoStart: false,
   speed: 600,
   consoleLimit: 300,
+  threshold: 5000,          // big-deletion cutoff in bytes
+  sidebarCollapsed: false,
   displayName: "Ahmed Abobakr",
   role: "Pipeline engineer",
 };
@@ -115,6 +117,7 @@ function applySettings() {
   root.dataset.accent = settings.accent;
   root.dataset.density = settings.density;
   root.dataset.motion = settings.motion ? "full" : "reduced";
+  root.dataset.sidebar = settings.sidebarCollapsed ? "collapsed" : "expanded";
   root.style.setProperty("--font-scale", String(settings.fontScale / 100));
 
   const bg = getComputedStyle(root).getPropertyValue("--bg").trim();
@@ -126,6 +129,7 @@ function applySettings() {
    The rules -- an exact port of spark/wiki_deletions_lib.py
    -------------------------------------------------------------------------- */
 const RULES = { threshold: 5000, massRatioPercent: 80, massMinBytes: 2000, windowMinutes: 5 };
+RULES.threshold = Number(settings.threshold) > 0 ? Number(settings.threshold) : RULES.threshold;
 
 const REASON_LABEL = {
   "big-deletion": "Big deletion",
@@ -454,6 +458,7 @@ function renderAll() {
   renderChartAndWindows();
   renderAlerts();
   renderMiniAlerts();
+  renderOverviewStats();
 }
 
 /* --------------------------------------------------------------------------
@@ -625,12 +630,43 @@ function syncControls() {
   $("#default-speed").value = String(settings.speed);
   $("#demo-speed").value = String(settings.speed);
   $("#console-limit").value = String(settings.consoleLimit);
+  $("#threshold-range").value = String(settings.threshold);
+  $("#threshold-label").textContent = fmtInt(settings.threshold);
+  updateRuleLabels();
+  updatePlayground();
   $("#profile-name").value = settings.displayName;
   $("#profile-role").value = settings.role;
   const initials = (settings.displayName || "?")
     .split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0].toUpperCase()).join("") || "?";
   $("#profile-avatar").textContent = initials;
   $("#avatar-btn").textContent = initials;
+}
+
+/* --------------------------------------------------------------------------
+   Threshold + rules playground
+   -------------------------------------------------------------------------- */
+function updateRuleLabels() {
+  $("#rule-threshold-code").textContent = `delta \u2264 -${fmtInt(RULES.threshold)} B`;
+}
+
+function updatePlayground() {
+  const oldlen = toInt($("#pg-oldlen").value);
+  const newlen = toInt($("#pg-newlen").value);
+  const verdict = $("#pg-verdict");
+  const detail = $("#pg-detail");
+  if (oldlen === null || newlen === null || oldlen < 0 || newlen < 0) {
+    verdict.className = "chip";
+    verdict.textContent = "enter sizes";
+    detail.textContent = "";
+    return;
+  }
+  const decision = classify({ oldlen, newlen });
+  const delta = newlen - oldlen;
+  const pct = oldlen > 0 && delta < 0 ? Math.round((-delta / oldlen) * 1000) / 10 : 0;
+  verdict.className = `chip ${decision.keep ? decision.reason : ""}`;
+  verdict.textContent = decision.keep ? `keep \u00b7 ${REASON_LABEL[decision.reason]}` : "drop";
+  detail.textContent = `delta = ${delta >= 0 ? "+" : ""}${fmtInt(delta)} B \u00b7 ` +
+    (delta < 0 ? `${pct}% removed` : "no text removed");
 }
 
 /* --------------------------------------------------------------------------
@@ -671,6 +707,9 @@ const FEATURES = [
       { icon: "#i-keyboard", title: "Command palette", desc: "Ctrl K or / to jump anywhere and run actions." },
       { icon: "#i-code", title: "Keyboard shortcuts", desc: "1-6 switch views, T toggles theme, P starts the pipeline." },
       { icon: "#i-play", title: "Live simulator", desc: "Start, pause, step, reset and four speeds, replaying the fallback data." },
+      { icon: "#i-sliders", title: "Rules playground", desc: "Type oldlen and newlen and see instantly which rule fires and why." },
+      { icon: "#i-filter", title: "Configurable threshold", desc: "Move the big-deletion cutoff from 1 000 to 20 000 B and watch the demo re-classify." },
+      { icon: "#i-chevron", title: "Collapsible sidebar", desc: "Desktop sidebar folds to an icon rail; on mobile it is a drawer." },
       { icon: "#i-window", title: "Per-window charts", desc: "Bytes removed per window as a bar chart plus a summary table." },
       { icon: "#i-alert", title: "Alerts explorer", desc: "Search, filter by reason, sort and inspect every kept record." },
       { icon: "#i-download", title: "Export", desc: "Alerts as JSON or CSV; settings as a backup file; import them back." },
@@ -974,6 +1013,26 @@ function bindEvents() {
   $("#autostart-toggle").addEventListener("change", (event) => { settings.autoStart = event.target.checked; saveSettings(); });
   $("#default-speed").addEventListener("change", (event) => { settings.speed = Number(event.target.value); saveSettings(); $("#demo-speed").value = String(settings.speed); });
   $("#console-limit").addEventListener("change", (event) => { settings.consoleLimit = Number(event.target.value); saveSettings(); });
+
+  // threshold + playground
+  $("#threshold-range").addEventListener("input", (event) => {
+    $("#threshold-label").textContent = fmtInt(Number(event.target.value));
+  });
+  $("#threshold-range").addEventListener("change", (event) => {
+    settings.threshold = Number(event.target.value);
+    RULES.threshold = settings.threshold;
+    saveSettings();
+    syncControls();
+    resetDemo();
+    toast(`Alert threshold set to ${fmtInt(settings.threshold)} B`);
+  });
+  $("#pg-oldlen").addEventListener("input", updatePlayground);
+  $("#pg-newlen").addEventListener("input", updatePlayground);
+  $("#collapse-btn").addEventListener("click", () => {
+    settings.sidebarCollapsed = !settings.sidebarCollapsed;
+    saveSettings();
+    applySettings();
+  });
 
   // profile
   $("#profile-name").addEventListener("input", (event) => { settings.displayName = event.target.value; saveSettings(); syncControls(); });

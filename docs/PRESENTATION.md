@@ -14,7 +14,7 @@ put on the slide.
 | 7 | Publish | RouteOnAttribute -> AttributesToJSON -> PublishKafka_2_6 -> topic `wiki-deletions`. One JSON record per message. Show the console consumer. |
 | 8 | Spark processing | Explicit schema, defensive re-check, watermark 10 min, 5-minute windows, top-N pages, append mode. |
 | 9 | Console output | Screenshot of the ranking + window summary. Explain why append prints after the watermark. |
-| 10 | Testing | Six checklist tests, 91 automated offline tests. Show one screenshot per manual test. |
+| 10 | Testing | Six checklist tests, 93 automated offline tests. Show one screenshot per manual test. |
 | 11 | Problems solved | e.g. NiFi attributes are strings -> explicit schema; overlapping rules -> helper attributes + single route; duplicate printing on restart -> checkpoint + at-least-once explanation; fallback keeps the demo alive without internet. |
 | 12 | Privacy | Aggregates only, hashed editor keys, public fields only, descriptive User-Agent, no telemetry. |
 | 13 | Demo | Run the pipeline live (or replay the fallback) and show the console updating. |

@@ -74,6 +74,9 @@
       </nav>
 
       <div class="sidebar-footer">
+        <button class="btn ghost block collapse-btn" id="collapse-btn" type="button" title="Collapse sidebar">
+          <svg class="icon"><use href="#i-chevron"/></svg><span>Collapse sidebar</span>
+        </button>
         <div class="status-card">
           <div class="status-row"><span class="status-dot"></span><span>Pipeline backbone</span></div>
           <code>kafka :9092</code>
@@ -164,7 +167,7 @@
               <p class="card-sub">The assignment rule is the base. Two rules of our own catch vandalism the absolute threshold misses.</p>
               <div class="rule">
                 <span class="rule-chip chip keep">big-deletion</span>
-                <div><strong><code>delta &le; &minus;5000 B</code></strong><p>The assignment rule: a single edit that removes 5 000 bytes or more.</p></div>
+                <div><strong><code id="rule-threshold-code">delta &le; &minus;5000 B</code></strong><p>The assignment rule: a single edit that removes 5 000 bytes or more (threshold configurable in Account).</p></div>
               </div>
               <div class="rule">
                 <span class="rule-chip chip keep">page-blanked</span>
@@ -173,6 +176,18 @@
               <div class="rule">
                 <span class="rule-chip chip keep">mass-removal</span>
                 <div><strong><code>&ge; 80% removed and &ge; 2000 B</code></strong><p>Own rule: targeted vandalism on medium pages that never reaches the absolute threshold.</p></div>
+              </div>
+
+              <div class="playground">
+                <div class="playground-head">
+                  <h3><svg class="icon"><use href="#i-sliders"/></svg>Rules playground</h3>
+                  <span class="chip" id="pg-verdict">enter sizes</span>
+                </div>
+                <div class="playground-inputs">
+                  <label class="field"><span>oldlen (B)</span><input id="pg-oldlen" type="number" min="0" step="1" value="8000"></label>
+                  <label class="field"><span>newlen (B)</span><input id="pg-newlen" type="number" min="0" step="1" value="2000"></label>
+                </div>
+                <p class="playground-detail" id="pg-detail"></p>
               </div>
             </article>
 
@@ -442,6 +457,10 @@
                   <option value="250">Fast</option>
                   <option value="60">Turbo</option>
                 </select>
+              </div>
+              <div class="setting">
+                <div class="setting-label"><strong>Alert threshold</strong><small>Big-deletion cutoff: <span id="threshold-label">5000</span> B (1 000 - 20 000). Changing it resets the demo.</small></div>
+                <div class="threshold-control"><input type="range" id="threshold-range" min="1000" max="20000" step="500" value="5000"></div>
               </div>
               <div class="setting">
                 <div class="setting-label"><strong>Console history</strong><small>Maximum lines kept in the console.</small></div>

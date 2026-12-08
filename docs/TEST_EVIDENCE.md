@@ -2,15 +2,45 @@
 
 One entry per item in the assignment's test checklist. Each entry says what to
 do, what must happen, and what to capture as evidence. Entries marked
-**automated** are already covered by `python3 -m pytest tests -q` (91 tests,
-no Java needed); entries marked **manual** need the NiFi/Kafka/Spark machine
-and a screenshot.
+**automated** are already covered by `python3 -m pytest tests -q` (93 tests,
+no Java needed); entries marked **executed** were really run on this machine
+(JDK 21, Spark 3.5.1, Kafka 3.9.1); NiFi canvas items still need screenshots
+from the NiFi UI.
+
+## Real runs performed on this machine
+
+Environment: Temurin JDK 21.0.13, Apache Spark 3.5.1 (Hadoop 3, Scala 2.12),
+Apache Kafka 3.9.1 (KRaft, one broker), Python 3.14.
+
+| Run | Command | Result |
+|---|---|---|
+| End-to-end replay | `spark-submit --master 'local[4]' spark/wiki_deletions_stream.py --replay data/fallback_recentchanges.json --json` | exit 0 · **12 alerts · 5 windows** · matches `data/expected_counts.json` |
+| Kafka produce | `kafka/produce-sample.sh` | 12 messages into `wiki-deletions` |
+| Kafka consume | `kafka/consume.sh -n 12` | exactly the 12 published JSON records |
+| Streaming | `spark-submit --packages ... spark/wiki_deletions_stream.py --trigger "5 seconds"` | windows printed **only after the watermark closed them** (batch 3) with the top-N ranking |
+| Restart | stop Spark, produce more records, restart with the same `checkpoints/` | resumed at **batch 5** (not 0); only new windows printed |
+
+Captured outputs are in [`evidence/`](evidence/):
+
+- `spark-replay-console.txt` -- the offline replay with the JSON summary
+- `spark-streaming-run1.txt` -- first streaming run (watermark behaviour)
+- `spark-streaming-restart.txt` -- restart run (resume + new windows)
+
+### The restart test explained
+
+Spark's checkpoint stores the Kafka offsets and the streaming state. On
+restart with the same `checkpointLocation`, the query continues from the last
+committed offsets -- that is why the console shows `batch 5` and not `batch 0`.
+Duplicates can appear if a micro-batch was printed by `foreachBatch` but not
+yet committed when the process was killed: on restart Spark re-processes that
+batch ("at-least-once"). The window aggregate itself is recomputed from the
+checkpointed state, so its counts stay correct; only the printing can repeat.
 
 ## Automated evidence (this repo, no Java needed)
 
 ```
 $ python3 -m pytest tests -q
-91 passed
+93 passed
 ```
 
 | Test area | What is proven | File |
@@ -101,4 +131,4 @@ rules and wiring, not a mock.
 - [ ] `05-restart-before-after.png`
 - [ ] `06-backpressure.png`
 - [ ] `07-nifi-canvas.png`
-- [ ] `08-tests.png` (`91 passed`)
+- [ ] `08-tests.png` (`93 passed`)

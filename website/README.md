@@ -25,6 +25,10 @@ website/
   (and a global "animations off" switch for a fully static UI).
 - **Live simulator**: the fallback records stream through the *same* rules as
   NiFi/Spark -- start / pause / step / reset, four speeds.
+- **Rules playground**: type `oldlen`/`newlen` and see the verdict instantly.
+- **Configurable threshold**: the big-deletion cutoff is adjustable from the
+  Account panel and re-classifies the demo.
+- **Collapsible sidebar** on desktop (icon rail), drawer on mobile.
 - **Alerts explorer**: search, reason filter, sorting, JSON/CSV export.
 - **Account panel**: profile, appearance, notifications, behaviour, backup,
   import/export, reset and clear-local-data.

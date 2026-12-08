@@ -246,9 +246,21 @@ LINE = "=" * 78
 THIN = "-" * 78
 
 
+def as_utc(moment: datetime) -> datetime:
+    """Make a collected timestamp UTC.
+
+    Spark computes windows in UTC (the session timezone), but PySpark converts
+    timestamps to *local* time when they are collected into Python. This
+    converts them back so console labels match NiFi and Kafka.
+    """
+    if moment.tzinfo is None:
+        return moment.astimezone(timezone.utc)
+    return moment.astimezone(timezone.utc)
+
+
 def window_label(window: Row | dict) -> str:
-    start = window["start"] if isinstance(window, dict) else window.start
-    end = window["end"] if isinstance(window, dict) else window.end
+    start = as_utc(window["start"] if isinstance(window, dict) else window.start)
+    end = as_utc(window["end"] if isinstance(window, dict) else window.end)
     return f"{start:%H:%M}–{end:%H:%M} UTC"
 
 
@@ -394,7 +406,9 @@ def run_streaming(spark: SparkSession, args: argparse.Namespace) -> None:
 
 def run_replay(spark: SparkSession, args: argparse.Namespace) -> int:
     """Run the same cleaning + aggregation in batch mode on the fallback file."""
-    payload = spark.read.json(args.replay)
+    # The saved API response is one pretty-printed JSON document, not JSON
+    # Lines, so multiLine must be enabled (this bit us in a real run).
+    payload = spark.read.option("multiLine", "true").json(args.replay)
     if "query" not in payload.columns:
         print(f"ERROR: {args.replay} is not a MediaWiki API response", file=sys.stderr)
         return 2
@@ -430,7 +444,7 @@ def run_replay(spark: SparkSession, args: argparse.Namespace) -> int:
             "alerts": alerts.count(),
             "pages": [
                 {
-                    "window_start": row.event_window.start.isoformat(),
+                    "window_start": as_utc(row.event_window.start).isoformat(),
                     "title": row.title,
                     "deletions": row.deletions,
                     "bytes_removed": int(row.bytes_removed),
@@ -440,7 +454,7 @@ def run_replay(spark: SparkSession, args: argparse.Namespace) -> int:
             ],
             "windows": [
                 {
-                    "window_start": row.event_window.start.isoformat(),
+                    "window_start": as_utc(row.event_window.start).isoformat(),
                     "deletions": row.deletions,
                     "bytes_removed": int(row.bytes_removed),
                     "pages": row.pages,
