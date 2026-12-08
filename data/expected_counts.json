@@ -1,0 +1,72 @@
+{
+  "total": 60,
+  "kept": 12,
+  "dropped": 48,
+  "malformed": 0,
+  "reasons": {
+    "big-deletion": 11,
+    "mass-removal": 1
+  },
+  "alerts": [
+    {
+      "window_start": "2026-12-08T21:40:00+00:00",
+      "title": "Frank Miller",
+      "deletions": 1,
+      "bytes_removed": 57876
+    },
+    {
+      "window_start": "2026-12-08T21:40:00+00:00",
+      "title": "Francesco Alarico della Scala",
+      "deletions": 2,
+      "bytes_removed": 50566
+    },
+    {
+      "window_start": "2026-12-08T21:50:00+00:00",
+      "title": "Unplanned extubation",
+      "deletions": 1,
+      "bytes_removed": 3417
+    },
+    {
+      "window_start": "2026-12-08T21:55:00+00:00",
+      "title": "Heart of Europe Debating Tournament",
+      "deletions": 1,
+      "bytes_removed": 15772
+    },
+    {
+      "window_start": "2026-12-08T21:55:00+00:00",
+      "title": "Tamagawa Aqueduct",
+      "deletions": 1,
+      "bytes_removed": 9708
+    },
+    {
+      "window_start": "2026-12-08T21:55:00+00:00",
+      "title": "Soma Oil & Gas",
+      "deletions": 1,
+      "bytes_removed": 6355
+    },
+    {
+      "window_start": "2026-12-08T22:00:00+00:00",
+      "title": "Georgian civil war of 1033-1058",
+      "deletions": 2,
+      "bytes_removed": 18218
+    },
+    {
+      "window_start": "2026-12-08T22:00:00+00:00",
+      "title": "David Cross",
+      "deletions": 1,
+      "bytes_removed": 7780
+    },
+    {
+      "window_start": "2026-12-08T22:10:00+00:00",
+      "title": "List of Supernatural and The Winchesters characters",
+      "deletions": 1,
+      "bytes_removed": 29665
+    },
+    {
+      "window_start": "2026-12-08T22:10:00+00:00",
+      "title": "Booba",
+      "deletions": 1,
+      "bytes_removed": 7331
+    }
+  ]
+}

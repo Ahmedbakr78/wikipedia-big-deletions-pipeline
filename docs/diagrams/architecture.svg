@@ -1,0 +1,124 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1060 420" role="img" aria-labelledby="t d">
+  <title id="t">System architecture</title>
+  <desc id="d">The Wikipedia API or a saved fallback feeds NiFi, which filters records and publishes them to the Kafka topic wiki-deletions. Spark Structured Streaming consumes the topic with an explicit schema, aggregates in five-minute windows with a watermark, and prints readable results to the console.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 10 5 0 10Z" fill="#6b7280"/>
+    </marker>
+    <marker id="arrowAccent" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 10 5 0 10Z" fill="#7c5cff"/>
+    </marker>
+    <style>
+      .box { fill: #ffffff; stroke: #d7dbe4; stroke-width: 1.5; }
+      .boxTitle { font: 650 15px Inter, -apple-system, "Segoe UI", sans-serif; fill: #14161c; }
+      .boxSub { font: 450 11.5px Inter, -apple-system, "Segoe UI", sans-serif; fill: #6b7280; }
+      .lane { font: 650 10.5px Inter, -apple-system, "Segoe UI", sans-serif; fill: #7c8294; letter-spacing: .09em; }
+      .arrowLabel { font: 500 10.5px Inter, -apple-system, "Segoe UI", sans-serif; fill: #6b7280; }
+      .ruleChip { font: 600 10.5px "JetBrains Mono", ui-monospace, monospace; }
+      .icon { font: 700 16px Inter, -apple-system, "Segoe UI", sans-serif; }
+    </style>
+  </defs>
+
+  <rect width="1060" height="420" fill="#f7f8fb"/>
+  <text x="30" y="38" class="boxTitle" style="font-size:17px">Wikipedia Big Deletions Alert -- system architecture</text>
+  <text x="30" y="58" class="boxSub">Real-time pipeline project 7 · NiFi -> Kafka -> Spark Structured Streaming -> console</text>
+
+  <text x="30" y="96" class="lane">INGEST + FILTER</text>
+  <text x="332" y="96" class="lane">TRANSPORT</text>
+  <text x="580" y="96" class="lane">PROCESS</text>
+  <text x="876" y="96" class="lane">PRESENT</text>
+
+  <!-- Source -->
+  <rect x="30" y="110" width="180" height="104" rx="14" class="box"/>
+  <circle cx="56" cy="136" r="14" fill="#eef2ff"/>
+  <text x="56" y="141" text-anchor="middle" class="icon" fill="#4f46e5">W</text>
+  <text x="78" y="140" class="boxTitle">Public source</text>
+  <text x="46" y="166" class="boxSub">MediaWiki recent-changes API</text>
+  <text x="46" y="182" class="boxSub">no account, no API key</text>
+  <text x="46" y="200" class="boxSub" style="font-family: ui-monospace, monospace; font-size: 10px">en.wikipedia.org/w/api.php</text>
+
+  <!-- Fallback -->
+  <rect x="30" y="246" width="180" height="66" rx="12" fill="#ffffff" stroke="#b6bdcb" stroke-dasharray="5 4"/>
+  <text x="46" y="270" class="boxTitle" style="font-size:13px">Saved fallback</text>
+  <text x="46" y="288" class="boxSub">data/fallback_recentchanges.json</text>
+  <text x="46" y="302" class="boxSub">replaces ONLY the live call</text>
+
+  <!-- NiFi -->
+  <rect x="332" y="110" width="190" height="202" rx="14" class="box"/>
+  <circle cx="358" cy="136" r="14" fill="#e8f7f1"/>
+  <text x="358" y="141" text-anchor="middle" class="icon" fill="#0f9d6a">N</text>
+  <text x="380" y="140" class="boxTitle">Apache NiFi 1.28.1</text>
+  <text x="348" y="166" class="boxSub">InvokeHTTP / GetFile</text>
+  <text x="348" y="182" class="boxSub">SplitJson -&gt; one record per file</text>
+  <text x="348" y="198" class="boxSub">EvaluateJsonPath -&gt; attributes</text>
+  <text x="348" y="214" class="boxSub">UpdateAttribute: delta</text>
+  <text x="348" y="230" class="boxSub">RouteOnAttribute: 3 rules</text>
+  <text x="348" y="246" class="boxSub">AttributesToJSON</text>
+  <text x="348" y="262" class="boxSub">PublishKafka_2_6</text>
+  <rect x="348" y="276" width="158" height="24" rx="12" fill="#ede9fe"/>
+  <text x="427" y="292" text-anchor="middle" class="ruleChip" fill="#5b21b6">filter happens HERE</text>
+
+  <!-- Kafka -->
+  <rect x="580" y="110" width="180" height="104" rx="14" class="box"/>
+  <circle cx="606" cy="136" r="14" fill="#fef3e2"/>
+  <text x="606" y="141" text-anchor="middle" class="icon" fill="#b45309">K</text>
+  <text x="628" y="140" class="boxTitle">Apache Kafka</text>
+  <text x="596" y="166" class="boxSub">topic: wiki-deletions</text>
+  <text x="596" y="182" class="boxSub">3 partitions, 1 broker</text>
+  <text x="596" y="200" class="boxSub">one JSON record per message</text>
+
+  <!-- Spark -->
+  <rect x="580" y="246" width="180" height="104" rx="14" class="box"/>
+  <circle cx="606" cy="272" r="14" fill="#fdeef1"/>
+  <text x="606" y="277" text-anchor="middle" class="icon" fill="#be123c">S</text>
+  <text x="628" y="276" class="boxTitle">Apache Spark 3.5.1</text>
+  <text x="596" y="302" class="boxSub">Structured Streaming</text>
+  <text x="596" y="318" class="boxSub">explicit schema · watermark</text>
+  <text x="596" y="334" class="boxSub">5-minute windowed aggregation</text>
+
+  <!-- Console -->
+  <rect x="820" y="110" width="210" height="240" rx="14" fill="#0d1117" stroke="#1d2430"/>
+  <circle cx="846" cy="136" r="5" fill="#ff5f57"/>
+  <circle cx="862" cy="136" r="5" fill="#febc2e"/>
+  <circle cx="878" cy="136" r="5" fill="#28c840"/>
+  <text x="894" y="140" style="font: 500 11px ui-monospace, monospace" fill="#7d8798">console -- spark</text>
+  <text x="838" y="170" style="font: 12px ui-monospace, monospace" fill="#7d8798"> WINDOW 21:40-21:45 UTC</text>
+  <text x="838" y="190" style="font: 12px ui-monospace, monospace" fill="#7d8798">  #  PAGE            EDITS</text>
+  <text x="838" y="210" style="font: 12px ui-monospace, monospace" fill="#a78bfa">  1</text>
+  <text x="856" y="210" style="font: 12px ui-monospace, monospace" fill="#d7dde8">Cloud computing     2</text>
+  <text x="838" y="230" style="font: 12px ui-monospace, monospace" fill="#a78bfa">  2</text>
+  <text x="856" y="230" style="font: 12px ui-monospace, monospace" fill="#d7dde8">Apache Spark        1</text>
+  <text x="838" y="250" style="font: 12px ui-monospace, monospace" fill="#a78bfa">  3</text>
+  <text x="856" y="250" style="font: 12px ui-monospace, monospace" fill="#d7dde8">Open-source sw.     1</text>
+  <text x="838" y="276" style="font: 12px ui-monospace, monospace" fill="#34d399"> window total: 5 alerts</text>
+  <text x="838" y="296" style="font: 12px ui-monospace, monospace" fill="#7d8798"> watermark passed -&gt; print</text>
+  <text x="838" y="326" style="font: 11px Inter, sans-serif" fill="#4b5563"> </text>
+  <rect x="838" y="310" width="174" height="22" rx="11" fill="#111827" stroke="#1f2937"/>
+  <text x="925" y="325" text-anchor="middle" style="font: 600 10px Inter, sans-serif" fill="#9ca3af">append mode output</text>
+
+  <!-- Arrows -->
+  <line x1="210" y1="162" x2="322" y2="162" stroke="#6b7280" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <text x="228" y="152" class="arrowLabel">GET / poll 60 s</text>
+  <path d="M210 279 H 280 V 230 H 322" fill="none" stroke="#7c5cff" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#arrowAccent)"/>
+  <text x="222" y="272" class="arrowLabel" fill="#6d28d9">fallback</text>
+  <line x1="522" y1="162" x2="570" y2="162" stroke="#6b7280" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <text x="524" y="152" class="arrowLabel">alerts only</text>
+  <line x1="670" y1="214" x2="670" y2="236" stroke="#6b7280" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <path d="M760 162 H 790 V 230 H 810" fill="none" stroke="#6b7280" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <text x="770" y="152" class="arrowLabel">readStream</text>
+
+  <!-- Rules strip -->
+  <rect x="332" y="336" width="460" height="54" rx="12" fill="#ffffff" stroke="#d7dbe4"/>
+  <text x="348" y="356" class="lane">THREE RULES, SAME PRIORITY IN NIFI, SPARK AND THE WEBSITE</text>
+  <rect x="348" y="364" width="118" height="18" rx="9" fill="#e3f6ee"/>
+  <text x="407" y="377" text-anchor="middle" class="ruleChip" fill="#0b7a53">delta &lt;= -5000 B</text>
+  <rect x="474" y="364" width="104" height="18" rx="9" fill="#fdf1dc"/>
+  <text x="526" y="377" text-anchor="middle" class="ruleChip" fill="#92400e">newlen == 0</text>
+  <rect x="586" y="364" width="192" height="18" rx="9" fill="#fde7e8"/>
+  <text x="682" y="377" text-anchor="middle" class="ruleChip" fill="#9f1239">&gt;= 80% removed &amp; &gt;= 2000 B</text>
+
+  <!-- Privacy note -->
+  <rect x="30" y="336" width="280" height="54" rx="12" fill="#ffffff" stroke="#d7dbe4"/>
+  <text x="46" y="356" class="lane">PRIVACY</text>
+  <text x="46" y="374" class="boxSub">Aggregates only -- editor handles are hashed and dropped.</text>
+</svg>

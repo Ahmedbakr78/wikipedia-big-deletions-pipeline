@@ -1,0 +1,76 @@
+{
+  "description": "Hand-checked sample for the NiFi/Spark filter test. Every case names the expected routing (keep + reason, or drop) so the filter can be verified without the live API.",
+  "threshold": 5000,
+  "cases": [
+    {
+      "name": "big-deletion: 6 000 bytes removed",
+      "record": {"title": "Sample Page A", "user": "editor-a", "oldlen": 20000, "newlen": 14000, "revid": 101, "timestamp": "2026-12-08T10:00:00Z"},
+      "expect": {"keep": true, "reason": "big-deletion"}
+    },
+    {
+      "name": "big-deletion: exactly at the -5 000 threshold (<= keeps it)",
+      "record": {"title": "Sample Page B", "user": "editor-b", "oldlen": 10000, "newlen": 5000, "revid": 102, "timestamp": "2026-12-08T10:01:00Z"},
+      "expect": {"keep": true, "reason": "big-deletion"}
+    },
+    {
+      "name": "drop: just below the threshold (-4 999 bytes, 50 %)",
+      "record": {"title": "Sample Page C", "user": "editor-c", "oldlen": 10000, "newlen": 5001, "revid": 103, "timestamp": "2026-12-08T10:02:00Z"},
+      "expect": {"keep": false, "reason": null}
+    },
+    {
+      "name": "page-blanked: small page emptied (own rule)",
+      "record": {"title": "Sample Page D", "user": "editor-d", "oldlen": 1200, "newlen": 0, "revid": 104, "timestamp": "2026-12-08T10:03:00Z"},
+      "expect": {"keep": true, "reason": "page-blanked"}
+    },
+    {
+      "name": "mass-removal: 82 % of a 4 000-byte page removed (own rule)",
+      "record": {"title": "Sample Page E", "user": "editor-e", "oldlen": 4000, "newlen": 700, "revid": 105, "timestamp": "2026-12-08T10:04:00Z"},
+      "expect": {"keep": true, "reason": "mass-removal"}
+    },
+    {
+      "name": "mass-removal boundary: exactly 80 % removed and 2 400 bytes",
+      "record": {"title": "Sample Page F", "user": "editor-f", "oldlen": 3000, "newlen": 600, "revid": 106, "timestamp": "2026-12-08T10:05:00Z"},
+      "expect": {"keep": true, "reason": "mass-removal"}
+    },
+    {
+      "name": "drop: 79.9 % removed (just under the 80 % rule)",
+      "record": {"title": "Sample Page G", "user": "editor-g", "oldlen": 3000, "newlen": 601, "revid": 107, "timestamp": "2026-12-08T10:06:00Z"},
+      "expect": {"keep": false, "reason": null}
+    },
+    {
+      "name": "drop: mass removal but only 1 300 bytes",
+      "record": {"title": "Sample Page H", "user": "editor-h", "oldlen": 1500, "newlen": 200, "revid": 108, "timestamp": "2026-12-08T10:07:00Z"},
+      "expect": {"keep": false, "reason": null}
+    },
+    {
+      "name": "drop: ordinary edit (-200 bytes)",
+      "record": {"title": "Sample Page I", "user": "editor-i", "oldlen": 5000, "newlen": 4800, "revid": 109, "timestamp": "2026-12-08T10:08:00Z"},
+      "expect": {"keep": false, "reason": null}
+    },
+    {
+      "name": "drop: addition (+500 bytes)",
+      "record": {"title": "Sample Page J", "user": "editor-j", "oldlen": 1000, "newlen": 1500, "revid": 110, "timestamp": "2026-12-08T10:09:00Z"},
+      "expect": {"keep": false, "reason": null}
+    },
+    {
+      "name": "malformed: no title (must not crash, must be dropped)",
+      "record": {"title": "", "user": "editor-k", "oldlen": 9000, "newlen": 100, "revid": 111, "timestamp": "2026-12-08T10:10:00Z"},
+      "expect": {"keep": false, "reason": null, "malformed": true}
+    },
+    {
+      "name": "malformed: missing sizes (must not crash, must be dropped)",
+      "record": {"title": "Sample Page L", "user": "editor-l", "revid": 112, "timestamp": "2026-12-08T10:11:00Z"},
+      "expect": {"keep": false, "reason": null, "malformed": true}
+    },
+    {
+      "name": "malformed: unparseable timestamp (must be dropped)",
+      "record": {"title": "Sample Page M", "user": "editor-m", "oldlen": 9000, "newlen": 100, "revid": 113, "timestamp": "not-a-date"},
+      "expect": {"keep": false, "reason": null, "malformed": true}
+    },
+    {
+      "name": "sizes sent as strings (NiFi attributes are strings)",
+      "record": {"title": "Sample Page N", "user": "editor-n", "oldlen": "12000", "newlen": "5000", "revid": "114", "timestamp": "2026-12-08T10:12:00Z"},
+      "expect": {"keep": true, "reason": "big-deletion"}
+    }
+  ]
+}

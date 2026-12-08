@@ -1,0 +1,95 @@
+# NiFi stage
+
+**Apache NiFi 1.28.1** ingests the Wikipedia recent-changes feed, filters big
+deletions and publishes one JSON alert per Kafka message.
+
+## Files
+
+| File | Purpose |
+|---|---|
+| `build_template.py` | Declarative spec + generator (single source of truth) |
+| `wiki-deletions-flow.xml` | Generated NiFi template -- import this |
+
+```bash
+python3 build_template.py          # regenerate the XML
+python3 build_template.py --check  # CI: fail if the XML is stale
+```
+
+## Import the flow
+
+1. Open the NiFi UI (`https://localhost:8443/nifi` by default).
+2. **Upload Template** (top bar) -> select `wiki-deletions-flow.xml`.
+3. Drag the template from the palette onto the canvas.
+4. Put `data/fallback_recentchanges.json` into a `./fallback` folder next to
+   the NiFi installation if you want the fallback branch to work.
+5. Start the processors (or the whole process group).
+
+## Processors
+
+```
+InvokeHTTP (live API)  --+
+                        +--> SplitJson --> EvaluateJsonPath --> UpdateAttribute --> RouteOnAttribute --alerts--> AttributesToJSON --> PublishKafka_2_6 --> LogAttribute
+GetFile (fallback)  ----+                                                                        |
+                                                                                                +--unmatched--> LogAttribute (normal)
+```
+
+| Processor | Role | Key properties |
+|---|---|---|
+| `InvokeHTTP` | Live public source | `GET https://en.wikipedia.org/w/api.php?action=query&list=recentchanges...`, descriptive User-Agent, 60 s timer |
+| `GetFile` | Fallback source | `./fallback`, filter `fallback_recentchanges\.json`, keep source file |
+| `SplitJson` | One flowfile per record | `$.query.recentchanges[*]` |
+| `EvaluateJsonPath` | Record fields as attributes | `title`, `oldlen`, `newlen`, `user`, `revid`, `eventtime` |
+| `UpdateAttribute` | Compute `delta` and `reason` | `delta = ${newlen:minus(${oldlen})}` |
+| `RouteOnAttribute` | The filter | `alerts = ${delta:le(-5000):or(${massRemoval}):or(${blanked})}` |
+| `AttributesToJSON` | One JSON record per message | attributes list, destination `flowfile-content` |
+| `PublishKafka_2_6` | Publish to Kafka | brokers `localhost:9092`, topic `wiki-deletions` |
+| `LogAttribute` | End of the line | inspect via Data Provenance |
+
+## Filtering rules (priority order)
+
+1. **big-deletion** -- `delta <= -5000` (the assignment rule; `delta = newlen - oldlen`).
+2. **page-blanked** -- `newlen == 0` and something was removed.
+3. **mass-removal** -- at least 80 % of the page removed **and** at least 2 000 bytes removed.
+
+A record matching rule 1 is not re-checked against rules 2-3: the helper
+attributes (`blanked`, `massRatio`, `massRemoval`) are evaluated per record but
+the alert route is a single expression, so every kept record is routed once.
+
+Why the extra rules? A 3 000-byte page that loses 2 500 bytes (83 %) is
+obviously suspect vandalism, yet it never reaches the absolute 5 000-byte
+threshold. The blanking rule catches small pages that were emptied entirely.
+
+## Controller services
+
+**None are required for this project.** `DetectDuplicate` (Distributed Map
+Cache) and the WebSocket processors are only needed by other project cards;
+this flow uses standard processors only.
+
+## Back-pressure test
+
+1. Stop `PublishKafka_2_6` (right-click -> Stop).
+2. Configure the `RouteOnAttribute -> AttributesToJSON` connection:
+   Back pressure object threshold = **10** (default is 10 000).
+3. Start `InvokeHTTP` (or `GetFile` with the fallback) and watch the queue:
+   it fills to 10, turns red, and NiFi stops pulling from upstream
+   processors while the downstream one is stopped.
+4. Screenshot the queue count and the processor status, then restart Kafka's
+   processor and set the threshold back to 10 000.
+
+## Data provenance
+
+Every record can be traced: right-click a processor -> **View data
+provenance**, or use the provenance table. Take a screenshot of:
+
+- the source queue (InvokeHTTP or GetFile) with counts,
+- the alert route counts,
+- the published Kafka records.
+
+## Screenshot checklist (for the deliverable)
+
+- [ ] Canvas with all processors running (green checkmarks)
+- [ ] `RouteOnAttribute` showing the `alerts` property
+- [ ] Queue counts: kept vs dropped
+- [ ] `PublishKafka_2_6` properties (brokers, topic)
+- [ ] Data provenance for one alert record
+- [ ] Back-pressure test (queue full)

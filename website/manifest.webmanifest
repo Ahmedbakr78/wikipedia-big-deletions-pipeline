@@ -1,0 +1,18 @@
+{
+  "name": "Wiki Deletions Control Room",
+  "short_name": "Deletions",
+  "description": "Dashboard for the Wikipedia Big Deletions Alert pipeline: NiFi -> Kafka -> Spark Structured Streaming.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b0e13",
+  "theme_color": "#0b0e13",
+  "icons": [
+    {
+      "src": "icons/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

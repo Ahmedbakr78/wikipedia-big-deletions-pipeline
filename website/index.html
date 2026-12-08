@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark" data-accent="violet" data-density="comfortable" data-motion="full">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b0e13">
+  <meta name="description" content="Wiki Deletions Control Room -- a dashboard for the Wikipedia Big Deletions Alert pipeline (NiFi -> Kafka -> Spark).">
+  <title>Wiki Deletions Control Room</title>
+  <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- Icon sprite: every icon in the app comes from here (no icon fonts, no network). -->
+  <svg xmlns="http://www.w3.org/2000/svg" class="sprite" aria-hidden="true">
+    <symbol id="i-logo" viewBox="0 0 24 24"><path d="M12 2.5 20 7v10l-8 4.5L4 17V7l8-4.5Z"/><path d="M4 7l8 4.5L20 7"/><path d="M12 11.5v10"/><path d="M8 4.8l8 4.5"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 10.5 12 4l8 6.5"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/></symbol>
+    <symbol id="i-activity" viewBox="0 0 24 24"><path d="M3 12h4l2.5-6L14 18l2.5-6H21"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3.5 21.5 20h-19L12 3.5Z"/><path d="M12 9.5v5"/><path d="M12 17.5v.01"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c.7-4 3.7-6 7.5-6s6.8 2 7.5 6"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M5 4.5h9a3 3 0 0 1 3 3V20a3 3 0 0 0-3-3H5V4.5Z"/><path d="M5 17h9a3 3 0 0 1 3 3"/><path d="M17 7.5h2v12h-2"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M18.7 5.3l-1.4 1.4M6.7 17.3l-1.4 1.4"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5Z"/></symbol>
+    <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M9 20h6M12 16.5V20"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5-13-7.5Z"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 4.5v15M16 4.5v15"/></symbol>
+    <symbol id="i-step" viewBox="0 0 24 24"><path d="M6 4.5v15l10-7.5-10-7.5Z"/><path d="M19 4.5v15"/></symbol>
+    <symbol id="i-reset" viewBox="0 0 24 24"><path d="M4 4v6h6"/><path d="M4.5 10a8 8 0 1 1 .6 6"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5"/><path d="M4.5 19.5h15"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5"/><path d="M4.5 19.5h15"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 6.5h15"/><path d="M9 6.5V4.5h6v2"/><path d="M6.5 6.5 7.5 20h9l1-13.5"/><path d="M10 10.5v6M14 10.5v6"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m4.5 12.5 5 5 10-11"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="i-keyboard" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M6.5 10h.01M10 10h.01M13.5 10h.01M17 10h.01M6.5 13.5h.01M17 13.5h.01M9.5 13.5h5"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 17V11a6 6 0 0 1 12 0v6"/><path d="M4.5 17h15"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></symbol>
+    <symbol id="i-volume" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 19V5L7.5 9.5H4Z"/><path d="M15 9a4.5 4.5 0 0 1 0 6M17.5 6.5a8 8 0 0 1 0 11"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 5 6v5.5c0 4.5 3 7.9 7 9.5 4-1.6 7-5 7-9.5V6l-7-3Z"/><path d="m8.8 12 2.2 2.2 4.2-4.4"/></symbol>
+    <symbol id="i-github" viewBox="0 0 24 24"><path d="M9 20.5c-4.5 1.4-4.5-2.2-6-2.7M15 20.5c0-1.8.4-2.5-.9-3.5 4.9-.6 6.9-2.6 6.9-7a6 6 0 0 0-1.6-4.2 5.6 5.6 0 0 0-.2-4.2s-1.6-.5-4.5 1.7a14 14 0 0 0-6.8 0C5.1 1.1 3.5 1.6 3.5 1.6a5.6 5.6 0 0 0-.2 4.2A6 6 0 0 0 1.7 10c0 4.4 2 6.4 6.9 7-1.2.9-.9 1.6-.9 3.5"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="12" height="12" rx="2"/><path d="M15.5 8.5v-2a2 2 0 0 0-2-2h-8a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
+    <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6"/><path d="m20 4-9 9"/><path d="M19 13.5V19a1.5 1.5 0 0 1-1.5 1.5h-12A1.5 1.5 0 0 1 4 19V6.5A1.5 1.5 0 0 1 5.5 5H11"/></symbol>
+    <symbol id="i-filter" viewBox="0 0 24 24"><path d="M3.5 5h17L14 12.5V19l-4 1.5v-8L3.5 5Z"/></symbol>
+    <symbol id="i-sort" viewBox="0 0 24 24"><path d="M8 4.5v15M4.5 8 8 4.5 11.5 8"/><path d="M16 19.5v-15M12.5 16l3.5 3.5 3.5-3.5"/></symbol>
+    <symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1.4 0 2-.9 2-1.9 0-1.4-1.2-1.8-1.2-3.1 0-1 .8-1.9 2-1.9H17a4 4 0 0 0 4-4C21 6.2 16.9 3 12 3Z"/><path d="M7.5 10h.01M11 7h.01M15.5 8h.01M6.5 14.5h.01"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></symbol>
+    <symbol id="i-zap" viewBox="0 0 24 24"><path d="M13 2.5 4.5 13.5H11L10 21.5l8.5-11H12l1-8Z"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+    <symbol id="i-window" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="2"/><path d="M3 9.5h18M8 4.5v5"/></symbol>
+    <symbol id="i-code" viewBox="0 0 24 24"><path d="m8 7-5 5 5 5M16 7l5 5-5 5"/><path d="m13.5 4-3 16"/></symbol>
+  </svg>
+
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <div class="app">
+    <aside class="sidebar" id="sidebar" aria-label="Main navigation">
+      <div class="brand">
+        <span class="brand-mark"><svg class="icon"><use href="#i-logo"/></svg></span>
+        <span class="brand-text">Deletions<span class="brand-sub">Control room</span></span>
+        <span class="brand-badge">v1.0</span>
+      </div>
+
+      <nav class="nav">
+        <p class="nav-section">Workspace</p>
+        <a href="#overview" class="nav-link active" data-view="overview"><svg class="icon"><use href="#i-home"/></svg><span>Overview</span></a>
+        <a href="#pipeline" class="nav-link" data-view="pipeline"><svg class="icon"><use href="#i-activity"/></svg><span>Live pipeline</span><span class="nav-dot" id="nav-live-dot" hidden></span></a>
+        <a href="#alerts" class="nav-link" data-view="alerts"><svg class="icon"><use href="#i-alert"/></svg><span>Alerts</span><span class="nav-count" id="nav-alert-count">0</span></a>
+        <p class="nav-section">App</p>
+        <a href="#features" class="nav-link" data-view="features"><svg class="icon"><use href="#i-grid"/></svg><span>Features</span></a>
+        <a href="#account" class="nav-link" data-view="account"><svg class="icon"><use href="#i-user"/></svg><span>Account</span></a>
+        <a href="#docs" class="nav-link" data-view="docs"><svg class="icon"><use href="#i-book"/></svg><span>Docs</span></a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="status-card">
+          <div class="status-row"><span class="status-dot"></span><span>Pipeline backbone</span></div>
+          <code>kafka :9092</code>
+          <code>spark local[*]</code>
+        </div>
+        <button class="btn ghost block" id="sidebar-theme" type="button">
+          <svg class="icon"><use href="#i-sun"/></svg><span>Switch theme</span>
+        </button>
+      </div>
+    </aside>
+
+    <div class="overlay" id="overlay" hidden></div>
+
+    <div class="main">
+      <header class="topbar">
+        <button class="icon-btn only-mobile" id="menu-btn" type="button" aria-label="Open navigation" aria-expanded="false">
+          <svg class="icon"><use href="#i-menu"/></svg>
+        </button>
+        <div class="crumb">
+          <span class="crumb-root">Workspace</span>
+          <svg class="icon chevron"><use href="#i-chevron"/></svg>
+          <span id="crumb-current">Overview</span>
+        </div>
+        <div class="topbar-actions">
+          <button class="search-trigger" id="search-trigger" type="button">
+            <svg class="icon"><use href="#i-search"/></svg>
+            <span>Search</span>
+            <kbd>Ctrl K</kbd>
+          </button>
+          <button class="icon-btn" id="theme-toggle" type="button" aria-label="Toggle theme" title="Toggle theme (T)">
+            <svg class="icon icon-sun"><use href="#i-sun"/></svg>
+            <svg class="icon icon-moon"><use href="#i-moon"/></svg>
+          </button>
+          <button class="avatar" id="avatar-btn" type="button" aria-label="Open account" title="Account">AA</button>
+        </div>
+      </header>
+
+      <main id="main" tabindex="-1">
+
+        <!-- ============================ OVERVIEW ============================ -->
+        <section class="view active" id="view-overview" aria-labelledby="h-overview">
+          <div class="hero">
+            <div class="hero-copy">
+              <p class="eyebrow"><span class="eyebrow-dot"></span> Real-time data pipeline &middot; Selected Topic 7</p>
+              <h1 id="h-overview">Wikipedia <span class="gradient-text">Big Deletions</span> Alert</h1>
+              <p class="hero-sub">Catch edits that remove a large amount of text in real time. NiFi ingests and filters the public MediaWiki feed, Kafka carries one JSON alert per message, Spark Structured Streaming aggregates the deletions per page and per user in 5-minute windows, and the console prints a readable ranking.</p>
+              <div class="hero-actions">
+                <button class="btn primary" type="button" data-goto="pipeline"><svg class="icon"><use href="#i-play"/></svg>Open live pipeline</button>
+                <button class="btn" type="button" data-goto="docs"><svg class="icon"><use href="#i-book"/></svg>Read the docs</button>
+              </div>
+            </div>
+            <div class="hero-visual" aria-hidden="true">
+              <div class="terminal">
+                <div class="terminal-bar"><span class="tl tl-red"></span><span class="tl tl-amber"></span><span class="tl tl-green"></span><span class="terminal-title">console &mdash; spark</span></div>
+                <pre class="terminal-body"><span class="t-dim"> WINDOW 21:40-21:45 UTC</span>
+<span class="t-dim">  #  PAGE                 EDITS  REMOVED</span>
+<span class="t-accent">  1</span>  Cloud computing        2   40.2 KB
+<span class="t-accent">  2</span>  Apache Spark           1   11.5 KB
+<span class="t-accent">  3</span>  Open-source software   1   11.9 KB
+<span class="t-ok">  window total:</span> 5 alerts &middot; 74.6 KB
+<span class="t-dim"> watermark passed &rarr; window printed</span></pre>
+              </div>
+            </div>
+          </div>
+
+          <div class="pipe" aria-label="Pipeline architecture">
+            <div class="pipe-node"><span class="pipe-icon"><svg class="icon"><use href="#i-activity"/></svg></span><strong>Public source</strong><small>MediaWiki API</small></div>
+            <span class="pipe-arrow"><svg class="icon"><use href="#i-chevron"/></svg></span>
+            <div class="pipe-node"><span class="pipe-icon"><svg class="icon"><use href="#i-filter"/></svg></span><strong>Apache NiFi</strong><small>ingest &amp; filter</small></div>
+            <span class="pipe-arrow"><svg class="icon"><use href="#i-chevron"/></svg></span>
+            <div class="pipe-node"><span class="pipe-icon"><svg class="icon"><use href="#i-zap"/></svg></span><strong>Apache Kafka</strong><small>wiki-deletions</small></div>
+            <span class="pipe-arrow"><svg class="icon"><use href="#i-chevron"/></svg></span>
+            <div class="pipe-node"><span class="pipe-icon"><svg class="icon"><use href="#i-window"/></svg></span><strong>Apache Spark</strong><small>windowed streaming</small></div>
+            <span class="pipe-arrow"><svg class="icon"><use href="#i-chevron"/></svg></span>
+            <div class="pipe-node"><span class="pipe-icon"><svg class="icon"><use href="#i-code"/></svg></span><strong>Console</strong><small>readable output</small></div>
+          </div>
+
+          <div class="stat-grid" id="overview-stats">
+            <div class="stat-card"><span class="stat-label">Records in fallback</span><strong class="stat-value" data-stat="total">60</strong><span class="stat-note">saved API response</span></div>
+            <div class="stat-card"><span class="stat-label">Alerts kept</span><strong class="stat-value" data-stat="kept">12</strong><span class="stat-note">big deletions &amp; own rules</span></div>
+            <div class="stat-card"><span class="stat-label">Records dropped</span><strong class="stat-value" data-stat="dropped">48</strong><span class="stat-note">normal edits filtered in NiFi</span></div>
+            <div class="stat-card"><span class="stat-label">Bytes removed</span><strong class="stat-value" data-stat="bytes">0 B</strong><span class="stat-note">kept alerts only</span></div>
+          </div>
+
+          <div class="two-col">
+            <article class="card">
+              <div class="card-head"><h2>How the filter works</h2><span class="chip">3 rules</span></div>
+              <p class="card-sub">The assignment rule is the base. Two rules of our own catch vandalism the absolute threshold misses.</p>
+              <div class="rule">
+                <span class="rule-chip chip keep">big-deletion</span>
+                <div><strong><code>delta &le; &minus;5000 B</code></strong><p>The assignment rule: a single edit that removes 5 000 bytes or more.</p></div>
+              </div>
+              <div class="rule">
+                <span class="rule-chip chip keep">page-blanked</span>
+                <div><strong><code>newlen = 0</code></strong><p>Own rule: a page emptied completely is a strong vandalism signal even when the page was small.</p></div>
+              </div>
+              <div class="rule">
+                <span class="rule-chip chip keep">mass-removal</span>
+                <div><strong><code>&ge; 80% removed and &ge; 2000 B</code></strong><p>Own rule: targeted vandalism on medium pages that never reaches the absolute threshold.</p></div>
+              </div>
+            </article>
+
+            <article class="card">
+              <div class="card-head"><h2>Latest alerts</h2><button class="btn small" type="button" data-goto="alerts">View all<svg class="icon"><use href="#i-chevron"/></svg></button></div>
+              <ul class="mini-alerts" id="mini-alerts"><li class="empty-row">Run the live pipeline to collect alerts.</li></ul>
+            </article>
+          </div>
+
+          <article class="card">
+            <div class="card-head"><h2>Stack</h2></div>
+            <div class="chip-row">
+              <span class="chip">Apache NiFi 1.28.1</span>
+              <span class="chip">Apache Kafka</span>
+              <span class="chip">Apache Spark 3.5.1</span>
+              <span class="chip">Spark Structured Streaming</span>
+              <span class="chip">PySpark</span>
+              <span class="chip">Python 3</span>
+              <span class="chip">Java 21</span>
+              <span class="chip">Kafka topic: wiki-deletions</span>
+            </div>
+          </article>
+        </section>
+
+        <!-- ============================ PIPELINE ============================ -->
+        <section class="view" id="view-pipeline" aria-labelledby="h-pipeline" hidden>
+          <div class="view-head">
+            <div>
+              <h1 id="h-pipeline">Live pipeline</h1>
+              <p class="view-sub">Replays the saved fallback response through the same rules as NiFi and Spark. Everything runs in your browser &mdash; no network, no identifiers.</p>
+            </div>
+            <div class="live-pill" id="live-pill"><span class="status-dot"></span><span id="live-label">Idle</span></div>
+          </div>
+
+          <div class="toolbar card">
+            <div class="toolbar-group">
+              <button class="btn primary" id="demo-toggle" type="button"><svg class="icon"><use href="#i-play"/></svg><span>Start</span></button>
+              <button class="btn" id="demo-step" type="button"><svg class="icon"><use href="#i-step"/></svg>Step</button>
+              <button class="btn" id="demo-reset" type="button"><svg class="icon"><use href="#i-reset"/></svg>Reset</button>
+            </div>
+            <div class="toolbar-group">
+              <label class="field inline">
+                <span>Speed</span>
+                <select id="demo-speed">
+                  <option value="1200">Slow</option>
+                  <option value="600" selected>Normal</option>
+                  <option value="250">Fast</option>
+                  <option value="60">Turbo</option>
+                </select>
+              </label>
+              <span class="progress" title="Records processed"><span class="progress-bar" id="progress-bar"></span></span>
+              <span class="progress-label" id="progress-label">0 / 72</span>
+            </div>
+          </div>
+
+          <div class="stat-grid four">
+            <div class="stat-card"><span class="stat-label">Seen</span><strong class="stat-value" id="live-seen">0</strong></div>
+            <div class="stat-card keep"><span class="stat-label">Kept</span><strong class="stat-value" id="live-kept">0</strong></div>
+            <div class="stat-card drop"><span class="stat-label">Dropped</span><strong class="stat-value" id="live-dropped">0</strong></div>
+            <div class="stat-card"><span class="stat-label">Bytes removed</span><strong class="stat-value" id="live-bytes">0 B</strong></div>
+          </div>
+
+          <div class="two-col wide-left">
+            <article class="card console-card">
+              <div class="card-head"><h2>Console</h2><button class="btn small" type="button" id="console-clear"><svg class="icon"><use href="#i-trash"/></svg>Clear</button></div>
+              <div class="console" id="console" role="log" aria-live="off" aria-label="Simulated pipeline console">
+                <p class="console-line dim">Press <strong>Start</strong> to stream the fallback records through the pipeline.</p>
+              </div>
+            </article>
+
+            <article class="card">
+              <div class="card-head"><h2>Kept vs dropped</h2></div>
+              <div class="donut-row">
+                <div class="donut" id="donut" style="--kept:0;--dropped:100"><span class="donut-hole"><strong id="donut-kept">0</strong><small>kept</small></span></div>
+                <ul class="legend">
+                  <li><span class="legend-dot kept"></span>Kept <strong id="legend-kept">0</strong></li>
+                  <li><span class="legend-dot dropped"></span>Dropped <strong id="legend-dropped">0</strong></li>
+                </ul>
+              </div>
+              <div class="reason-list" id="reason-list"><p class="empty-row">No alerts yet.</p></div>
+            </article>
+          </div>
+
+          <article class="card">
+            <div class="card-head"><h2>Windows</h2><span class="chip">5-minute tumbling &middot; watermark 10 min</span></div>
+            <div class="chart" id="window-chart"><p class="empty-row">Aggregates appear here as windows close.</p></div>
+            <div class="table-wrap">
+              <table class="table" id="window-table">
+                <thead><tr><th scope="col">Window (UTC)</th><th scope="col">Alerts</th><th scope="col">Removed</th><th scope="col">Pages</th><th scope="col">Top page</th></tr></thead>
+                <tbody><tr class="empty-row"><td colspan="5">No windows closed yet.</td></tr></tbody>
+              </table>
+            </div>
+          </article>
+        </section>
+
+        <!-- ============================ ALERTS ============================ -->
+        <section class="view" id="view-alerts" aria-labelledby="h-alerts" hidden>
+          <div class="view-head">
+            <div>
+              <h1 id="h-alerts">Alerts</h1>
+              <p class="view-sub">Every record kept by the filter. Aggregates only &mdash; editor handles are never stored or shown.</p>
+            </div>
+            <span class="chip" id="alerts-count-chip">0 alerts</span>
+          </div>
+
+          <div class="toolbar card">
+            <label class="field search">
+              <svg class="icon"><use href="#i-search"/></svg>
+              <input id="alert-search" type="search" placeholder="Search page title&hellip;" autocomplete="off">
+            </label>
+            <div class="segmented" id="reason-filter" role="group" aria-label="Filter by reason">
+              <button type="button" class="seg active" data-reason="all">All</button>
+              <button type="button" class="seg" data-reason="big-deletion">Big deletion</button>
+              <button type="button" class="seg" data-reason="page-blanked">Blanked</button>
+              <button type="button" class="seg" data-reason="mass-removal">Mass removal</button>
+            </div>
+            <div class="toolbar-group">
+              <label class="field inline"><span>Sort</span>
+                <select id="alert-sort">
+                  <option value="time">Newest</option>
+                  <option value="bytes">Removed</option>
+                  <option value="title">Page</option>
+                </select>
+              </label>
+              <button class="btn" type="button" id="export-json"><svg class="icon"><use href="#i-download"/></svg>JSON</button>
+              <button class="btn" type="button" id="export-csv"><svg class="icon"><use href="#i-download"/></svg>CSV</button>
+            </div>
+          </div>
+
+          <article class="card flush">
+            <div class="table-wrap">
+              <table class="table" id="alert-table">
+                <thead><tr><th scope="col">Window</th><th scope="col">Page</th><th scope="col">Reason</th><th scope="col" class="num">Removed</th><th scope="col" class="num hide-sm">Old &rarr; New</th></tr></thead>
+                <tbody><tr class="empty-row"><td colspan="5">No alerts yet. Run the live pipeline first.</td></tr></tbody>
+              </table>
+            </div>
+          </article>
+        </section>
+
+        <!-- ============================ FEATURES ============================ -->
+        <section class="view" id="view-features" aria-labelledby="h-features" hidden>
+          <div class="view-head">
+            <div>
+              <h1 id="h-features">Features</h1>
+              <p class="view-sub">Everything in the control room, plus what the pipeline itself does.</p>
+            </div>
+            <span class="chip">v1.0</span>
+          </div>
+
+          <div class="feature-groups" id="feature-groups"></div>
+
+          <article class="card">
+            <div class="card-head"><h2>Keyboard shortcuts</h2><span class="chip"><svg class="icon"><use href="#i-keyboard"/></svg>power user</span></div>
+            <div class="table-wrap">
+              <table class="table shortcuts">
+                <tbody>
+                  <tr><td><kbd>Ctrl</kbd> <kbd>K</kbd> / <kbd>/</kbd></td><td>Command palette</td></tr>
+                  <tr><td><kbd>1</kbd>&hellip;<kbd>6</kbd></td><td>Switch view (Overview, Pipeline, Alerts, Features, Account, Docs)</td></tr>
+                  <tr><td><kbd>T</kbd></td><td>Toggle light / dark theme</td></tr>
+                  <tr><td><kbd>P</kbd></td><td>Start / pause the live pipeline</td></tr>
+                  <tr><td><kbd>S</kbd></td><td>Step one record</td></tr>
+                  <tr><td><kbd>Shift</kbd> <kbd>R</kbd></td><td>Reset the demo</td></tr>
+                  <tr><td><kbd>?</kbd></td><td>This list</td></tr>
+                  <tr><td><kbd>Esc</kbd></td><td>Close palette / drawer</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </article>
+        </section>
+
+        <!-- ============================ ACCOUNT ============================ -->
+        <section class="view" id="view-account" aria-labelledby="h-account" hidden>
+          <div class="view-head">
+            <div>
+              <h1 id="h-account">Account</h1>
+              <p class="view-sub">All controls for the app. Everything is stored locally in this browser &mdash; there is no server and no sign-in.</p>
+            </div>
+            <span class="chip"><svg class="icon"><use href="#i-shield"/></svg>local only</span>
+          </div>
+
+          <div class="account-grid">
+            <article class="card profile-card">
+              <div class="profile">
+                <span class="avatar big" id="profile-avatar">AA</span>
+                <div>
+                  <label class="field">
+                    <span>Display name</span>
+                    <input id="profile-name" type="text" maxlength="40" autocomplete="off" placeholder="Your name">
+                  </label>
+                  <label class="field">
+                    <span>Role</span>
+                    <input id="profile-role" type="text" maxlength="40" autocomplete="off" placeholder="Pipeline engineer">
+                  </label>
+                </div>
+              </div>
+              <p class="hint"><svg class="icon"><use href="#i-shield"/></svg>Nothing leaves this device. The name is only used for the avatar initials.</p>
+            </article>
+
+            <article class="card">
+              <div class="card-head"><h2><svg class="icon"><use href="#i-palette"/></svg>Appearance</h2></div>
+              <div class="setting">
+                <div class="setting-label"><strong>Theme</strong><small>Light, dark or follow the system.</small></div>
+                <div class="segmented" id="theme-seg" role="group" aria-label="Theme">
+                  <button type="button" class="seg" data-theme="light"><svg class="icon"><use href="#i-sun"/></svg>Light</button>
+                  <button type="button" class="seg" data-theme="dark"><svg class="icon"><use href="#i-moon"/></svg>Dark</button>
+                  <button type="button" class="seg" data-theme="system"><svg class="icon"><use href="#i-monitor"/></svg>System</button>
+                </div>
+              </div>
+              <div class="setting">
+                <div class="setting-label"><strong>Accent</strong><small>Used for highlights and focus rings.</small></div>
+                <div class="swatches" id="accent-swatches">
+                  <button type="button" class="swatch violet" data-accent="violet" aria-label="Violet"></button>
+                  <button type="button" class="swatch blue" data-accent="blue" aria-label="Blue"></button>
+                  <button type="button" class="swatch teal" data-accent="teal" aria-label="Teal"></button>
+                  <button type="button" class="swatch amber" data-accent="amber" aria-label="Amber"></button>
+                  <button type="button" class="swatch rose" data-accent="rose" aria-label="Rose"></button>
+                </div>
+              </div>
+              <div class="setting">
+                <div class="setting-label"><strong>Density</strong><small>How much breathing room the layout gets.</small></div>
+                <div class="segmented" id="density-seg" role="group" aria-label="Density">
+                  <button type="button" class="seg" data-density="comfortable">Comfortable</button>
+                  <button type="button" class="seg" data-density="compact">Compact</button>
+                </div>
+              </div>
+              <div class="setting">
+                <div class="setting-label"><strong>Font size</strong><small><span id="font-scale-label">100</span>%</small></div>
+                <input type="range" id="font-scale" min="85" max="120" step="5" value="100">
+              </div>
+              <div class="setting">
+                <div class="setting-label"><strong>Animations</strong><small>Turn everything off for a completely static UI.</small></div>
+                <label class="switch"><input type="checkbox" id="motion-toggle" checked><span class="track"></span><span class="switch-label">Allow subtle transitions</span></label>
+              </div>
+              <div class="setting">
+                <div class="setting-label"><strong>Silent reload</strong><small>Refresh data in place, never with flicker or entrance animations.</small></div>
+                <label class="switch"><input type="checkbox" id="silent-toggle" checked><span class="track"></span><span class="switch-label">Update without animation</span></label>
+              </div>
+            </article>
+
+            <article class="card">
+              <div class="card-head"><h2><svg class="icon"><use href="#i-bell"/></svg>Notifications</h2></div>
+              <div class="setting">
+                <div class="setting-label"><strong>Desktop notifications</strong><small>Ask the browser to show a notification when the demo finishes.</small></div>
+                <label class="switch"><input type="checkbox" id="notify-toggle"><span class="track"></span><span class="switch-label">Enable</span></label>
+              </div>
+              <div class="setting">
+                <div class="setting-label"><strong>Sound</strong><small>A tiny click on alerts (off by default).</small></div>
+                <label class="switch"><input type="checkbox" id="sound-toggle"><span class="track"></span><span class="switch-label">Enable</span></label>
+              </div>
+              <div class="setting">
+                <div class="setting-label"><strong>Weekly digest</strong><small>Keep a local summary of the last demo run.</small></div>
+                <label class="switch"><input type="checkbox" id="digest-toggle" checked><span class="track"></span><span class="switch-label">Enable</span></label>
+              </div>
+            </article>
+
+            <article class="card">
+              <div class="card-head"><h2><svg class="icon"><use href="#i-sliders"/></svg>Data &amp; behaviour</h2></div>
+              <div class="setting">
+                <div class="setting-label"><strong>Auto-start the demo</strong><small>Start streaming as soon as the pipeline view opens.</small></div>
+                <label class="switch"><input type="checkbox" id="autostart-toggle" checked><span class="track"></span><span class="switch-label">Auto-start</span></label>
+              </div>
+              <div class="setting">
+                <div class="setting-label"><strong>Default speed</strong><small>Delay between records.</small></div>
+                <select id="default-speed">
+                  <option value="1200">Slow</option>
+                  <option value="600">Normal</option>
+                  <option value="250">Fast</option>
+                  <option value="60">Turbo</option>
+                </select>
+              </div>
+              <div class="setting">
+                <div class="setting-label"><strong>Console history</strong><small>Maximum lines kept in the console.</small></div>
+                <select id="console-limit">
+                  <option value="100">100 lines</option>
+                  <option value="300" selected>300 lines</option>
+                  <option value="1000">1000 lines</option>
+                </select>
+              </div>
+            </article>
+
+            <article class="card">
+              <div class="card-head"><h2><svg class="icon"><use href="#i-download"/></svg>Backup</h2></div>
+              <p class="card-sub">Move your settings between browsers, or export the alerts you collected.</p>
+              <div class="btn-row">
+                <button class="btn" type="button" id="settings-export"><svg class="icon"><use href="#i-download"/></svg>Export settings</button>
+                <button class="btn" type="button" id="settings-import-btn"><svg class="icon"><use href="#i-upload"/></svg>Import settings</button>
+                <input type="file" id="settings-import" accept="application/json" hidden>
+                <button class="btn" type="button" id="alerts-export"><svg class="icon"><use href="#i-download"/></svg>Export alerts</button>
+              </div>
+            </article>
+
+            <article class="card danger-card">
+              <div class="card-head"><h2><svg class="icon"><use href="#i-trash"/></svg>Danger zone</h2></div>
+              <p class="card-sub">Clears settings, collected alerts and the console from this browser. Cannot be undone.</p>
+              <div class="btn-row">
+                <button class="btn danger" type="button" id="clear-data"><svg class="icon"><use href="#i-trash"/></svg>Clear local data</button>
+                <button class="btn" type="button" id="reset-settings"><svg class="icon"><use href="#i-reset"/></svg>Reset settings</button>
+              </div>
+            </article>
+
+            <article class="card">
+              <div class="card-head"><h2><svg class="icon"><use href="#i-logo"/></svg>About</h2></div>
+              <dl class="about-list">
+                <div><dt>App</dt><dd>Wiki Deletions Control Room</dd></div>
+                <div><dt>Version</dt><dd>1.0.0</dd></div>
+                <div><dt>Pipeline</dt><dd>NiFi 1.28.1 &rarr; Kafka &rarr; Spark 3.5.1</dd></div>
+                <div><dt>Privacy</dt><dd>Aggregates only, no handles, no telemetry</dd></div>
+                <div><dt>Source</dt><dd><a href="https://github.com/Ahmedbakr78/wikipedia-big-deletions-pipeline" target="_blank" rel="noopener">GitHub repository<svg class="icon"><use href="#i-external"/></svg></a></dd></div>
+              </dl>
+            </article>
+          </div>
+        </section>
+
+        <!-- ============================ DOCS ============================ -->
+        <section class="view" id="view-docs" aria-labelledby="h-docs" hidden>
+          <div class="view-head">
+            <div>
+              <h1 id="h-docs">Docs</h1>
+              <p class="view-sub">Quick start for the three stages. Full documentation lives in the repository.</p>
+            </div>
+          </div>
+
+          <article class="card">
+            <div class="card-head"><h2>1 &middot; Kafka topic</h2><button class="btn small copy" type="button" data-copy="kafka-topics.sh --bootstrap-server localhost:9092 --create --topic wiki-deletions --partitions 3 --replication-factor 1"><svg class="icon"><use href="#i-copy"/></svg>Copy</button></div>
+            <pre class="code">kafka-topics.sh --bootstrap-server localhost:9092 \
+  --create --topic wiki-deletions --partitions 3 --replication-factor 1</pre>
+          </article>
+
+          <article class="card">
+            <div class="card-head"><h2>2 &middot; NiFi flow</h2><button class="btn small copy" type="button" data-copy="python3 nifi/build_template.py"><svg class="icon"><use href="#i-copy"/></svg>Copy</button></div>
+            <pre class="code">python3 nifi/build_template.py      # regenerate the template
+# NiFi UI -> Upload Template -> nifi/wiki-deletions-flow.xml</pre>
+            <p class="card-sub">Then put <code>data/fallback_recentchanges.json</code> into <code>./fallback</code> if you want the fallback branch, and start the flow.</p>
+          </article>
+
+          <article class="card">
+            <div class="card-head"><h2>3 &middot; Spark</h2><button class="btn small copy" type="button" data-copy="spark-submit --master 'local[*]' --packages org.apache.spark:spark-sql-kafka-0-10_2.12:3.5.1 spark/wiki_deletions_stream.py"><svg class="icon"><use href="#i-copy"/></svg>Copy</button></div>
+            <pre class="code">spark-submit --master 'local[*]' \
+  --packages org.apache.spark:spark-sql-kafka-0-10_2.12:3.5.1 \
+  spark/wiki_deletions_stream.py</pre>
+          </article>
+
+          <article class="card">
+            <div class="card-head"><h2>Offline replay</h2><button class="btn small copy" type="button" data-copy="python3 -m pytest tests -q"><svg class="icon"><use href="#i-copy"/></svg>Copy</button></div>
+            <pre class="code">python3 -m pytest tests -q                    # 74+ offline tests
+spark-submit spark/wiki_deletions_stream.py \
+  --replay data/fallback_recentchanges.json   # no Kafka needed</pre>
+          </article>
+
+          <article class="card">
+            <div class="card-head"><h2>Repository documents</h2></div>
+            <ul class="doc-links">
+              <li><a href="https://github.com/Ahmedbakr78/wikipedia-big-deletions-pipeline#readme" target="_blank" rel="noopener"><svg class="icon"><use href="#i-book"/></svg>README &mdash; the full project story<svg class="icon"><use href="#i-external"/></svg></a></li>
+              <li><a href="https://github.com/Ahmedbakr78/wikipedia-big-deletions-pipeline/blob/main/docs/ARCHITECTURE.md" target="_blank" rel="noopener"><svg class="icon"><use href="#i-window"/></svg>Architecture &amp; diagrams<svg class="icon"><use href="#i-external"/></svg></a></li>
+              <li><a href="https://github.com/Ahmedbakr78/wikipedia-big-deletions-pipeline/blob/main/docs/TEST_EVIDENCE.md" target="_blank" rel="noopener"><svg class="icon"><use href="#i-check"/></svg>Test evidence<svg class="icon"><use href="#i-external"/></svg></a></li>
+              <li><a href="https://github.com/Ahmedbakr78/wikipedia-big-deletions-pipeline/blob/main/docs/PRESENTATION.md" target="_blank" rel="noopener"><svg class="icon"><use href="#i-monitor"/></svg>Presentation outline<svg class="icon"><use href="#i-external"/></svg></a></li>
+            </ul>
+          </article>
+        </section>
+
+        <footer class="footer">
+          <p>Wiki Deletions Control Room &middot; Selected Topics project &middot; Ahmed Abobakr</p>
+          <p class="footer-dim">Public data only &middot; aggregates only &middot; no trackers</p>
+        </footer>
+      </main>
+    </div>
+  </div>
+
+  <!-- Command palette -->
+  <div class="palette" id="palette" hidden>
+    <div class="palette-backdrop" data-close-palette></div>
+    <div class="palette-box" role="dialog" aria-modal="true" aria-label="Command palette">
+      <div class="palette-input">
+        <svg class="icon"><use href="#i-search"/></svg>
+        <input id="palette-input" type="text" placeholder="Jump to a view or run a command&hellip;" autocomplete="off" aria-controls="palette-list">
+        <kbd>Esc</kbd>
+      </div>
+      <ul class="palette-list" id="palette-list" role="listbox"></ul>
+    </div>
+  </div>
+
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+
+  <script src="data/demo-records.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

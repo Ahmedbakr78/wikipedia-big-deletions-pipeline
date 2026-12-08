@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1060 430" role="img" aria-labelledby="t d">
+  <title id="t">Data flow of one record</title>
+  <desc id="d">A raw recent-change record with title, oldlen and newlen is turned into delta. The three rules decide whether it is kept. A kept record becomes one JSON Kafka message, which Spark aggregates per page and per window.</desc>
+  <defs>
+    <style>
+      .h { font: 650 17px Inter, -apple-system, "Segoe UI", sans-serif; fill: #14161c; }
+      .s { font: 450 11.5px Inter, -apple-system, "Segoe UI", sans-serif; fill: #6b7280; }
+      .lane { font: 650 10.5px Inter, -apple-system, "Segoe UI", sans-serif; fill: #7c8294; letter-spacing: .09em; }
+      .mono { font: 500 11px "JetBrains Mono", ui-monospace, monospace; }
+      .box { fill: #ffffff; stroke: #d7dbe4; stroke-width: 1.5; }
+    </style>
+    <marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 10 5 0 10Z" fill="#6b7280"/>
+    </marker>
+  </defs>
+
+  <rect width="1060" height="430" fill="#f7f8fb"/>
+  <text x="30" y="38" class="h">Data flow -- one record, end to end</text>
+  <text x="30" y="58" class="s">The same record shape is used by NiFi, Kafka, Spark and the dashboard demo.</text>
+
+  <!-- 1 raw record -->
+  <text x="30" y="92" class="lane">1 · RAW RECENT CHANGE (PUBLIC FIELDS)</text>
+  <rect x="30" y="102" width="250" height="120" rx="12" class="box"/>
+  <text x="44" y="124" class="mono" fill="#7c8294">{</text>
+  <text x="56" y="142" class="mono" fill="#14161c">"title": "Cloud computing",</text>
+  <text x="56" y="160" class="mono" fill="#14161c">"oldlen": 48210,</text>
+  <text x="56" y="178" class="mono" fill="#14161c">"newlen": 41500,</text>
+  <text x="56" y="196" class="mono" fill="#14161c">"timestamp": "2026-12-08T21:40:00Z",</text>
+  <text x="56" y="214" class="mono" fill="#9aa1af">"user": "editor-3f2a91"   <tspan fill="#9aa1af">--&gt; hashed, dropped</tspan></text>
+
+  <!-- arrow -->
+  <line x1="280" y1="162" x2="316" y2="162" stroke="#6b7280" stroke-width="1.6" marker-end="url(#a)"/>
+
+  <!-- 2 delta -->
+  <text x="326" y="92" class="lane">2 · COMPUTE</text>
+  <rect x="326" y="102" width="200" height="120" rx="12" class="box"/>
+  <text x="342" y="128" class="mono" fill="#14161c">delta = newlen - oldlen</text>
+  <text x="342" y="152" class="mono" fill="#7c8294">= 41500 - 48210</text>
+  <text x="342" y="180" class="mono" fill="#be123c" style="font-size:16px; font-weight:700">= -6710 B</text>
+  <rect x="342" y="194" width="168" height="18" rx="9" fill="#eef2ff"/>
+  <text x="426" y="207" text-anchor="middle" class="mono" fill="#3730a3">negative --&gt; removal</text>
+
+  <line x1="526" y1="162" x2="562" y2="162" stroke="#6b7280" stroke-width="1.6" marker-end="url(#a)"/>
+
+  <!-- 3 rules -->
+  <text x="572" y="92" class="lane">3 · RULES (PRIORITY ORDER)</text>
+  <rect x="572" y="102" width="212" height="120" rx="12" class="box"/>
+  <rect x="586" y="116" width="184" height="22" rx="11" fill="#e3f6ee"/>
+  <text x="596" y="131" class="mono" fill="#0b7a53">delta &lt;= -5000 ?</text>
+  <text x="752" y="131" class="mono" fill="#0b7a53" text-anchor="end">YES</text>
+  <rect x="586" y="146" width="184" height="22" rx="11" fill="#fdf1dc"/>
+  <text x="596" y="161" class="mono" fill="#92400e">newlen == 0 ?</text>
+  <text x="752" y="161" class="mono" fill="#92400e" text-anchor="end">no</text>
+  <rect x="586" y="176" width="184" height="22" rx="11" fill="#fde7e8"/>
+  <text x="596" y="191" class="mono" fill="#9f1239">&gt;= 80% &amp; &gt;= 2000 B ?</text>
+  <text x="752" y="191" class="mono" fill="#9f1239" text-anchor="end">no</text>
+  <text x="586" y="214" class="mono" fill="#6b7280">reason = "big-deletion"</text>
+
+  <line x1="784" y1="162" x2="820" y2="162" stroke="#6b7280" stroke-width="1.6" marker-end="url(#a)"/>
+
+  <!-- 4 kafka message -->
+  <text x="830" y="92" class="lane">4 · KEPT --&gt; KAFKA MESSAGE</text>
+  <rect x="830" y="102" width="200" height="120" rx="12" fill="#0d1117" stroke="#1d2430"/>
+  <text x="842" y="124" class="mono" fill="#7d8798">{</text>
+  <text x="854" y="142" class="mono" fill="#d7dde8">"title": "Cloud computing",</text>
+  <text x="854" y="160" class="mono" fill="#d7dde8">"delta": "-6710",</text>
+  <text x="854" y="178" class="mono" fill="#d7dde8">"reason": "big-deletion",</text>
+  <text x="854" y="196" class="mono" fill="#d7dde8">"eventtime": "2026-12-08T21:40Z",</text>
+  <text x="842" y="214" class="mono" fill="#7d8798">}  -- one record per message</text>
+
+  <!-- bottom: spark aggregation -->
+  <text x="30" y="272" class="lane">5 · SPARK WINDOWED AGGREGATION (APPEND MODE, PRINTED AFTER THE WATERMARK)</text>
+  <rect x="30" y="284" width="330" height="116" rx="12" class="box"/>
+  <text x="46" y="308" class="mono" fill="#14161c">groupBy(window(event_ts, "5 minutes"), title)</text>
+  <text x="46" y="328" class="mono" fill="#6b7280">  .agg(count(*), sum(-delta), approx_distinct(editor))</text>
+  <text x="46" y="352" class="mono" fill="#6b7280">watermark = "10 minutes"</text>
+  <text x="46" y="372" class="mono" fill="#7c8294">-- a window prints exactly once, when it closes</text>
+
+  <line x1="360" y1="342" x2="396" y2="342" stroke="#6b7280" stroke-width="1.6" marker-end="url(#a)"/>
+
+  <rect x="406" y="284" width="624" height="116" rx="12" fill="#0d1117" stroke="#1d2430"/>
+  <text x="422" y="310" style="font: 12px ui-monospace, monospace" fill="#7d8798"> WIKI BIG-DELETIONS | page ranking | batch 12</text>
+  <text x="422" y="330" style="font: 12px ui-monospace, monospace" fill="#7d8798"> WINDOW 21:40-21:45 UTC</text>
+  <text x="422" y="350" style="font: 12px ui-monospace, monospace" fill="#a78bfa">   1  Cloud computing       2 edits   40.2 KB removed   2 editors</text>
+  <text x="422" y="368" style="font: 12px ui-monospace, monospace" fill="#a78bfa">   2  Apache Spark          1 edit    11.5 KB removed   1 editor</text>
+  <text x="422" y="386" style="font: 12px ui-monospace, monospace" fill="#34d399"> window total: 5 alerts - 74.6 KB - 4 pages - 4 editors</text>
+</svg>

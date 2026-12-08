@@ -1,0 +1,522 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<template>
+    <name>Wiki Big Deletions Alert (Kafka -&gt; Spark)</name>
+    <description>Project 7: ingest Wikipedia recent changes (live API or saved fallback), filter big deletions in NiFi, publish one JSON record per message to the Kafka topic wiki-deletions and let Spark Structured Streaming aggregate it.</description>
+    <timestamp>2026-12-08T00:00:00Z</timestamp>
+    <snippet>
+        <processGroups/>
+        <processors>
+            <processor>
+                <id>bbc7148a-f497-58ee-8390-4f57b0e9c515</id>
+                <name>InvokeHTTP - live source</name>
+                <position x="0" y="0"/>
+                <style/>
+                <comment><comment>Live public source. Polls the MediaWiki recent-changes API every minute. Response goes to SplitJson. Retry/Failure are auto-terminated so a network outage cannot block the fallback branch.</comment></comment>
+                <class>org.apache.nifi.processors.standard.InvokeHTTP</class>
+                <maxConcurrentTasks>1</maxConcurrentTasks>
+                <schedulingPeriod>60 sec</schedulingPeriod>
+                <schedulingStrategy>TIMER_DRIVEN</schedulingStrategy>
+                <penaltyDuration>30 sec</penaltyDuration>
+                <yieldDuration>1 sec</yieldDuration>
+                <bulletinLevel>WARN</bulletinLevel>
+                <runDurationMillis>0</runDurationMillis>
+                <concurrentlySchedulableTaskCount>1</concurrentlySchedulableTaskCount>
+                <autoTerminatedRelationships>
+                    <relationship>Original</relationship>
+                    <relationship>Retry</relationship>
+                    <relationship>No Retry</relationship>
+                    <relationship>Failure</relationship>
+                </autoTerminatedRelationships>
+                <properties>
+                    <entry>
+                        <key>HTTP Method</key>
+                        <value>GET</value>
+                    </entry>
+                    <entry>
+                        <key>Remote URL</key>
+                        <value>https://en.wikipedia.org/w/api.php?action=query&amp;list=recentchanges&amp;rcprop=title%7Cids%7Csizes%7Ctimestamp%7Cuser&amp;rclimit=500&amp;rcnamespace=0&amp;format=json</value>
+                    </entry>
+                    <entry>
+                        <key>Request Header User-Agent</key>
+                        <value>WikiDeletionsPipeline/1.0 (course project; privacy-first)</value>
+                    </entry>
+                    <entry>
+                        <key>Connection Timeout</key>
+                        <value>10 secs</value>
+                    </entry>
+                    <entry>
+                        <key>Read Timeout</key>
+                        <value>30 secs</value>
+                    </entry>
+                    <entry>
+                        <key>Follow Redirects</key>
+                        <value>true</value>
+                    </entry>
+                </properties>
+            </processor>
+            <processor>
+                <id>4f66fea2-e631-51e1-98c8-880c9a199667</id>
+                <name>GetFile - saved fallback</name>
+                <position x="0" y="260"/>
+                <style/>
+                <comment><comment>Fallback: the same MediaWiki response saved to disk. It replaces ONLY the live call -- everything downstream is identical. Drop data/fallback_recentchanges.json into ./fallback to use it.</comment></comment>
+                <class>org.apache.nifi.processors.standard.GetFile</class>
+                <maxConcurrentTasks>1</maxConcurrentTasks>
+                <schedulingPeriod>30 sec</schedulingPeriod>
+                <schedulingStrategy>TIMER_DRIVEN</schedulingStrategy>
+                <penaltyDuration>30 sec</penaltyDuration>
+                <yieldDuration>1 sec</yieldDuration>
+                <bulletinLevel>WARN</bulletinLevel>
+                <runDurationMillis>0</runDurationMillis>
+                <concurrentlySchedulableTaskCount>1</concurrentlySchedulableTaskCount>
+                <autoTerminatedRelationships>
+                </autoTerminatedRelationships>
+                <properties>
+                    <entry>
+                        <key>Input Directory</key>
+                        <value>./fallback</value>
+                    </entry>
+                    <entry>
+                        <key>File Filter</key>
+                        <value>fallback_recentchanges\.json</value>
+                    </entry>
+                    <entry>
+                        <key>Keep Source File</key>
+                        <value>true</value>
+                    </entry>
+                </properties>
+            </processor>
+            <processor>
+                <id>a471a847-dbe5-5b28-b03b-68464d9c17ad</id>
+                <name>SplitJson - one record per flowfile</name>
+                <position x="320" y="110"/>
+                <style/>
+                <comment><comment>Turns the API response into one flowfile per recent change.</comment></comment>
+                <class>org.apache.nifi.processors.standard.SplitJson</class>
+                <maxConcurrentTasks>1</maxConcurrentTasks>
+                <schedulingPeriod>0 sec</schedulingPeriod>
+                <schedulingStrategy>EVENT_DRIVEN</schedulingStrategy>
+                <penaltyDuration>30 sec</penaltyDuration>
+                <yieldDuration>1 sec</yieldDuration>
+                <bulletinLevel>WARN</bulletinLevel>
+                <runDurationMillis>0</runDurationMillis>
+                <concurrentlySchedulableTaskCount>1</concurrentlySchedulableTaskCount>
+                <autoTerminatedRelationships>
+                    <relationship>original</relationship>
+                    <relationship>failure</relationship>
+                </autoTerminatedRelationships>
+                <properties>
+                    <entry>
+                        <key>JsonPath Expression</key>
+                        <value>$.query.recentchanges[*]</value>
+                    </entry>
+                    <entry>
+                        <key>Null Value Representation</key>
+                        <value>empty string</value>
+                    </entry>
+                </properties>
+            </processor>
+            <processor>
+                <id>bed6f1b9-0515-59b0-ab1b-069727e9cfb7</id>
+                <name>EvaluateJsonPath - record fields</name>
+                <position x="640" y="110"/>
+                <style/>
+                <comment><comment>Extracts the public fields we need as flowfile attributes.</comment></comment>
+                <class>org.apache.nifi.processors.standard.EvaluateJsonPath</class>
+                <maxConcurrentTasks>1</maxConcurrentTasks>
+                <schedulingPeriod>0 sec</schedulingPeriod>
+                <schedulingStrategy>EVENT_DRIVEN</schedulingStrategy>
+                <penaltyDuration>30 sec</penaltyDuration>
+                <yieldDuration>1 sec</yieldDuration>
+                <bulletinLevel>WARN</bulletinLevel>
+                <runDurationMillis>0</runDurationMillis>
+                <concurrentlySchedulableTaskCount>1</concurrentlySchedulableTaskCount>
+                <autoTerminatedRelationships>
+                    <relationship>failure</relationship>
+                </autoTerminatedRelationships>
+                <properties>
+                    <entry>
+                        <key>Destination</key>
+                        <value>flowfile-attribute</value>
+                    </entry>
+                    <entry>
+                        <key>Return Type</key>
+                        <value>auto-detect</value>
+                    </entry>
+                    <entry>
+                        <key>title</key>
+                        <value>$.title</value>
+                    </entry>
+                    <entry>
+                        <key>oldlen</key>
+                        <value>$.oldlen</value>
+                    </entry>
+                    <entry>
+                        <key>newlen</key>
+                        <value>$.newlen</value>
+                    </entry>
+                    <entry>
+                        <key>user</key>
+                        <value>$.user</value>
+                    </entry>
+                    <entry>
+                        <key>revid</key>
+                        <value>$.revid</value>
+                    </entry>
+                    <entry>
+                        <key>eventtime</key>
+                        <value>$.timestamp</value>
+                    </entry>
+                </properties>
+            </processor>
+            <processor>
+                <id>2888d19a-edd6-56e3-805b-5809933d2943</id>
+                <name>UpdateAttribute - delta &amp; reason</name>
+                <position x="960" y="110"/>
+                <style/>
+                <comment><comment>delta = newlen - oldlen (the assignment formula). reason mirrors the priority order used by the Spark job.</comment></comment>
+                <class>org.apache.nifi.processors.standard.UpdateAttribute</class>
+                <maxConcurrentTasks>1</maxConcurrentTasks>
+                <schedulingPeriod>0 sec</schedulingPeriod>
+                <schedulingStrategy>EVENT_DRIVEN</schedulingStrategy>
+                <penaltyDuration>30 sec</penaltyDuration>
+                <yieldDuration>1 sec</yieldDuration>
+                <bulletinLevel>WARN</bulletinLevel>
+                <runDurationMillis>0</runDurationMillis>
+                <concurrentlySchedulableTaskCount>1</concurrentlySchedulableTaskCount>
+                <autoTerminatedRelationships>
+                </autoTerminatedRelationships>
+                <properties>
+                    <entry>
+                        <key>delta</key>
+                        <value>${newlen:minus(${oldlen})}</value>
+                    </entry>
+                    <entry>
+                        <key>blanked</key>
+                        <value>${newlen:equals(0):and(${delta:lt(0)})}</value>
+                    </entry>
+                    <entry>
+                        <key>massRatio</key>
+                        <value>${newlen:multiply(100):le(${oldlen:multiply(20)})}</value>
+                    </entry>
+                    <entry>
+                        <key>massRemoval</key>
+                        <value>${massRatio:and(${delta:le(-2000)})}</value>
+                    </entry>
+                    <entry>
+                        <key>reason</key>
+                        <value>${delta:le(-5000):ifElse('big-deletion', ${blanked:ifElse('page-blanked', 'mass-removal')})}</value>
+                    </entry>
+                </properties>
+            </processor>
+            <processor>
+                <id>02a029bd-aebe-578b-b3e5-93dfdd249cf6</id>
+                <name>RouteOnAttribute - filter</name>
+                <position x="1280" y="110"/>
+                <style/>
+                <comment><comment>alerts = delta &lt;= -5000 B (assignment rule) OR page blanked OR &gt;= 80% removed and &gt;= 2000 B (own rules). Unmatched records are the normal path.</comment></comment>
+                <class>org.apache.nifi.processors.standard.RouteOnAttribute</class>
+                <maxConcurrentTasks>1</maxConcurrentTasks>
+                <schedulingPeriod>0 sec</schedulingPeriod>
+                <schedulingStrategy>EVENT_DRIVEN</schedulingStrategy>
+                <penaltyDuration>30 sec</penaltyDuration>
+                <yieldDuration>1 sec</yieldDuration>
+                <bulletinLevel>WARN</bulletinLevel>
+                <runDurationMillis>0</runDurationMillis>
+                <concurrentlySchedulableTaskCount>1</concurrentlySchedulableTaskCount>
+                <autoTerminatedRelationships>
+                </autoTerminatedRelationships>
+                <properties>
+                    <entry>
+                        <key>Routing Strategy</key>
+                        <value>Route to Property name</value>
+                    </entry>
+                    <entry>
+                        <key>alerts</key>
+                        <value>${delta:le(-5000):or(${massRemoval}):or(${blanked})}</value>
+                    </entry>
+                </properties>
+            </processor>
+            <processor>
+                <id>7c44a03b-574b-5821-89fe-1fd2b2ccfc2c</id>
+                <name>AttributesToJSON - one JSON record</name>
+                <position x="1600" y="0"/>
+                <style/>
+                <comment><comment>One JSON object per Kafka message -- exactly what Spark parses.</comment></comment>
+                <class>org.apache.nifi.processors.standard.AttributesToJSON</class>
+                <maxConcurrentTasks>1</maxConcurrentTasks>
+                <schedulingPeriod>0 sec</schedulingPeriod>
+                <schedulingStrategy>EVENT_DRIVEN</schedulingStrategy>
+                <penaltyDuration>30 sec</penaltyDuration>
+                <yieldDuration>1 sec</yieldDuration>
+                <bulletinLevel>WARN</bulletinLevel>
+                <runDurationMillis>0</runDurationMillis>
+                <concurrentlySchedulableTaskCount>1</concurrentlySchedulableTaskCount>
+                <autoTerminatedRelationships>
+                    <relationship>failure</relationship>
+                </autoTerminatedRelationships>
+                <properties>
+                    <entry>
+                        <key>Attributes List</key>
+                        <value>title,user,oldlen,newlen,delta,revid,eventtime,reason</value>
+                    </entry>
+                    <entry>
+                        <key>Destination</key>
+                        <value>flowfile-content</value>
+                    </entry>
+                    <entry>
+                        <key>Include Core Attributes</key>
+                        <value>false</value>
+                    </entry>
+                </properties>
+            </processor>
+            <processor>
+                <id>e8e6cc7a-9ff7-50b1-8198-ec34b40d65df</id>
+                <name>PublishKafka_2_6 - wiki-deletions</name>
+                <position x="1920" y="0"/>
+                <style/>
+                <comment><comment>Publishes the filtered alerts to the Kafka topic.</comment></comment>
+                <class>org.apache.nifi.kafka.processors.PublishKafka_2_6</class>
+                <maxConcurrentTasks>1</maxConcurrentTasks>
+                <schedulingPeriod>0 sec</schedulingPeriod>
+                <schedulingStrategy>EVENT_DRIVEN</schedulingStrategy>
+                <penaltyDuration>30 sec</penaltyDuration>
+                <yieldDuration>1 sec</yieldDuration>
+                <bulletinLevel>WARN</bulletinLevel>
+                <runDurationMillis>0</runDurationMillis>
+                <concurrentlySchedulableTaskCount>1</concurrentlySchedulableTaskCount>
+                <autoTerminatedRelationships>
+                    <relationship>failure</relationship>
+                </autoTerminatedRelationships>
+                <properties>
+                    <entry>
+                        <key>Kafka Brokers</key>
+                        <value>localhost:9092</value>
+                    </entry>
+                    <entry>
+                        <key>Topic Name</key>
+                        <value>wiki-deletions</value>
+                    </entry>
+                    <entry>
+                        <key>Use Transactions</key>
+                        <value>false</value>
+                    </entry>
+                    <entry>
+                        <key>Delivery Guarantee</key>
+                        <value>1</value>
+                    </entry>
+                    <entry>
+                        <key>Client Name</key>
+                        <value>wiki-deletions-producer</value>
+                    </entry>
+                </properties>
+            </processor>
+            <processor>
+                <id>14ab4df3-0dfb-5bc7-8826-08b7eef81ce3</id>
+                <name>LogAttribute - published</name>
+                <position x="2240" y="0"/>
+                <style/>
+                <comment><comment>Successful publishes end here; inspect via Data Provenance.</comment></comment>
+                <class>org.apache.nifi.processors.standard.LogAttribute</class>
+                <maxConcurrentTasks>1</maxConcurrentTasks>
+                <schedulingPeriod>0 sec</schedulingPeriod>
+                <schedulingStrategy>EVENT_DRIVEN</schedulingStrategy>
+                <penaltyDuration>30 sec</penaltyDuration>
+                <yieldDuration>1 sec</yieldDuration>
+                <bulletinLevel>WARN</bulletinLevel>
+                <runDurationMillis>0</runDurationMillis>
+                <concurrentlySchedulableTaskCount>1</concurrentlySchedulableTaskCount>
+                <autoTerminatedRelationships>
+                    <relationship>success</relationship>
+                </autoTerminatedRelationships>
+                <properties>
+                    <entry>
+                        <key>Log Level</key>
+                        <value>info</value>
+                    </entry>
+                    <entry>
+                        <key>Log Payload</key>
+                        <value>false</value>
+                    </entry>
+                </properties>
+            </processor>
+            <processor>
+                <id>85b412a8-d522-5849-857d-84943069c8d5</id>
+                <name>LogAttribute - normal (dropped)</name>
+                <position x="1600" y="260"/>
+                <style/>
+                <comment><comment>Records that did not match any alert rule. Count them to show kept vs dropped.</comment></comment>
+                <class>org.apache.nifi.processors.standard.LogAttribute</class>
+                <maxConcurrentTasks>1</maxConcurrentTasks>
+                <schedulingPeriod>0 sec</schedulingPeriod>
+                <schedulingStrategy>EVENT_DRIVEN</schedulingStrategy>
+                <penaltyDuration>30 sec</penaltyDuration>
+                <yieldDuration>1 sec</yieldDuration>
+                <bulletinLevel>WARN</bulletinLevel>
+                <runDurationMillis>0</runDurationMillis>
+                <concurrentlySchedulableTaskCount>1</concurrentlySchedulableTaskCount>
+                <autoTerminatedRelationships>
+                    <relationship>success</relationship>
+                </autoTerminatedRelationships>
+                <properties>
+                    <entry>
+                        <key>Log Level</key>
+                        <value>info</value>
+                    </entry>
+                    <entry>
+                        <key>Log Payload</key>
+                        <value>false</value>
+                    </entry>
+                </properties>
+            </processor>
+        </processors>
+        <connections>
+            <connection>
+                <id>e5fb09a0-626d-52ac-9957-e60bf1344592</id>
+                <name>API response</name>
+                <sourceId>bbc7148a-f497-58ee-8390-4f57b0e9c515</sourceId>
+                <sourceRelationship>Response</sourceRelationship>
+                <destinationId>a471a847-dbe5-5b28-b03b-68464d9c17ad</destinationId>
+                <maxQueueDataSize>1073741824</maxQueueDataSize>
+                <maxQueueCount>10000</maxQueueCount>
+                <backPressureDataSizeThreshold>1 GB</backPressureDataSizeThreshold>
+                <backPressureObjectThreshold>10000</backPressureObjectThreshold>
+                <flowFileExpiration>0 sec</flowFileExpiration>
+                <prioritizers/>
+                <bends/>
+                <labelIndex>0</labelIndex>
+                <zIndex>0</zIndex>
+            </connection>
+            <connection>
+                <id>2b0fc76a-cea8-508a-9ed6-0f7179182dad</id>
+                <name>fallback response</name>
+                <sourceId>4f66fea2-e631-51e1-98c8-880c9a199667</sourceId>
+                <sourceRelationship>success</sourceRelationship>
+                <destinationId>a471a847-dbe5-5b28-b03b-68464d9c17ad</destinationId>
+                <maxQueueDataSize>1073741824</maxQueueDataSize>
+                <maxQueueCount>10000</maxQueueCount>
+                <backPressureDataSizeThreshold>1 GB</backPressureDataSizeThreshold>
+                <backPressureObjectThreshold>10000</backPressureObjectThreshold>
+                <flowFileExpiration>0 sec</flowFileExpiration>
+                <prioritizers/>
+                <bends/>
+                <labelIndex>1</labelIndex>
+                <zIndex>0</zIndex>
+            </connection>
+            <connection>
+                <id>ee790b8b-7589-556f-a4c0-e22a247b5f11</id>
+                <name></name>
+                <sourceId>a471a847-dbe5-5b28-b03b-68464d9c17ad</sourceId>
+                <sourceRelationship>split</sourceRelationship>
+                <destinationId>bed6f1b9-0515-59b0-ab1b-069727e9cfb7</destinationId>
+                <maxQueueDataSize>1073741824</maxQueueDataSize>
+                <maxQueueCount>10000</maxQueueCount>
+                <backPressureDataSizeThreshold>1 GB</backPressureDataSizeThreshold>
+                <backPressureObjectThreshold>10000</backPressureObjectThreshold>
+                <flowFileExpiration>0 sec</flowFileExpiration>
+                <prioritizers/>
+                <bends/>
+                <labelIndex>2</labelIndex>
+                <zIndex>0</zIndex>
+            </connection>
+            <connection>
+                <id>d91316e8-f679-5f95-85fb-2f8f04d38bb4</id>
+                <name></name>
+                <sourceId>bed6f1b9-0515-59b0-ab1b-069727e9cfb7</sourceId>
+                <sourceRelationship>matched</sourceRelationship>
+                <destinationId>2888d19a-edd6-56e3-805b-5809933d2943</destinationId>
+                <maxQueueDataSize>1073741824</maxQueueDataSize>
+                <maxQueueCount>10000</maxQueueCount>
+                <backPressureDataSizeThreshold>1 GB</backPressureDataSizeThreshold>
+                <backPressureObjectThreshold>10000</backPressureObjectThreshold>
+                <flowFileExpiration>0 sec</flowFileExpiration>
+                <prioritizers/>
+                <bends/>
+                <labelIndex>3</labelIndex>
+                <zIndex>0</zIndex>
+            </connection>
+            <connection>
+                <id>beb88ff7-f2ae-5e6d-b3d9-37811b6d281f</id>
+                <name></name>
+                <sourceId>2888d19a-edd6-56e3-805b-5809933d2943</sourceId>
+                <sourceRelationship>success</sourceRelationship>
+                <destinationId>02a029bd-aebe-578b-b3e5-93dfdd249cf6</destinationId>
+                <maxQueueDataSize>1073741824</maxQueueDataSize>
+                <maxQueueCount>10000</maxQueueCount>
+                <backPressureDataSizeThreshold>1 GB</backPressureDataSizeThreshold>
+                <backPressureObjectThreshold>10000</backPressureObjectThreshold>
+                <flowFileExpiration>0 sec</flowFileExpiration>
+                <prioritizers/>
+                <bends/>
+                <labelIndex>4</labelIndex>
+                <zIndex>0</zIndex>
+            </connection>
+            <connection>
+                <id>a97626b2-6fae-5f1d-ac01-14c3a82faf8e</id>
+                <name></name>
+                <sourceId>02a029bd-aebe-578b-b3e5-93dfdd249cf6</sourceId>
+                <sourceRelationship>alerts</sourceRelationship>
+                <destinationId>7c44a03b-574b-5821-89fe-1fd2b2ccfc2c</destinationId>
+                <maxQueueDataSize>1073741824</maxQueueDataSize>
+                <maxQueueCount>10000</maxQueueCount>
+                <backPressureDataSizeThreshold>1 GB</backPressureDataSizeThreshold>
+                <backPressureObjectThreshold>10000</backPressureObjectThreshold>
+                <flowFileExpiration>0 sec</flowFileExpiration>
+                <prioritizers/>
+                <bends/>
+                <labelIndex>5</labelIndex>
+                <zIndex>0</zIndex>
+            </connection>
+            <connection>
+                <id>78919054-e61c-5736-ac0c-a31aa3f7ed10</id>
+                <name></name>
+                <sourceId>02a029bd-aebe-578b-b3e5-93dfdd249cf6</sourceId>
+                <sourceRelationship>unmatched</sourceRelationship>
+                <destinationId>85b412a8-d522-5849-857d-84943069c8d5</destinationId>
+                <maxQueueDataSize>1073741824</maxQueueDataSize>
+                <maxQueueCount>10000</maxQueueCount>
+                <backPressureDataSizeThreshold>1 GB</backPressureDataSizeThreshold>
+                <backPressureObjectThreshold>10000</backPressureObjectThreshold>
+                <flowFileExpiration>0 sec</flowFileExpiration>
+                <prioritizers/>
+                <bends/>
+                <labelIndex>6</labelIndex>
+                <zIndex>0</zIndex>
+            </connection>
+            <connection>
+                <id>7b9738f1-ec0c-5c87-9324-bfe810ab9d57</id>
+                <name></name>
+                <sourceId>7c44a03b-574b-5821-89fe-1fd2b2ccfc2c</sourceId>
+                <sourceRelationship>success</sourceRelationship>
+                <destinationId>e8e6cc7a-9ff7-50b1-8198-ec34b40d65df</destinationId>
+                <maxQueueDataSize>1073741824</maxQueueDataSize>
+                <maxQueueCount>10000</maxQueueCount>
+                <backPressureDataSizeThreshold>1 GB</backPressureDataSizeThreshold>
+                <backPressureObjectThreshold>10000</backPressureObjectThreshold>
+                <flowFileExpiration>0 sec</flowFileExpiration>
+                <prioritizers/>
+                <bends/>
+                <labelIndex>7</labelIndex>
+                <zIndex>0</zIndex>
+            </connection>
+            <connection>
+                <id>f86bcccb-b1fb-54be-8c12-c5f8de1edd7b</id>
+                <name></name>
+                <sourceId>e8e6cc7a-9ff7-50b1-8198-ec34b40d65df</sourceId>
+                <sourceRelationship>success</sourceRelationship>
+                <destinationId>14ab4df3-0dfb-5bc7-8826-08b7eef81ce3</destinationId>
+                <maxQueueDataSize>1073741824</maxQueueDataSize>
+                <maxQueueCount>10000</maxQueueCount>
+                <backPressureDataSizeThreshold>1 GB</backPressureDataSizeThreshold>
+                <backPressureObjectThreshold>10000</backPressureObjectThreshold>
+                <flowFileExpiration>0 sec</flowFileExpiration>
+                <prioritizers/>
+                <bends/>
+                <labelIndex>8</labelIndex>
+                <zIndex>0</zIndex>
+            </connection>
+        </connections>
+        <labels/>
+        <funnels/>
+    </snippet>
+</template>

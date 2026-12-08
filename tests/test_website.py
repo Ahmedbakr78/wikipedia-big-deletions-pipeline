@@ -1,0 +1,198 @@
+"""Static checks for the website.
+
+No browser is needed: the HTML is parsed with the standard library, the CSS
+and JS are checked for the promises made in the README, and -- when Node is
+installed -- the JavaScript rules are executed and compared with the Python
+rules on every demo record.
+"""
+
+from __future__ import annotations
+
+import json
+import shutil
+import subprocess
+from html.parser import HTMLParser
+from pathlib import Path
+
+import pytest
+
+import wiki_deletions_lib as rules
+
+ROOT = Path(__file__).resolve().parents[1]
+SITE = ROOT / "website"
+
+
+class Collector(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__()
+        self.ids: list[str] = []
+        self.symbols: set[str] = set()
+        self.icon_refs: set[str] = set()
+        self.external_assets: list[str] = []
+        self.viewport = False
+
+    def handle_starttag(self, tag: str, attrs) -> None:
+        attr = dict(attrs)
+        if "id" in attr:
+            self.ids.append(attr["id"])
+        if tag == "symbol" and "id" in attr:
+            self.symbols.add(attr["id"])
+        if tag == "use" and "href" in attr:
+            self.icon_refs.add(attr["href"])
+        if tag == "meta" and attr.get("name") == "viewport":
+            self.viewport = True
+        if tag in {"script", "link", "img", "iframe", "source", "video", "audio"}:
+            url = attr.get("src") or attr.get("href") or ""
+            if url.startswith(("http://", "https://", "//")):
+                self.external_assets.append(url)
+
+
+@pytest.fixture(scope="module")
+def html() -> str:
+    return (SITE / "index.html").read_text()
+
+
+@pytest.fixture(scope="module")
+def parsed(html) -> Collector:
+    collector = Collector()
+    collector.feed(html)
+    return collector
+
+
+@pytest.fixture(scope="module")
+def css() -> str:
+    return (SITE / "styles.css").read_text()
+
+
+@pytest.fixture(scope="module")
+def js() -> str:
+    return (SITE / "app.js").read_text()
+
+
+def test_required_files_exist():
+    for name in ("index.html", "styles.css", "app.js", "manifest.webmanifest",
+                 "icons/favicon.svg", "data/demo-records.json", "data/demo-records.js", "README.md"):
+        assert (SITE / name).is_file(), name
+
+
+def test_no_duplicate_ids(parsed):
+    assert len(parsed.ids) == len(set(parsed.ids)), "duplicate id in index.html"
+
+
+def test_every_icon_reference_is_defined(parsed):
+    missing = {ref.lstrip("#") for ref in parsed.icon_refs} - parsed.symbols
+    assert not missing, f"<use> points at undefined symbols: {missing}"
+
+
+def test_no_external_assets(parsed):
+    assert parsed.external_assets == [], "the app must load nothing from the network"
+
+
+def test_css_loads_nothing_remote(css):
+    assert "@import" not in css
+    assert "url(http" not in css and "url(//" not in css
+
+
+def test_mobile_viewport_is_declared(parsed):
+    assert parsed.viewport
+
+
+def test_light_and_dark_themes_are_defined(css, js):
+    assert '[data-theme="dark"]' in css
+    assert "prefers-color-scheme" in js, "the system theme is resolved in app.js"
+    assert "prefers-reduced-motion" in css
+
+
+def test_scrollbars_are_hidden_everywhere(css):
+    assert "::-webkit-scrollbar" in css
+    assert "scrollbar-width: none" in css
+
+
+def test_responsive_layout_and_mobile_drawer(css):
+    assert "@media (max-width: 960px)" in css
+    assert ".sidebar.open" in css
+    assert "transform: translateX(-105%)" in css
+
+
+def test_theme_toggle_and_account_controls_exist(html):
+    for needle in ('id="theme-toggle"', 'id="view-account"', 'id="accent-swatches"',
+                   'id="density-seg"', 'id="font-scale"', 'id="motion-toggle"',
+                   'id="silent-toggle"', 'id="settings-export"', 'id="clear-data"'):
+        assert needle in html, needle
+
+
+def test_all_views_and_nav_links_are_present(html):
+    for view in ("overview", "pipeline", "alerts", "features", "account", "docs"):
+        assert f'id="view-{view}"' in html
+        assert f'data-view="{view}"' in html
+
+
+def test_silent_reload_is_the_default(html, js):
+    assert 'id="silent-toggle" checked' in html
+    assert "silentReload: true" in js
+
+
+def test_console_updates_have_no_entrance_animation(js):
+    # only when silent reload is explicitly turned off may a line fade in
+    assert "!settings.silentReload && settings.motion" in js
+
+
+def test_demo_data_is_privacy_safe():
+    records = json.loads((SITE / "data" / "demo-records.json").read_text())["query"]["recentchanges"]
+    assert records
+    for record in records:
+        user = str(record.get("user") or "")
+        assert user.startswith("editor-") or user == "anonymous", user
+        assert "comment" not in record, "edit comments can contain personal data"
+        assert "pageid" not in record, "no need to store page ids"
+
+
+def test_demo_records_js_matches_json():
+    payload = json.loads((SITE / "data" / "demo-records.json").read_text())["query"]["recentchanges"]
+    raw = (SITE / "data" / "demo-records.js").read_text()
+    body = raw.split("window.DEMO_RECORDS =", 1)[1].strip().rstrip(";")
+    assert json.loads(body) == payload
+
+
+NODE = shutil.which("node")
+needs_node = pytest.mark.skipif(NODE is None, reason="Node.js is not installed")
+
+
+@needs_node
+def test_app_js_is_valid_javascript():
+    result = subprocess.run([NODE, "--check", str(SITE / "app.js")], capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr
+
+
+@needs_node
+def test_js_rules_match_python_rules(tmp_path):
+    """The website implements the same rules as NiFi/Spark; prove they agree."""
+    records = json.loads((SITE / "data" / "demo-records.json").read_text())["query"]["recentchanges"]
+    sample = json.loads((ROOT / "data" / "sample_known_records.json").read_text())["cases"]
+    cases = []
+    for record in records:
+        decision = rules.classify(record)
+        cases.append({"record": record, "keep": decision.keep, "reason": decision.reason})
+    for case in sample:
+        decision = rules.classify(case["record"])
+        cases.append({"record": case["record"], "keep": decision.keep, "reason": decision.reason})
+
+    cases_file = tmp_path / "cases.json"
+    cases_file.write_text(json.dumps(cases))
+
+    script = f"""
+const rules = require({json.dumps(str(SITE / 'app.js'))});
+const cases = require({json.dumps(str(cases_file))});
+let bad = 0;
+for (const c of cases) {{
+  const d = rules.classify(c.record);
+  if (d.keep !== c.keep || d.reason !== c.reason) {{
+    bad++;
+    console.error("mismatch", c.record.title, c.keep, c.reason, d.keep, d.reason);
+  }}
+}}
+console.log(`checked ${{cases.length}} cases, ${{bad}} mismatches`);
+process.exit(bad ? 1 : 0);
+"""
+    result = subprocess.run([NODE, "-e", script], capture_output=True, text=True)
+    assert result.returncode == 0, result.stdout + result.stderr

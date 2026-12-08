@@ -1,0 +1,2 @@
+# Dev requirements -- only for the offline test suite.
+pytest>=8

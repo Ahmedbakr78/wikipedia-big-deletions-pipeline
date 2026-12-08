@@ -1,0 +1,36 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+*.egg-info/
+
+# Spark
+checkpoints/
+spark-warehouse/
+metastore_db/
+derby.log
+*.log
+
+# Kafka
+kafka-logs/
+kafka-data/
+zookeeper-data/
+*.jks
+*.p12
+
+# NiFi
+nifi/flowfile_repository/
+nifi/content_repository/
+nifi/database_repository/
+nifi/provenance_repository/
+nifi/state/
+nifi/*.log
+fallback/
+
+# Editors / OS
+.DS_Store
+.idea/
+.vscode/
+*.swp
