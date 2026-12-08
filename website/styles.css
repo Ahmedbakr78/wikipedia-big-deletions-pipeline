@@ -720,6 +720,14 @@ input[type="range"]::-moz-range-thumb {
 .playground-inputs { display: flex; gap: 10px; flex-wrap: wrap; }
 .playground-inputs .field { flex: 1 1 120px; }
 .playground-detail { color: var(--ink-2); font: .76rem var(--font-mono); min-height: 1.2em; }
+.sensitivity { display: flex; flex-direction: column; gap: 6px; padding-top: 2px; }
+.sens-row { display: grid; grid-template-columns: 62px 1fr 68px; align-items: center; gap: 8px; font-size: .72rem; color: var(--ink-2); }
+.sens-row.current { color: var(--ink); font-weight: 650; }
+.sens-label { font-family: var(--font-mono); }
+.sens-value { text-align: right; font-family: var(--font-mono); color: var(--ink-3); }
+.sens-row .bar-track { height: 7px; background: var(--bg-soft); border-radius: 999px; overflow: hidden; }
+.sens-row .bar-fill { height: 100%; background: var(--ink-3); border-radius: inherit; }
+.sens-row.current .bar-fill { background: var(--accent); }
 .threshold-control { width: min(220px, 100%); display: flex; align-items: center; }
 
 /* Collapsible sidebar (desktop only) */

@@ -136,13 +136,13 @@ const REASON_LABEL = {
   "mass-removal": "Mass removal",
 };
 
-function classify(record) {
+function classify(record, threshold = RULES.threshold) {
   const oldlen = toInt(record.oldlen);
   const newlen = toInt(record.newlen);
   if (oldlen === null || newlen === null) return { keep: false, reason: null };
   const delta = newlen - oldlen;
   if (delta >= 0) return { keep: false, reason: null };
-  if (delta <= -RULES.threshold) return { keep: true, reason: "big-deletion" };
+  if (delta <= -threshold) return { keep: true, reason: "big-deletion" };
   if (newlen === 0) return { keep: true, reason: "page-blanked" };
   if (
     oldlen > 0 &&
@@ -662,6 +662,7 @@ function updatePlayground() {
     verdict.className = "chip";
     verdict.textContent = "enter sizes";
     detail.textContent = "";
+    renderSensitivity();
     return;
   }
   const decision = classify({ oldlen, newlen });
@@ -671,6 +672,33 @@ function updatePlayground() {
   verdict.textContent = decision.keep ? `keep \u00b7 ${REASON_LABEL[decision.reason]}` : "drop";
   detail.textContent = `delta = ${delta >= 0 ? "+" : ""}${fmtInt(delta)} B \u00b7 ` +
     (delta < 0 ? `${pct}% removed` : "no text removed");
+  renderSensitivity();
+}
+
+function renderSensitivity() {
+  const host = $("#pg-sensitivity");
+  if (!host) return;
+  host.replaceChildren();
+  const total = demo.records.length || 1;
+  for (const threshold of [1000, 2500, 5000, 10000, 20000]) {
+    const kept = demo.records.reduce((n, record) => n + (classify(record, threshold).keep ? 1 : 0), 0);
+    const row = document.createElement("div");
+    row.className = `sens-row${threshold === RULES.threshold ? " current" : ""}`;
+    const label = document.createElement("span");
+    label.className = "sens-label";
+    label.textContent = `${fmtInt(threshold)} B`;
+    const track = document.createElement("div");
+    track.className = "bar-track";
+    const fill = document.createElement("div");
+    fill.className = "bar-fill";
+    fill.style.width = `${Math.max(2, Math.round((kept / total) * 100))}%`;
+    track.appendChild(fill);
+    const value = document.createElement("span");
+    value.className = "sens-value";
+    value.textContent = `${kept} kept`;
+    row.append(label, track, value);
+    host.appendChild(row);
+  }
 }
 
 /* --------------------------------------------------------------------------
@@ -713,6 +741,7 @@ const FEATURES = [
       { icon: "#i-play", title: "Live simulator", desc: "Start, pause, step, reset and four speeds, replaying the fallback data." },
       { icon: "#i-sliders", title: "Rules playground", desc: "Type oldlen and newlen and see instantly which rule fires and why." },
       { icon: "#i-filter", title: "Configurable threshold", desc: "Move the big-deletion cutoff from 1 000 to 20 000 B and watch the demo re-classify." },
+      { icon: "#i-sort", title: "Threshold sensitivity", desc: "See how many records each threshold would keep, to justify the choice." },
       { icon: "#i-chevron", title: "Collapsible sidebar", desc: "Desktop sidebar folds to an icon rail; on mobile it is a drawer." },
       { icon: "#i-window", title: "Per-window charts", desc: "Bytes removed per window as a bar chart plus a summary table." },
       { icon: "#i-alert", title: "Alerts explorer", desc: "Search, filter by reason, sort and inspect every kept record." },
