@@ -149,6 +149,7 @@ Full details: [`docs/SETUP.md`](docs/SETUP.md) ·
 ├── nifi/
 │   ├── build_template.py            # declarative flow spec -> XML
 │   ├── wiki-deletions-flow.xml      # the generated NiFi template
+│   ├── deploy_flow.py               # import + start the flow via the REST API
 │   └── README.md                    # processors, properties, back-pressure test
 ├── kafka/
 │   ├── create-topics.sh             # idempotent topic creation
@@ -170,6 +171,7 @@ Full details: [`docs/SETUP.md`](docs/SETUP.md) ·
 │   ├── ARCHITECTURE.md              ├── PRESENTATION.md
 │   ├── SETUP.md                     ├── ETHICS.md
 │   ├── TEST_EVIDENCE.md             ├── COVER_SHEET.md
+│   ├── DEMO_SCRIPT.md               ├── evidence/ (real run outputs)
 │   ├── diagrams/                    # SVG diagrams
 │   └── screenshots/                 # dashboard screenshots
 ├── website/                         # the control room dashboard

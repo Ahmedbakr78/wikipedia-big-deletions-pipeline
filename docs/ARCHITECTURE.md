@@ -36,6 +36,14 @@ A rendered copy that works without a Mermaid renderer lives in
 | Process | Apache Spark 3.5.1 | Parse with an explicit schema, re-check rules, windowed aggregation, console output | `spark/` |
 | Present | Static dashboard | Explain and replay the pipeline with the same rules | `website/` |
 
+### NiFi flow
+
+<img src="diagrams/nifi-flow.svg" alt="NiFi processor graph" width="100%">
+
+Live `InvokeHTTP` and the saved-response `GetFile` both feed the same
+`SplitJson`; the filter is a single `RouteOnAttribute` expression built from
+three helper booleans, so a kept record is routed exactly once.
+
 ## Data model
 
 The MediaWiki recent-change fields used are public and minimal:

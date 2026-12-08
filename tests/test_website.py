@@ -125,7 +125,8 @@ def test_theme_toggle_and_account_controls_exist(html):
 
 def test_threshold_and_sidebar_are_wired(css, js):
     assert '[data-sidebar="collapsed"]' in css
-    assert "RULES.threshold = settings.threshold" in js
+    assert "function applyThreshold" in js
+    assert "applyThreshold()" in js
     assert "updatePlayground" in js
     assert "function updateRuleLabels" in js
 

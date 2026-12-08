@@ -129,7 +129,6 @@ function applySettings() {
    The rules -- an exact port of spark/wiki_deletions_lib.py
    -------------------------------------------------------------------------- */
 const RULES = { threshold: 5000, massRatioPercent: 80, massMinBytes: 2000, windowMinutes: 5 };
-RULES.threshold = Number(settings.threshold) > 0 ? Number(settings.threshold) : RULES.threshold;
 
 const REASON_LABEL = {
   "big-deletion": "Big deletion",
@@ -645,6 +644,11 @@ function syncControls() {
 /* --------------------------------------------------------------------------
    Threshold + rules playground
    -------------------------------------------------------------------------- */
+function applyThreshold() {
+  const value = Number(settings.threshold);
+  RULES.threshold = Number.isFinite(value) && value > 0 ? value : 5000;
+}
+
 function updateRuleLabels() {
   $("#rule-threshold-code").textContent = `delta \u2264 -${fmtInt(RULES.threshold)} B`;
 }
@@ -909,7 +913,9 @@ function importSettings(file) {
       settings = next;
       saveSettings();
       applySettings();
+      applyThreshold();
       syncControls();
+      resetDemo();
       toast("Settings imported");
     } catch {
       toast("That file is not a settings backup");
@@ -922,7 +928,9 @@ function resetSettings() {
   settings = { ...DEFAULTS };
   saveSettings();
   applySettings();
+  applyThreshold();
   syncControls();
+  resetDemo();
   toast("Settings reset to defaults");
 }
 
@@ -931,6 +939,7 @@ function clearLocalData() {
   storageRemove(SETTINGS_KEY);
   settings = { ...DEFAULTS };
   applySettings();
+  applyThreshold();
   syncControls();
   resetDemo();
   toast("Local data cleared");
@@ -1020,7 +1029,7 @@ function bindEvents() {
   });
   $("#threshold-range").addEventListener("change", (event) => {
     settings.threshold = Number(event.target.value);
-    RULES.threshold = settings.threshold;
+    applyThreshold();
     saveSettings();
     syncControls();
     resetDemo();
@@ -1097,6 +1106,7 @@ function bindEvents() {
    -------------------------------------------------------------------------- */
 function init() {
   applySettings();
+  applyThreshold();
   syncControls();
   bindEvents();
   renderFeatures();
