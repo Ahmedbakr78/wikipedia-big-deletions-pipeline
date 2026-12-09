@@ -211,6 +211,14 @@ def test_sidebar_links_every_local_view(html):
     assert "nav-details" not in html
 
 
+def test_pwa_manifest_icons_exist():
+    manifest = json.loads((SITE / "manifest.webmanifest").read_text())
+    for icon in manifest["icons"]:
+        assert (SITE / icon["src"]).is_file(), icon["src"]
+    assert any(icon.get("purpose") == "maskable" for icon in manifest["icons"])
+    assert (SITE / "sw.js").is_file()
+
+
 def test_power_tools_are_wired(html, css, js):
     """Console search, window drill-down, leaderboard, pins and the session report."""
     for needle in ('id="console-search"', 'id="console-search-count"',

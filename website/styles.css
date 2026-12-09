@@ -587,6 +587,8 @@ input[type="range"]::-moz-range-thumb {
   flex-wrap: wrap;
 }
 .pager-label { font: .72rem var(--font-mono); color: var(--ink-3); }
+.pager-jump { display: inline-flex; align-items: center; gap: 6px; font-size: .74rem; color: var(--ink-3); }
+.pager-jump input { width: 68px; border: 1px solid var(--line-strong); background: var(--bg-inset); border-radius: 7px; padding: 4px 6px; font: .74rem var(--font-mono); color: var(--ink); }
 .prev-icon { transform: rotate(180deg); }
 
 .empty-row { color: var(--ink-3); font-size: .82rem; font-style: italic; }

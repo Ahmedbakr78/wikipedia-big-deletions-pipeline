@@ -744,10 +744,10 @@ function renderRecords() {
 
   $("#records-count-chip").textContent = `${fmtInt(rows.length)} record${rows.length === 1 ? "" : "s"}`;
   $("#records-page-label").textContent = `Page ${recordsPage + 1} / ${pageCount} \u00b7 ${fmtInt(rows.length)} records`;
-  $("#records-prev").disabled = recordsPage === 0;
-  $("#records-next").disabled = recordsPage >= pageCount - 1;
   const jump = $("#records-page-jump");
   if (jump) { jump.max = String(pageCount); jump.value = String(recordsPage + 1); }
+  $("#records-prev").disabled = recordsPage === 0;
+  $("#records-next").disabled = recordsPage >= pageCount - 1;
 
   tbody.replaceChildren();
   if (!rows.length) {
@@ -1137,6 +1137,7 @@ const live = {
   connected: false,
   received: 0,
   errors: 0,
+  maxRemoved: 0,
   editors: new Map(),
 };
 
@@ -1156,7 +1157,7 @@ function updateLiveSourceStatus() {
   } else if (live.mode === "wiki") {
     el.textContent = demo.running
       ? (live.connected
-        ? `Live Wikipedia API -- ${received} new records received, polling every 10 s.`
+        ? `Live Wikipedia API -- ${received} new records, largest removal ${humanBytes(live.maxRemoved)} (threshold ${fmtInt(settings.threshold)} B).`
         : `Live Wikipedia API -- connecting...${live.errors ? ` (${live.errors} retries)` : ""}`)
       : "Live Wikipedia API -- press Start to stream real recent changes.";
   } else {
@@ -1181,6 +1182,8 @@ function ingestLive(raw) {
     user: liveEditorKey(raw.user),
   };
   if (!record.title || record.oldlen === null || record.newlen === null) return;
+  const removed = record.oldlen - record.newlen;
+  if (removed > live.maxRemoved) live.maxRemoved = removed;
   const decision = addRecord(record);
   appendConsole(record, decision);
   live.received += 1;
@@ -1275,6 +1278,7 @@ function setLiveMode(mode) {
   live.since = null;
   live.received = 0;
   live.errors = 0;
+  live.maxRemoved = 0;
   live.editors.clear();
   if (mode === "sample") {
     setRecordSource(bundledRecords.slice(), "the bundled sample");

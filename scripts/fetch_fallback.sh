@@ -22,17 +22,35 @@ MIN_KEEP="${4:-2000}"
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 URL='https://en.wikipedia.org/w/api.php?action=query&list=recentchanges&rcprop=title%7Cids%7Csizes%7Ctimestamp%7Cuser&rclimit=500&rcnamespace=0&format=json'
 RAW="$(mktemp)"
+BODY="$(mktemp)"
 
 : > "$RAW"
-fetch_page() { # $1 = url; one retry on an empty / invalid answer
-  local body
-  for attempt in 1 2 3; do
-    body="$(curl -sS -m 30 -A 'WikiDeletionsPipeline/1.0 (course project; privacy-first)' "$1")" || body=""
-    if printf '%s' "$body" | python3 -c 'import json,sys; json.load(sys.stdin)' 2>/dev/null; then
-      printf '%s' "$body"
+DELAY="${PAGE_DELAY:-2}"   # seconds between API pages; grows on HTTP 429
+
+fetch_page() { # $1 = url; patient retry that respects the API rate limit
+  local code attempt wait
+  for attempt in 1 2 3 4 5 6; do
+    code="$(curl -sS -m 30 -A 'WikiDeletionsPipeline/1.0 (course project; privacy-first)' \
+      -o "$BODY" -w '%{http_code}' "$1")" || code=000
+    if [ "$code" = "200" ] && python3 -c '
+import json, sys
+try:
+    data = json.load(open(sys.argv[1]))
+except Exception:
+    sys.exit(1)
+sys.exit(1 if "error" in data else 0)' "$BODY" 2>/dev/null; then
+      cat "$BODY"
+      DELAY=$(( DELAY > 2 ? DELAY * 2 / 3 : 2 ))
       return 0
     fi
-    sleep 2
+    if [ "$code" = "429" ] || [ "$code" = "503" ] || [ "$code" = "000" ]; then
+      DELAY=$(( DELAY * 2 > 120 ? 120 : (DELAY * 2 < 5 ? 5 : DELAY * 2) ))
+      wait="$DELAY"
+    else
+      wait=$(( attempt * 5 ))
+    fi
+    printf 'warn: HTTP %s -- waiting %ss (rate limit backoff)\n' "$code" "$wait" >&2
+    sleep "$wait"
   done
   return 1
 }
@@ -51,8 +69,9 @@ try:
 except Exception:
     print("")')"
   [ -z "$CONTINUE" ] && break
-  sleep 1
+  sleep "$DELAY"
 done
+rm -f "$BODY"
 
 python3 - "$RAW" "$OUT" "$NORMAL_SAMPLE" "$ROOT" "$MIN_KEEP" <<'PY'
 import datetime, hashlib, json, os, sys
