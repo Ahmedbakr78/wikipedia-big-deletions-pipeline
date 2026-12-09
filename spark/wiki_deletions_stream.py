@@ -25,9 +25,10 @@ What the job does
 
 Privacy
 -------
-The ``user`` field is used only to count distinct editors (``sha2`` ->
-``approx_count_distinct``). Handles are never printed, stored or grouped in the
-output. The fallback fixture is anonymised.
+NiFi hashes the handle before publishing, so Kafka carries only ``user_key``.
+Spark uses it to count distinct editors (``sha2`` -> ``approx_count_distinct``)
+and drops it. Handles are never printed, stored or grouped in the output. The
+fallback fixture is anonymised.
 
 Usage
 -----
@@ -71,7 +72,7 @@ import wiki_deletions_lib as rules
 ALERT_SCHEMA = StructType(
     [
         StructField("title", StringType(), True),
-        StructField("user", StringType(), True),
+        StructField("user_key", StringType(), True),
         StructField("oldlen", StringType(), True),
         StructField("newlen", StringType(), True),
         StructField("delta", StringType(), True),
@@ -194,7 +195,7 @@ def clean_alerts(df: DataFrame, threshold: int) -> DataFrame:
     typed = (
         df.select(
             F.col("title").cast(StringType()).alias("title"),
-            F.col("user").cast(StringType()).alias("user"),
+            F.col("user_key").cast(StringType()).alias("user_key"),
             F.col("oldlen").cast(LongType()).alias("oldlen"),
             F.col("newlen").cast(LongType()).alias("newlen"),
             F.col("delta").cast(LongType()).alias("delta"),
@@ -210,9 +211,10 @@ def clean_alerts(df: DataFrame, threshold: int) -> DataFrame:
             .otherwise(F.col("delta")),
         )
         # Anonymous, one-way editor key: enough to count distinct editors,
-        # useless for identifying anybody. The handle itself is dropped
-        # before any aggregation or output.
-        .withColumn("editor_key", F.sha2(F.coalesce(F.col("user"), F.lit("anonymous")), 256))
+        # useless for identifying anybody. NiFi already hashes the handle
+        # before Kafka; hashing again is defence in depth, and the key is
+        # dropped before any aggregation or output.
+        .withColumn("editor_key", F.sha2(F.coalesce(F.col("user_key"), F.lit("anonymous")), 256))
         .filter(F.col("title").isNotNull() & F.col("oldlen").isNotNull())
         .filter(F.col("newlen").isNotNull() & F.col("event_ts").isNotNull())
         .filter(F.col("delta") < 0)
@@ -233,7 +235,7 @@ def clean_alerts(df: DataFrame, threshold: int) -> DataFrame:
             .when(blank, rules.REASON_PAGE_BLANKED)
             .when(mass, rules.REASON_MASS_REMOVAL),
         )
-        .drop("user", "editor_key_raw" if "editor_key_raw" in typed.columns else "revid")
+        .drop("user_key", "revid")
     )
 
 
@@ -537,7 +539,7 @@ def run_replay(spark: SparkSession, args: argparse.Namespace) -> int:
         .select("change.*")
         .select(
             F.col("title"),
-            F.col("user"),
+            F.col("user").alias("user_key"),
             F.col("oldlen"),
             F.col("newlen"),
             F.lit(None).cast(LongType()).alias("delta"),

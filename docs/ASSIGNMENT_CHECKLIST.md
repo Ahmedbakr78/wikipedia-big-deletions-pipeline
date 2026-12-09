@@ -1,3 +1,4 @@
+<!-- احمد ابوبكر حنفى عبدالخالق -->
 # Assignment compliance checklist
 
 Every requirement from the Selected Topics project document, checked one by
@@ -12,11 +13,11 @@ one against this repository. Legend: **met** = delivered and verifiable here;
 | Source: recent changes API; `sizes` gives `oldlen` / `newlen` | met | `nifi/build_template.py` (`InvokeHTTP` URL, `rcprop=...sizes...`), `data/fallback_recentchanges.json` |
 | NiFi computes `${newlen:minus(${oldlen})}` | met | `nifi/build_template.py`, `UpdateAttribute - delta & helpers`; asserted by `tests/test_flow_template.py` |
 | `RouteOnAttribute`: below -5000 B to alerts, everything else to normal | met | `RouteOnAttribute - filter`, single `alerts` expression |
-| **Choose and justify your own threshold** | met | 5 000 B default; justified in README (Alert rules), configurable via `--threshold` and a NiFi property |
+| **Choose and justify your own threshold** | met | 5 000 B default; justified in README (Alert rules). Change `THRESHOLD` in `nifi/build_template.py` and regenerate the template, or set `--threshold` in Spark / the dashboard slider |
 | **At least one rule of your own** | met (two) | `page-blanked` (newlen = 0) and `mass-removal` (>= 80 % and >= 2 000 B), justified in README and ARCHITECTURE |
 | Show how many records are kept vs dropped | met | NiFi queue stats and Spark summary; `data/expected_counts.json`: 11 011 total, 33 kept, 10 978 dropped |
 | Kafka topic `wiki-deletions` | met | `kafka/create-topics.sh`, `kafka/README.md` |
-| Spark counts big deletions per page and per editor per window, prints most affected pages | met | Aggregation A (per page) and B (per window with distinct editors); editors are counted, never named, per the ethics rule |
+| Spark counts big deletions per page and per editor per window, prints most affected pages | met | Three aggregations: per page, per window and per editor (grouped by a one-way key); editors are counted, never named, per the ethics rule |
 | Fallback: saved response with large deletions | met | `data/fallback_recentchanges.json` (33 alerts, 20 windows) |
 
 ## 2. General pipeline requirements
@@ -40,7 +41,7 @@ one against this repository. Legend: **met** = delivered and verifiable here;
 |---|---|---|
 | NiFi publishes with `PublishKafka_2_6`, brokers + topic set | met | `nifi/build_template.py` (`localhost:9092`, `wiki-deletions`, `acks=all`) |
 | Topic created before the flow, with `kafka-topics --create --topic ... --bootstrap-server localhost:9092` | met | `kafka/create-topics.sh` (exact flags), `kafka/README.md` |
-| One JSON record per message (`SplitJson` / `AttributesToJSON`) | met | `SplitJson` -> ... -> `AttributesToJSON` -> `PublishKafka_2_6` |
+| One JSON record per message (`SplitJson` / `AttributesToJSON`) | met | `SplitJson` -> ... -> `AttributesToJSON` -> `PublishKafka_2_6`; the editor handle is replaced by its SHA-256 `user_key` before publishing |
 | Check the topic with the console consumer before Spark | met | `kafka/consume.sh`; captured messages in `docs/evidence/nifi-to-kafka-messages.jsonl` |
 
 ## 4. The Spark side
@@ -50,11 +51,11 @@ one against this repository. Legend: **met** = delivered and verifiable here;
 | `readStream.format("kafka")`, `kafka.bootstrap.servers`, `subscribe` | met | `spark/wiki_deletions_stream.py`; `tests/test_spark_contract.py` |
 | Cast `value` to string, `from_json` with an explicit schema | met | `ALERT_SCHEMA` declared by hand; no inference |
 | `startingOffsets` chosen on purpose | met | `--starting-offsets earliest` (default, repeatable tests) / `latest` |
-| `checkpointLocation` set (local folder) | met | Two checkpoints: `checkpoints/pages`, `checkpoints/totals` |
+| `checkpointLocation` set (local folder) | met | Three checkpoints: `checkpoints/pages`, `checkpoints/totals`, `checkpoints/editors` |
 | Output mode chosen on purpose | met | `append` with watermark (windowed results final once) |
 | `truncate=false` for readable output | n/a -- better | There is no console sink: output is custom-formatted in `foreachBatch`, so nothing is ever truncated |
 | At least one windowed aggregation with a watermark | met | 5-minute tumbling windows, 10-minute watermark |
-| Transformation / enrichment / aggregation | met | Cast, validation, defensive re-check, hashing, two aggregations |
+| Transformation / enrichment / aggregation | met | Cast, validation, defensive re-check, hashing, three aggregations |
 
 ## 5. Controller services
 
@@ -84,7 +85,7 @@ one against this repository. Legend: **met** = delivered and verifiable here;
 
 | Requirement | Status | Where / how |
 |---|---|---|
-| Do not store or print user handles / identifiers | met | Handles are hashed for distinct counts and dropped; `tests/test_aggregate_never_lists_editors` |
+| Do not store or print user handles / identifiers | met | NiFi hashes the handle (`${user:hash('SHA-256')}`) before Kafka; Spark counts with the key and drops it; `tests/test_spark_contract.py` and `test_flow_template.py` pin it |
 | Aggregates only (counts, shares, top pages) | met | Console output; `docs/ETHICS.md` |
 | Only public fields | met | title, sizes, timestamp, revision id |
 | Descriptive User-Agent | met | `WikiDeletionsPipeline/1.0 (course project; privacy-first)` |
@@ -127,8 +128,9 @@ one against this repository. Legend: **met** = delivered and verifiable here;
 ## 12. Interpretation notes
 
 - **"per user" vs privacy.** The card says to count per user, the same document
-  forbids printing user handles. We count *distinct hashed editors* per page and
-  per window and print only the count -- both requirements are satisfied.
+  forbids printing user handles. The job groups by a one-way `editor_key`
+  (per page, per window and per editor), and the console prints only counts
+  (editors, alerts, busiest editor) -- both requirements are satisfied.
 - **`truncate=false`.** It applies to the built-in console sink. This job
   formats its own output, so nothing is truncated by design.
 - **Threshold.** The card's -5000 is the default; it is configurable

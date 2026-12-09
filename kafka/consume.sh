@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# احمد ابوبكر حنفى عبدالخالق
 # Console consumer -- the Kafka test from the checklist.
 #
 # Reads from the beginning so a demo can replay what NiFi published:

@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# احمد ابوبكر حنفى عبدالخالق
 """Fetch a larger, privacy-safe MediaWiki recent-changes sample for the dashboard.
 
 The project fallback in ``data/fallback_recentchanges.json`` is deliberately
@@ -125,9 +126,12 @@ def main() -> int:
                         help="merge records from an extra raw API response (repeatable)")
     args = parser.parse_args()
 
+    source_meta: dict = {}
     if args.from_fallback:
         fallback = ROOT / "data" / "fallback_recentchanges.json"
-        records = clean(json.loads(fallback.read_text())["query"]["recentchanges"])
+        fallback_payload = json.loads(fallback.read_text())
+        source_meta = fallback_payload.get("_meta", {})
+        records = clean(fallback_payload["query"]["recentchanges"])
     else:
         records = clean(fetch(args.pages, args.limit))
     for extra in args.merge:
@@ -149,9 +153,21 @@ def main() -> int:
         print("try again later or fetch more pages with --pages", file=sys.stderr)
         return 2
 
-    payload = {"batchcomplete": "", "query": {"recentchanges": records}}
+    canonical = json.dumps(records, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()
+    meta = {
+        "source": "MediaWiki recent-changes API (en.wikipedia.org)",
+        "saved": source_meta.get("saved") or time.strftime("%Y-%m-%d"),
+        "records": len(records),
+        "sampled_from": source_meta.get("sampled_from") or len(records),
+        "alerts": agg["kept"],
+        "normal_sampled": source_meta.get("normal_sampled") or agg["dropped"],
+        "anonymised": "user handles replaced by one-way pseudonyms; edit comments and page ids dropped",
+        "sha256": hashlib.sha256(canonical).hexdigest(),
+        "generator": "scripts/fetch_website_demo.py",
+    }
+    payload = {"_meta": meta, "batchcomplete": "", "query": {"recentchanges": records}}
     OUT_JSON.write_text(json.dumps(payload, indent=2) + "\n")
-    OUT_JS.write_text("window.DEMO_RECORDS =" + json.dumps(records) + ";\n")
+    OUT_JS.write_text("window.DEMO_META =" + json.dumps(meta) + ";\n" + "window.DEMO_RECORDS =" + json.dumps(records) + ";\n")
 
     span = f"{records[-1]['timestamp']} .. {records[0]['timestamp']}"
     print(f"wrote {len(records)} records to {OUT_JSON.relative_to(ROOT)} and .js", file=sys.stderr)

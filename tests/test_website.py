@@ -1,3 +1,4 @@
+# احمد ابوبكر حنفى عبدالخالق
 """Static checks for the website.
 
 No browser is needed: the HTML is parsed with the standard library, the CSS
@@ -173,6 +174,18 @@ def test_demo_records_js_matches_json():
     assert json.loads(body) == payload
 
 
+def test_demo_provenance_is_recorded(html, js):
+    payload = json.loads((SITE / "data" / "demo-records.json").read_text())
+    records = payload["query"]["recentchanges"]
+    meta = payload["_meta"]
+    assert meta["records"] == len(records)
+    assert meta["source"].startswith("MediaWiki")
+    assert len(meta["sha256"]) == 64
+    assert "window.DEMO_META" in (SITE / "data" / "demo-records.js").read_text()
+    assert 'id="provenance-sha"' in html
+    assert "function renderProvenance" in js
+
+
 def test_files_page_icons_are_defined():
     collector = Collector()
     collector.feed((SITE / "files.html").read_text())
@@ -263,3 +276,64 @@ process.exit(bad ? 1 : 0);
 """
     result = subprocess.run([NODE, "-e", script], capture_output=True, text=True)
     assert result.returncode == 0, result.stdout + result.stderr
+
+
+def test_data_explorer_is_wired(html, css, js):
+    """Every record is browsable, with labels on the stacked mobile table."""
+    for needle in ('id="view-records"', 'data-view="records"', 'id="records-table"',
+                   'id="records-search"', 'id="records-filter"', 'id="records-prev"',
+                   'id="records-next"', 'id="records-page-size"', 'id="records-sort"'):
+        assert needle in html, needle
+    for needle in ("function renderRecords", "function recordRows", "function openRecordDialog",
+                   "recordRows()", "recordsPage"):
+        assert needle in js, needle
+    assert ".pager" in css
+    assert "dataset.label" in js, "stacked table cells must carry a data-label"
+
+
+def test_account_has_the_extra_controls(html, js):
+    for needle in ('id="width-seg"', 'id="records-import"', 'id="records-import-btn"',
+                   'id="records-sample-btn"', 'id="reset-pins"', 'id="data-source-count"'):
+        assert needle in html, needle
+    for needle in ("function importRecords", "function setRecordSource",
+                   "function sanitizeRecords", "seg.dataset.width === settings.width"):
+        assert needle in js, needle
+
+
+def test_builder_supports_compound_rules(html, js):
+    assert 'value="min-percent-bytes"' in html
+    assert 'value="max-newlen"' in html
+    assert 'id="custom-rule-value2"' in html
+    for needle in ('rule.type === "min-percent-bytes"', 'rule.type === "max-newlen"'):
+        assert needle in js, needle
+
+
+def test_mobile_drawer_can_be_swiped_away(css, js):
+    assert ".sidebar.dragging" in css
+    assert '"touchstart"' in js
+    assert '"touchmove"' in js
+    assert "shouldClose" in js
+
+
+def test_one_version_number_everywhere(html, js):
+    match = re.search(r'const APP_VERSION = "([\d.]+)"', js)
+    assert match, "APP_VERSION must be declared once"
+    version = match.group(1)
+    assert f'id="diag-version">{version}<' in html
+    assert f'id="feature-version">{version}<' in html
+
+
+def test_live_sources_are_wired(html, js):
+    for needle in ('id="source-live-wiki"', 'id="source-kafka"', 'id="source-sample"',
+                   'id="live-source-status"'):
+        assert needle in html, needle
+    for needle in ("function setLiveMode", "function pollWiki", "function connectKafka",
+                   "https://en.wikipedia.org/w/api.php", 'origin: "*"', "EventSource"):
+        assert needle in js, needle
+
+
+def test_live_bridge_streams_kafka():
+    bridge = (ROOT / "scripts" / "live_bridge.py").read_text()
+    for needle in ("text/event-stream", "Access-Control-Allow-Origin",
+                   "kafka-console-consumer.sh", "def _stream", "def _pump"):
+        assert needle in bridge, needle

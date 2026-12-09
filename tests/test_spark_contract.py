@@ -56,8 +56,11 @@ def test_console_output_is_readable():
 
 
 def test_privacy_editor_handles_are_hashed_and_dropped():
+    # NiFi hashes the handle before Kafka; the wire schema carries only the key.
+    assert 'StructField("user_key"' in STREAM
+    assert 'StructField("user"' not in STREAM
     assert "sha2" in STREAM
-    assert 'drop("user"' in STREAM
+    assert 'drop("user_key"' in STREAM
     assert "approx_count_distinct" in STREAM
 
 

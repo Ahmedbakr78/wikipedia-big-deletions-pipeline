@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# احمد ابوبكر حنفى عبدالخالق
 # Save a live API response as the project fallback, with user handles
 # replaced by salted pseudonyms (privacy rule: the salt is not stored).
 #

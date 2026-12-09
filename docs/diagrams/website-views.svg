@@ -1,0 +1,104 @@
+<!-- احمد ابوبكر حنفى عبدالخالق -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1060 470" role="img" aria-labelledby="t d">
+  <title id="t">Control room website views</title>
+  <desc id="d">The static dashboard has eight views in two groups. Workspace: Overview, Live pipeline, Alerts and Data explorer. App: Rules builder, Features, Account and Docs. Every view shares four layers in app.js: settings stored in localStorage, the rules engine that matches Spark, the demo engine that replays saved records, and the renderer that updates silently. Desktop uses a sidebar; mobile uses a drawer and a bottom bar. Nothing is fetched from the network.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 10 5 0 10Z" fill="#6b7280"/>
+    </marker>
+    <style>
+      .view { fill: #f5f2ff; stroke: #d9d0ff; stroke-width: 1.5; }
+      .layer { fill: #ffffff; stroke: #d7dbe4; stroke-width: 1.5; }
+      .title { font: 650 15px Inter, -apple-system, "Segoe UI", sans-serif; fill: #14161c; }
+      .sub { font: 450 11.5px Inter, -apple-system, "Segoe UI", sans-serif; fill: #6b7280; }
+      .lane { font: 650 10.5px Inter, -apple-system, "Segoe UI", sans-serif; fill: #7c8294; letter-spacing: .09em; }
+      .name { font: 650 13.5px Inter, -apple-system, "Segoe UI", sans-serif; fill: #14161c; }
+      .small { font: 450 11px Inter, -apple-system, "Segoe UI", sans-serif; fill: #6b7280; }
+      .mono { font: 550 10.5px "JetBrains Mono", ui-monospace, monospace; fill: #6b7280; }
+      .accent { fill: #7c5cff; }
+      .headline { font: 650 17px Inter, -apple-system, "Segoe UI", sans-serif; fill: #14161c; }
+    </style>
+  </defs>
+
+  <rect width="1060" height="470" fill="#f7f8fb"/>
+  <text x="30" y="38" class="headline">Wiki Deletions Control Room -- website views</text>
+  <text x="30" y="58" class="sub">One static page · eight views · shared state · no network, no build step</text>
+
+  <!-- Top bar -->
+  <rect x="30" y="78" width="1000" height="34" rx="9" class="layer"/>
+  <text x="46" y="99" class="small">Topbar: breadcrumb · UTC clock · command palette (Ctrl K) · theme toggle · avatar</text>
+  <text x="990" y="99" class="mono" text-anchor="end">index.html</text>
+
+  <text x="30" y="140" class="lane">WORKSPACE</text>
+  <text x="30" y="274" class="lane">APP</text>
+
+  <!-- Workspace views -->
+  <g>
+    <rect x="30" y="150" width="238" height="76" rx="13" class="view"/>
+    <text x="48" y="180" class="name">Overview</text>
+    <text x="48" y="199" class="small">pipeline strip · stats · rules</text>
+    <text x="48" y="214" class="small">playground · latest alerts</text>
+
+    <rect x="284" y="150" width="238" height="76" rx="13" class="view"/>
+    <text x="302" y="180" class="name">Live pipeline</text>
+    <text x="302" y="199" class="small">start · step · finish · speed</text>
+    <text x="302" y="214" class="small">console · windows · leaderboard</text>
+
+    <rect x="538" y="150" width="238" height="76" rx="13" class="view"/>
+    <text x="556" y="180" class="name">Alerts</text>
+    <text x="556" y="199" class="small">search · filters · sort · pins</text>
+    <text x="556" y="214" class="small">details dialog · JSON / CSV</text>
+
+    <rect x="792" y="150" width="238" height="76" rx="13" class="view"/>
+    <text x="810" y="180" class="name">Data explorer</text>
+    <text x="810" y="199" class="small">every saved record · verdicts</text>
+    <text x="810" y="214" class="small">search · sort · paging · details</text>
+  </g>
+
+  <!-- App views -->
+  <g>
+    <rect x="30" y="284" width="238" height="76" rx="13" class="view"/>
+    <text x="48" y="314" class="name">Rules builder</text>
+    <text x="48" y="333" class="small">threshold presets · custom rules</text>
+    <text x="48" y="348" class="small">test bench · priority order</text>
+
+    <rect x="284" y="284" width="238" height="76" rx="13" class="view"/>
+    <text x="302" y="314" class="name">Features</text>
+    <text x="302" y="333" class="small">searchable inventory</text>
+    <text x="302" y="348" class="small">keyboard shortcut table</text>
+
+    <rect x="538" y="284" width="238" height="76" rx="13" class="view"/>
+    <text x="556" y="314" class="name">Account</text>
+    <text x="556" y="333" class="small">appearance · behaviour · data</text>
+    <text x="556" y="348" class="small">backup · diagnostics · danger</text>
+
+    <rect x="792" y="284" width="238" height="76" rx="13" class="view"/>
+    <text x="810" y="314" class="name">Docs</text>
+    <text x="810" y="333" class="small">copy-ready quick starts</text>
+    <text x="810" y="348" class="small">Kafka · NiFi · Spark · replay</text>
+  </g>
+
+  <!-- Shared layers -->
+  <text x="30" y="398" class="lane">SHARED IN app.js -- EVERY VIEW USES ALL FOUR</text>
+  <g>
+    <rect x="30" y="410" width="238" height="44" rx="10" class="layer"/>
+    <text x="44" y="428" class="name" style="font-size:12px">Settings</text>
+    <text x="44" y="443" class="small">localStorage · theme · rules</text>
+
+    <rect x="284" y="410" width="238" height="44" rx="10" class="layer"/>
+    <text x="298" y="428" class="name" style="font-size:12px">Rules engine</text>
+    <text x="298" y="443" class="small">same decisions as Spark</text>
+
+    <rect x="538" y="410" width="238" height="44" rx="10" class="layer"/>
+    <text x="552" y="428" class="name" style="font-size:12px">Demo engine</text>
+    <text x="552" y="443" class="small">replays saved records safely</text>
+
+    <rect x="792" y="410" width="238" height="44" rx="10" class="layer"/>
+    <text x="806" y="428" class="name" style="font-size:12px">Renderer</text>
+    <text x="806" y="443" class="small">one frame · silent, no flicker</text>
+  </g>
+
+  <!-- Chrome note -->
+  <text x="30" y="100" class="small" opacity="0"></text>
+  <text x="1046" y="140" class="mono" text-anchor="end">desktop: sidebar · mobile: drawer + bottom bar</text>
+</svg>

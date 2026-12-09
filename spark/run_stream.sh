@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# احمد ابوبكر حنفى عبدالخالق
 # The assignment spark-submit command, with all options in one place.
 #
 #   ./run_stream.sh                          # streaming, earliest offsets
@@ -19,6 +20,5 @@ exec "$SPARK_SUBMIT" \
   --master 'local[*]' \
   --name WikiBigDeletionsAlert \
   --packages "$KAFKA_PACKAGE" \
-  --conf spark.sql.shuffle.partitions=4 \
   --conf spark.sql.session.timeZone=UTC \
   "$HERE/wiki_deletions_stream.py" "$@"

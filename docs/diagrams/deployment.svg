@@ -1,3 +1,4 @@
+<!-- احمد ابوبكر حنفى عبدالخالق -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 640" role="img" aria-labelledby="t d">
   <title id="t">Local deployment topology</title>
   <desc id="d">Everything runs on one machine: NiFi with the flow on port 8443, a single Kafka broker on 9092 with the wiki-deletions topic, and Spark in local mode writing checkpoints. The dashboard is a static page opened directly in the browser. Only the MediaWiki API call leaves the machine.</desc>

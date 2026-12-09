@@ -1,12 +1,12 @@
-{"title":"Cloud computing","user":"editor-3f2a91","oldlen":48210,"newlen":41500,"delta":"-6710","revid":1390300001,"eventtime":"2026-12-08T21:40:00Z","reason":"big-deletion"}
-{"title":"Quantum mechanics","user":"editor-77c0d4","oldlen":9100,"newlen":0,"delta":"-9100","revid":1390300002,"eventtime":"2026-12-08T21:40:12Z","reason":"big-deletion"}
-{"title":"Pizza","user":"editor-1b8e55","oldlen":3800,"newlen":620,"delta":"-3180","revid":1390300003,"eventtime":"2026-12-08T21:41:03Z","reason":"mass-removal"}
-{"title":"Open-source software","user":"editor-9de1c0","oldlen":12500,"newlen":600,"delta":"-11900","revid":1390300004,"eventtime":"2026-12-08T21:41:30Z","reason":"big-deletion"}
-{"title":"History of Egypt","user":"editor-3f2a91","oldlen":5000,"newlen":900,"delta":"-4100","revid":1390300005,"eventtime":"2026-12-08T21:42:05Z","reason":"mass-removal"}
-{"title":"Cloud computing","user":"editor-aa2210","oldlen":41500,"newlen":8000,"delta":"-33500","revid":1390300006,"eventtime":"2026-12-08T21:42:40Z","reason":"big-deletion"}
-{"title":"Sudan","user":"editor-77c0d4","oldlen":2400,"newlen":0,"delta":"-2400","revid":1390300007,"eventtime":"2026-12-08T21:43:00Z","reason":"page-blanked"}
-{"title":"Apache Kafka","user":"editor-1b8e55","oldlen":5500,"newlen":800,"delta":"-4700","revid":1390300008,"eventtime":"2026-12-08T21:43:22Z","reason":"mass-removal"}
-{"title":"Apache Spark","user":"editor-c4d9e2","oldlen":15400,"newlen":3900,"delta":"-11500","revid":1390300009,"eventtime":"2026-12-08T21:44:10Z","reason":"big-deletion"}
-{"title":"Cairo","user":"editor-9de1c0","oldlen":4200,"newlen":700,"delta":"-3500","revid":1390300010,"eventtime":"2026-12-08T21:44:45Z","reason":"mass-removal"}
-{"title":"Apache NiFi","user":"editor-aa2210","oldlen":6900,"newlen":1000,"delta":"-5900","revid":1390300011,"eventtime":"2026-12-08T21:45:05Z","reason":"big-deletion"}
-{"title":"Machine learning","user":"editor-3f2a91","oldlen":11000,"newlen":1200,"delta":"-9800","revid":1390300012,"eventtime":"2026-12-08T21:45:33Z","reason":"big-deletion"}
+{"title":"Cloud computing","user_key":"78c4732351a111a7af556153fe4faedf7a2fd7ec0134d52465270d3a37aa66d5","oldlen":48210,"newlen":41500,"delta":"-6710","revid":1390300001,"eventtime":"2026-12-08T21:40:00Z","reason":"big-deletion"}
+{"title":"Quantum mechanics","user_key":"928941c7a6118466449c5a7ff30ed5123afa6a99b3cf06745c952cc71e87d69b","oldlen":9100,"newlen":0,"delta":"-9100","revid":1390300002,"eventtime":"2026-12-08T21:40:12Z","reason":"big-deletion"}
+{"title":"Pizza","user_key":"c396fd8181d3904c7bc6fac2db0dc10f1adbd2bc3f8b4e968e2dec2884a6090b","oldlen":3800,"newlen":620,"delta":"-3180","revid":1390300003,"eventtime":"2026-12-08T21:41:03Z","reason":"mass-removal"}
+{"title":"Open-source software","user_key":"f3664affcb15a76e446986df3577e9944b641113a810d4f218951ea5834709ee","oldlen":12500,"newlen":600,"delta":"-11900","revid":1390300004,"eventtime":"2026-12-08T21:41:30Z","reason":"big-deletion"}
+{"title":"History of Egypt","user_key":"78c4732351a111a7af556153fe4faedf7a2fd7ec0134d52465270d3a37aa66d5","oldlen":5000,"newlen":900,"delta":"-4100","revid":1390300005,"eventtime":"2026-12-08T21:42:05Z","reason":"mass-removal"}
+{"title":"Cloud computing","user_key":"18835f564ece37287ed8b6282918c46dce30ec2bcd0959550a1bbb723ee5897e","oldlen":41500,"newlen":8000,"delta":"-33500","revid":1390300006,"eventtime":"2026-12-08T21:42:40Z","reason":"big-deletion"}
+{"title":"Sudan","user_key":"928941c7a6118466449c5a7ff30ed5123afa6a99b3cf06745c952cc71e87d69b","oldlen":2400,"newlen":0,"delta":"-2400","revid":1390300007,"eventtime":"2026-12-08T21:43:00Z","reason":"page-blanked"}
+{"title":"Apache Kafka","user_key":"c396fd8181d3904c7bc6fac2db0dc10f1adbd2bc3f8b4e968e2dec2884a6090b","oldlen":5500,"newlen":800,"delta":"-4700","revid":1390300008,"eventtime":"2026-12-08T21:43:22Z","reason":"mass-removal"}
+{"title":"Apache Spark","user_key":"2dee183dfbcd923eac5cf9398ce21d8b4d0a5e3b95db402267f9c96ffcfb53dc","oldlen":15400,"newlen":3900,"delta":"-11500","revid":1390300009,"eventtime":"2026-12-08T21:44:10Z","reason":"big-deletion"}
+{"title":"Cairo","user_key":"f3664affcb15a76e446986df3577e9944b641113a810d4f218951ea5834709ee","oldlen":4200,"newlen":700,"delta":"-3500","revid":1390300010,"eventtime":"2026-12-08T21:44:45Z","reason":"mass-removal"}
+{"title":"Apache NiFi","user_key":"18835f564ece37287ed8b6282918c46dce30ec2bcd0959550a1bbb723ee5897e","oldlen":6900,"newlen":1000,"delta":"-5900","revid":1390300011,"eventtime":"2026-12-08T21:45:05Z","reason":"big-deletion"}
+{"title":"Machine learning","user_key":"78c4732351a111a7af556153fe4faedf7a2fd7ec0134d52465270d3a37aa66d5","oldlen":11000,"newlen":1200,"delta":"-9800","revid":1390300012,"eventtime":"2026-12-08T21:45:33Z","reason":"big-deletion"}

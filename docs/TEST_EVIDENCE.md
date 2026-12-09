@@ -1,7 +1,8 @@
+<!-- احمد ابوبكر حنفى عبدالخالق -->
 # Test evidence
 
 One entry per item in the assignment's test checklist. Entries marked
-**automated** run in CI (`python3 -m pytest tests -q`, 104 tests, no Java
+**automated** run in CI (`python3 -m pytest tests -q`, 110 tests, no Java
 needed). Entries marked **executed** were really run on this machine against
 live services; their captured output is in [`evidence/`](evidence/).
 
@@ -64,7 +65,7 @@ LogAttribute (errors)   in=    0
 
 - **Goal:** the first processor shows data.
 - **Done:** `GetFile` read `fallback_recentchanges.json`; `SplitJson` produced
-  60 flowfiles per pass (`split queue in=60`). The live `InvokeHTTP` source was
+  1 522 flowfiles per pass (`split queue in=1 522`). The live `InvokeHTTP` source was
   also smoke-tested: HTTP 200, 500 records, 4 big deletions
   (`scripts/smoke_test_source.sh`).
 - **For the UI submission:** screenshot the source queue and a Data Provenance
@@ -73,7 +74,7 @@ LogAttribute (errors)   in=    0
 ### 2. Filter test -- executed
 
 - **Goal:** matching and non-matching records are routed correctly.
-- **Done:** the known sample (14 hand-checked records) routes correctly in
+- **Done:** the known sample (20 hand-checked records) routes correctly in
   `tests/test_rules.py`; the real NiFi flow routed 1 522 records into 22 alerts
   and 1 500 normal records, matching `data/expected_counts.json`
   (20 big-deletion + 2 mass-removal).
@@ -85,10 +86,11 @@ LogAttribute (errors)   in=    0
 
 - **Goal:** the console consumer shows exactly what NiFi published.
 - **Done:** after one fallback pass, `kafka-console-consumer.sh --from-beginning`
-  returned exactly 12 JSON records (saved in
+  returned exactly 22 JSON records (saved in
   `evidence/nifi-to-kafka-messages.jsonl`), one per message, and the same
   records downstream in Spark. Each record contains `title`, sizes, `delta`,
-  `revid`, `eventtime`, `reason` and the (later hashed and dropped) `user`.
+  `revid`, `eventtime`, `reason` and the one-way `user_key` (the handle is
+  hashed by NiFi before publishing and never reaches Kafka).
 - **Topic:** `wiki-deletions` -- `kafka-topics.sh --bootstrap-server localhost:9092
   --create --topic wiki-deletions --partitions 3 --replication-factor 1`
 
@@ -131,13 +133,13 @@ LogAttribute (errors)   in=    0
 
 ```
 $ python3 -m pytest tests -q
-104 passed
+110 passed
 ```
 
 | Test area | What is proven | File |
 |---|---|---|
 | Rules | parsing, thresholds, priority, boundary cases (exactly -5000 keeps, -4999 drops) | `tests/test_rules.py` |
-| Known sample | 14 hand-checked records route to the expected branch | `data/sample_known_records.json` |
+| Known sample | 20 hand-checked records route to the expected branch | `data/sample_known_records.json` |
 | Fallback counts | 11 011 records -> 33 kept / 10 978 dropped / 0 malformed | `data/expected_counts.json` |
 | NiFi template | valid XML, processors, EL rules, topic, source URL, fallback wiring | `tests/test_flow_template.py` |
 | Spark contracts | Kafka readStream, explicit schema, watermark + window, checkpoint, append mode, privacy hashing, multiLine replay | `tests/test_spark_contract.py` |

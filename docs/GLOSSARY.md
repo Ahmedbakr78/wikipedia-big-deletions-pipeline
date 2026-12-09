@@ -1,3 +1,4 @@
+<!-- احمد ابوبكر حنفى عبدالخالق -->
 # Glossary
 
 Every term used in this project, in one place. Terms are grouped; within a
@@ -66,8 +67,8 @@ group they are alphabetical.
 | **Update mode** | Emit a window every time it changes (not used: partial results). |
 | **Complete mode** | Re-emit the whole result table every batch (not used: unbounded). |
 | **State / state store** | The per-window accumulators Spark keeps between micro-batches. |
-| **Checkpoint** | Directory holding committed offsets + state + query metadata. Two here: `pages` and `totals`. |
-| **Trigger** | How often a micro-batch runs (`--trigger`, default 20 s). |
+| **Checkpoint** | Directory holding committed offsets + state + query metadata. Three here: `pages`, `totals` and `editors`. |
+| **Trigger** | How often a micro-batch runs (`--trigger`, default 10 s). |
 | **Starting offsets** | `earliest` replays the topic; `latest` reads only new messages. |
 | **Late data** | A record whose event time is behind the watermark. Dropped, by design. |
 | **Top-N** | The N most affected pages per window (`--top-n`, default 10). |

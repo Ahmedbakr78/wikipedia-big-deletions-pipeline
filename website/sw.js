@@ -1,3 +1,4 @@
+// احمد ابوبكر حنفى عبدالخالق
 /* Wiki Deletions Control Room -- offline cache.
    Only registered over http(s); file:// keeps working without it. */
 const CACHE = "wiki-deletions-v1";

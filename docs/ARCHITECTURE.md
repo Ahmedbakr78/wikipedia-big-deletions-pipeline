@@ -1,3 +1,4 @@
+<!-- احمد ابوبكر حنفى عبدالخالق -->
 # Architecture
 
 The pipeline moves one record at a time from a public API to a readable console
@@ -135,7 +136,8 @@ flowchart LR
 
 - `append` mode + watermark: a window is printed exactly once, after the
   watermark closes it.
-- Two checkpoint locations (`checkpoints/pages`, `checkpoints/totals`) make a
+- Three checkpoint locations (`checkpoints/pages`, `checkpoints/totals`,
+  `checkpoints/editors`) make a
   restart resume from the committed Kafka offsets.
 - `startingOffsets=earliest` makes tests replayable; `latest` is for live demos.
 
@@ -227,7 +229,7 @@ Details: [`ETHICS.md`](ETHICS.md).
 | 3 | Explicit schema | `inferSchema` | Inference scans the data and hides shape changes |
 | 4 | Re-check rules in Spark | Trust the producer | Defence in depth, one line of code |
 | 5 | Watermark + append | Update mode | Exactly one final print per window |
-| 6 | Two checkpoints | One shared | Spark requires one per query |
+| 6 | Three checkpoints | One shared | Spark requires one per query |
 | 7 | Fallback via `GetFile` | Mock the whole pipeline | Only the live call is replaced; the rest is real |
 8 | Static dashboard, vanilla JS | React / build step | Zero dependencies, works offline, easy to grade |
 | 9 | Hashed editor keys | Keep handles | Distinct counts without personal data |

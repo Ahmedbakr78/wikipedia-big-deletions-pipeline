@@ -1,3 +1,4 @@
+<!-- احمد ابوبكر حنفى عبدالخالق -->
 # Demo script
 
 A 5-minute live demo, in order. Every command is copy-paste ready.
@@ -55,7 +56,7 @@ Then, in Kafka:
 
 ```bash
 # advance event time so windows close (a demo producer, not the data source)
-echo '{"title":"Demo page","user":"editor-demo","oldlen":"9000","newlen":"1000","delta":"-8000","revid":"1","eventtime":"2026-12-08T23:10:00Z","reason":"big-deletion"}' \
+echo '{"title":"Demo page","user_key":"8c4bf549f212087bc538ef6601e0edecb8010c35ac3abe2fd2f08a8efb3027e2","oldlen":"9000","newlen":"1000","delta":"-8000","revid":"1","eventtime":"2026-12-08T23:10:00Z","reason":"big-deletion"}' \
   | kafka-console-producer.sh --bootstrap-server localhost:9092 --topic wiki-deletions
 ```
 

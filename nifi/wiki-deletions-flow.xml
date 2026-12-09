@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!-- احمد ابوبكر حنفى عبدالخالق -->
 <template>
     <name>Wiki Big Deletions Alert (Kafka -&gt; Spark)</name>
     <description>Project 7: ingest Wikipedia recent changes (live API or saved fallback), filter big deletions in NiFi, publish one JSON record per message to the Kafka topic wiki-deletions and let Spark Structured Streaming aggregate it.</description>
@@ -171,7 +172,7 @@
                 <name>UpdateAttribute - delta &amp; helpers</name>
                 <position x="960" y="110"/>
                 <style/>
-                <comment><comment>delta = newlen - oldlen (the assignment formula). blanked and massRatio are helper booleans for the next stage. One processor cannot reference its own new attributes, hence two.</comment></comment>
+                <comment><comment>delta = newlen - oldlen (the assignment formula). user_key is the SHA-256 of the handle, so Kafka carries no handle. blanked and massRatio are helper booleans for the next stage. One processor cannot reference its own new attributes, hence two.</comment></comment>
                 <class>org.apache.nifi.processors.attributes.UpdateAttribute</class>
                 <maxConcurrentTasks>1</maxConcurrentTasks>
                 <schedulingPeriod>0 sec</schedulingPeriod>
@@ -195,6 +196,10 @@
                     <entry>
                         <key>massRatio</key>
                         <value>${newlen:multiply(100):le(${oldlen:multiply(20)})}</value>
+                    </entry>
+                    <entry>
+                        <key>user_key</key>
+                        <value>${user:hash('SHA-256')}</value>
                     </entry>
                 </properties>
             </processor>
@@ -275,7 +280,7 @@
                 <properties>
                     <entry>
                         <key>Attributes List</key>
-                        <value>title,user,oldlen,newlen,delta,revid,eventtime,reason</value>
+                        <value>title,user_key,oldlen,newlen,delta,revid,eventtime,reason</value>
                     </entry>
                     <entry>
                         <key>Destination</key>

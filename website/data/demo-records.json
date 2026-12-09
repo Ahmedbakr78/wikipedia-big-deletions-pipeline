@@ -1,4 +1,15 @@
 {
+  "_meta": {
+    "source": "MediaWiki recent-changes API (en.wikipedia.org)",
+    "saved": "2026-12-09",
+    "records": 11011,
+    "sampled_from": 11011,
+    "alerts": 33,
+    "normal_sampled": 10978,
+    "anonymised": "user handles replaced by one-way pseudonyms; edit comments and page ids dropped",
+    "sha256": "fdfbffeb66416b410d699bc3dc3da2f3f45327b21e0c9494ec222a9c35929e60",
+    "generator": "scripts/fetch_website_demo.py"
+  },
   "batchcomplete": "",
   "query": {
     "recentchanges": [

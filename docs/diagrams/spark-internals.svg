@@ -1,6 +1,7 @@
+<!-- احمد ابوبكر حنفى عبدالخالق -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 660" role="img" aria-labelledby="t d">
   <title id="t">Spark Structured Streaming job internals</title>
-  <desc id="d">Kafka messages are parsed with an explicit schema, cleaned and re-checked, watermarked at ten minutes, then split into two five-minute windowed aggregations: per page with top-N ranking and a per-window summary. Both print to the console in append mode, and both keep checkpointed state so a restart resumes from the committed offsets.</desc>
+  <desc id="d">Kafka messages are parsed with an explicit schema, cleaned and re-checked, watermarked at ten minutes, then split into three five-minute windowed aggregations: per page with top-N ranking, a per-window summary and a per-editor summary. All print to the console in append mode, and all keep checkpointed state so a restart resumes from the committed offsets.</desc>
   <defs>
     <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M0 0 10 5 0 10Z" fill="#6b7280"/>
@@ -18,7 +19,7 @@
   </defs>
 
   <rect width="1120" height="660" fill="#f7f8fb"/>
-  <text x="30" y="34" class="title">Spark job internals -- two queries, one stream</text>
+  <text x="30" y="34" class="title">Spark job internals -- three queries, one stream</text>
   <text x="30" y="54" class="sub">spark/wiki_deletions_stream.py · explicit schema · defensive re-check · watermark · 5-minute tumbling windows</text>
 
   <text x="40" y="88" class="lane">STREAM</text>
@@ -49,7 +50,7 @@
   <!-- split -->
   <path d="M960 166 V 220 H 280 V 252" class="edge"/>
   <path d="M960 220 H 720 V 252" class="edge"/>
-  <text x="980" y="196" class="boxSub">two independent queries</text>
+  <text x="980" y="196" class="boxSub">three independent queries</text>
 
   <!-- aggregation A -->
   <rect x="120" y="260" width="320" height="96" rx="14" fill="#ffffff" stroke="#d7dbe4"/>
@@ -60,10 +61,11 @@
 
   <!-- aggregation B -->
   <rect x="560" y="260" width="320" height="96" rx="14" fill="#ffffff" stroke="#d7dbe4"/>
-  <text x="576" y="282" class="boxTitle">Aggregation B -- per window</text>
+  <text x="576" y="282" class="boxTitle">Aggregation B -- per window &amp; editor</text>
   <text x="576" y="300" class="mono">groupBy(window(5 min))</text>
   <text x="576" y="316" class="mono">alerts · bytes · pages · editors</text>
   <text x="576" y="332" class="mono">one summary row per window</text>
+  <text x="576" y="348" class="mono">+ per editor (hashed, counts only)</text>
 
   <!-- console -->
   <rect x="120" y="400" width="760" height="86" rx="14" fill="#0d1117" stroke="#1d2430"/>
@@ -82,7 +84,7 @@
   <!-- checkpoints -->
   <rect x="120" y="520" width="760" height="48" rx="12" fill="#ffffff" stroke="#b6bdcb" stroke-dasharray="5 4"/>
   <text x="136" y="540" class="boxTitle" style="font-size:12px">checkpoint state</text>
-  <text x="136" y="557" class="boxSub">./checkpoints/pages + ./checkpoints/totals -- committed Kafka offsets and window state survive a restart.</text>
+  <text x="136" y="557" class="boxSub">./checkpoints/{pages,totals,editors} -- committed Kafka offsets and window state survive a restart.</text>
 
   <!-- footer notes -->
   <text x="120" y="606" class="boxSub">append mode: a window is printed exactly once, after the watermark passes its end -- no partial results.</text>

@@ -1,3 +1,4 @@
+<!-- احمد ابوبكر حنفى عبدالخالق -->
 # NiFi stage
 
 **Apache NiFi 1.28.1** ingests the Wikipedia recent-changes feed, filters big
@@ -65,7 +66,7 @@ GetFile (fallback)  ----+                                                       
 | `GetFile` | Fallback source | `./fallback`, filter `fallback_recentchanges\.json`, file is consumed after reading |
 | `SplitJson` | One flowfile per record | `$.query.recentchanges[*]` |
 | `EvaluateJsonPath` | Record fields as attributes | `title`, `oldlen`, `newlen`, `user`, `revid`, `eventtime` |
-| `UpdateAttribute` (two stages) | Compute `delta`, helper booleans, `reason` | `delta = ${newlen:minus(${oldlen})}` then `massRemoval`, `reason` |
+| `UpdateAttribute` (two stages) | Compute `delta`, helper booleans, `user_key`, `reason` | `delta = ${newlen:minus(${oldlen})}`, `user_key = ${user:hash('SHA-256')}` (Kafka never carries the handle), then `massRemoval`, `reason` |
 | `RouteOnAttribute` | The filter | `alerts = ${delta:le(-5000):or(${massRemoval}):or(${blanked})}` |
 | `AttributesToJSON` | One JSON record per message | attributes list, destination `flowfile-content` |
 | `PublishKafka_2_6` | Publish to Kafka | `bootstrap.servers=localhost:9092`, `topic=wiki-deletions`, `use-transactions=false`, `acks=all` |

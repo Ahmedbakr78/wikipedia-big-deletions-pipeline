@@ -1,8 +1,11 @@
+<!-- احمد ابوبكر حنفى عبدالخالق -->
 # Website -- Wiki Deletions Control Room
 
 A static, dependency-free dashboard for the project. Open `index.html` in a
 browser -- no build step, no server, no network calls. It also installs as a
-small PWA and works fully offline.
+small PWA and works fully offline. By default it replays the saved real sample;
+two optional live sources stream real data instead (the public Wikipedia API,
+or your local Kafka topic through the bridge).
 
 ```
 website/
@@ -25,6 +28,7 @@ website/
 | **Overview** | Hero, pipeline diagram, filter rules, live rules playground, latest alerts, stack |
 | **Live pipeline** | Replays the fallback records through the same rules as NiFi/Spark, with console search, a page leaderboard and window drill-down |
 | **Alerts** | Every kept record: search, filters, sort, pins, details dialog, JSON/CSV export |
+| **Data explorer** | Every saved record (kept or dropped): search, verdict filter, sort, paging and details |
 | **Rules builder** | Threshold presets, custom rules, rule test bench and priority order |
 | **Features** | The full feature catalogue with search and keyboard shortcuts |
 | **Account** | Every preference, backup/import, diagnostics, install and danger zone |
@@ -45,12 +49,19 @@ website/
   single animation.
 
 ### Live pipeline
+- **Real live sources** (Account -> Data source) instead of the saved sample:
+  - **Live Wikipedia**: the browser polls the public recent-changes API every
+    10 s (CORS, no key, descriptive project only) and applies the same rules;
+  - **Local pipeline**: `./run.sh bridge` streams the actual `wiki-deletions`
+    Kafka topic to the page over SSE on port 8765.
+  The saved sample stays the offline default, and handles are still replaced
+  with per-session pseudonyms before anything is counted.
 - Start / pause / **step** / **finish instantly** / reset; six speeds including
   Instant.
 - Console with kept/dropped filter, **find-in-console** with a live match
   count, configurable history and optional auto-scroll.
-- Stats for seen, kept, dropped, keep rate and bytes removed; kept/dropped
-  donut and reason chips.
+- Stats for seen, kept, dropped, keep rate, bytes removed and distinct editors;
+  kept/dropped donut and reason chips.
 - Per-window chart and table (5-minute tumbling windows, 10-minute watermark)
   aggregated the same way as the Spark job.
 - **Window drill-down**: click a window to open exactly its alerts.
@@ -65,10 +76,21 @@ website/
 - Row details dialog with copy-as-JSON, plus JSON and CSV export.
 - Mobile tables turn into readable cards instead of horizontal scrolling.
 
+### Data explorer
+- Every saved record, kept or dropped, with search by page title and an
+  All / Kept / Dropped filter.
+- Sort by timestamp, removed bytes or page; 25 / 50 / 100 rows per page.
+- Row details dialog for any record -- sizes, delta, verdict, reason, window --
+  and the editor field is never shown.
+- Import your own MediaWiki recent-changes JSON (or a plain array): handles are
+  replaced with per-run keys and only safe fields are kept in memory. Go back
+  to the bundled sample at any time.
+
 ### Rules builder
 - **Threshold presets** (2 000 / 5 000 / 10 000 B) with the number of records
   each would keep, so the trade-off is visible before choosing.
-- **Custom rules**: removed at least N bytes, removed at least N percent, or a
+- **Custom rules**: removed at least N bytes, removed at least N percent,
+  removed at least N percent *and* M bytes, page left at most N bytes, or a
   blanked page. Enable, disable or delete each one; they apply live after the
   three built-in rules.
 - **Rule test bench**: type `oldlen`/`newlen` and see every rule checked in
@@ -78,6 +100,8 @@ website/
 - Profile name/role (avatar initials only), default view, auto-start, speed,
   threshold, console history, auto-scroll, 24-hour clock, remember session,
   confirm destructive actions, show dropped records and sidebar mode.
+- Layout width (contained / wide), aggregation window, data source import and
+  reset, records per page, and pinned-alert reset.
 - Desktop notifications, alert sound with volume, and a local weekly digest.
 - Export/import settings, export alerts, full backup, **Markdown session
   report**, copy diagnostics, install as an app, reset settings and clear all
@@ -88,12 +112,13 @@ website/
   button and swipe-to-close, scroll lock while open and safe-area padding.
 - No horizontal page overflow down to 320 px; the layout stacks cleanly and
   tables become cards.
-- Skip link, focus rings, ARIA labels, keyboard shortcuts (`1`-`7`, `T`, `P`,
+- Skip link, focus rings, ARIA labels, keyboard shortcuts (`1`-`8`, `T`, `P`,
   `S`, `Shift R`, `[`, `M`, `?`, `Esc`) and a command palette (`Ctrl K` / `/`).
 
 ### Privacy and performance
-- No external assets, fonts, analytics or network calls; everything runs from
-  the local files and works offline.
+- No external assets, fonts, analytics or network calls in the default mode;
+  the optional live sources contact only the public Wikipedia API or your
+  local bridge. Everything else runs from the local files and works offline.
 - A service worker caches the app for offline installs when served over
   http/https (it is skipped on `file://`).
 - Aggregates only: editor handles are anonymous pseudonyms in the demo data and

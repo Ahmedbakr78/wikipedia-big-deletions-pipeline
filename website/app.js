@@ -1,10 +1,11 @@
+// احمد ابوبكر حنفى عبدالخالق
 /* ==========================================================================
    Wiki Deletions Control Room -- app.js
    No frameworks, no network, no trackers. Everything below is local.
    ========================================================================== */
 "use strict";
 
-const APP_VERSION = "1.1.0";
+const APP_VERSION = "1.11.0";
 
 /* --------------------------------------------------------------------------
    Helpers
@@ -42,7 +43,7 @@ function timeLabel(iso) {
   return d.toISOString().slice(11, 16);
 }
 
-function windowLabel(startIso, minutes = 5) {
+function windowLabel(startIso, minutes = RULES.windowMinutes) {
   const start = new Date(startIso);
   const end = new Date(start.getTime() + minutes * 60000);
   return `${start.toISOString().slice(11, 16)}-${end.toISOString().slice(11, 16)} UTC`;
@@ -86,6 +87,7 @@ const DEFAULTS = {
   accent: "violet",           // violet | blue | teal | amber | rose | custom
   accentCustom: "#7c5cff",
   density: "comfortable",     // comfortable | compact
+  width: "contained",         // contained | wide
   corners: "rounded",         // rounded | soft | sharp
   font: "ui",                 // ui | mono
   fontScale: 100,             // 85 .. 120
@@ -99,6 +101,7 @@ const DEFAULTS = {
   autoStart: true,
   speed: 16,                 // ms between records (16 = Max, 0 = Instant)
   consoleLimit: 300,
+  recordsPageSize: 50,       // rows per page in the Data explorer
   threshold: 5000,            // big-deletion cutoff in bytes
   windowMinutes: 5,           // tumbling window for the demo (1 | 5 | 15)
   sidebarCollapsed: false,
@@ -148,6 +151,7 @@ function applySettings() {
   root.dataset.theme = resolvedTheme();
   root.dataset.accent = settings.accent;
   root.dataset.density = settings.density;
+  root.dataset.width = settings.width;
   root.dataset.contrast = settings.contrast;
   root.dataset.corners = settings.corners;
   root.dataset.font = settings.font;
@@ -194,6 +198,12 @@ function ruleMatches(record, rule) {
   if (rule.type === "blank") return newlen === 0;
   if (rule.type === "min-bytes") return removed >= Number(rule.value || 0);
   if (rule.type === "min-percent") return oldlen > 0 && removed * 100 >= oldlen * Number(rule.value || 0);
+  if (rule.type === "min-percent-bytes") {
+    return oldlen > 0
+      && removed * 100 >= oldlen * Number(rule.value || 0)
+      && removed >= Number(rule.value2 || 0);
+  }
+  if (rule.type === "max-newlen") return newlen <= Number(rule.value || 0);
   return false;
 }
 
@@ -240,6 +250,7 @@ const demo = {
   alerts: [],
   reasons: { "big-deletion": 0, "page-blanked": 0, "mass-removal": 0, "custom": 0 },
   windows: new Map(),
+  editors: new Set(),
   timer: null,
   running: false,
 };
@@ -281,16 +292,18 @@ function addRecord(record) {
     }
     win.alerts += 1;
     win.bytes += alert.removed;
+    win.editors = win.editors || new Set();
+    win.editors.add(String(record.user || "anonymous"));
     const page = win.pages.get(alert.title) || { deletions: 0, bytes: 0 };
     page.deletions += 1;
     page.bytes += alert.removed;
     win.pages.set(alert.title, page);
+    demo.editors.add(String(record.user || "anonymous"));
   }
   return decision;
 }
 
-function appendConsole(record, decision) {
-  if (!settings.showDropped && !decision.keep) return;
+function consoleLine(record, decision) {
   const line = document.createElement("p");
   line.className = `console-line ${decision.keep ? "keep" : "drop"}`;
   const time = timeLabel(record.timestamp);
@@ -318,13 +331,22 @@ function appendConsole(record, decision) {
   } else {
     line.appendChild(document.createTextNode(`  ${record.title || "(untitled)"}`));
   }
+  return line;
+}
 
+function trimConsole() {
+  while (consoleEl.children.length > settings.consoleLimit) consoleEl.removeChild(consoleEl.firstChild);
+}
+
+function appendConsole(record, decision) {
+  if (!settings.showDropped && !decision.keep) return;
+  const line = consoleLine(record, decision);
   if (!settings.silentReload && settings.motion) {
     line.style.opacity = "0";
     requestAnimationFrame(() => { line.style.opacity = "1"; });
   }
   consoleEl.appendChild(line);
-  while (consoleEl.children.length > settings.consoleLimit) consoleEl.removeChild(consoleEl.firstChild);
+  trimConsole();
   if ($("#console-search")?.value.trim()) applyConsoleSearch();
   if (settings.autoScroll) consoleEl.scrollTop = consoleEl.scrollHeight;
 }
@@ -348,7 +370,10 @@ function renderStats() {
   $("#live-kept").textContent = fmtInt(demo.kept);
   $("#live-dropped").textContent = fmtInt(demo.dropped);
   $("#live-bytes").textContent = humanBytes(demo.bytes);
-  $("#live-rate").textContent = `${demo.seen ? Math.round((demo.kept / demo.seen) * 100) : 0}%`;
+  const keepRate = demo.seen ? (demo.kept / demo.seen) * 100 : 0;
+  $("#live-rate").textContent = `${keepRate >= 10 ? Math.round(keepRate) : keepRate.toFixed(1)}%`;
+  const editorsEl = $("#live-editors");
+  if (editorsEl) editorsEl.textContent = fmtInt(demo.editors.size);
 
   const total = demo.kept + demo.dropped;
   const pct = total ? Math.round((demo.kept / total) * 1000) / 10 : 0;
@@ -399,7 +424,7 @@ function renderChartAndWindows() {
     const tr = document.createElement("tr");
     tr.className = "empty-row";
     const td = document.createElement("td");
-    td.colSpan = 5;
+    td.colSpan = 6;
     td.textContent = "No windows closed yet.";
     tr.appendChild(td);
     tbody.appendChild(tr);
@@ -432,11 +457,14 @@ function renderChartAndWindows() {
       [fmtInt(win.alerts), "num"],
       [humanBytes(win.bytes), "num"],
       [fmtInt(win.pages.size), "num"],
+      [fmtInt(win.editors ? win.editors.size : 0), "num"],
       [top ? top[0] : "-", ""],
     ];
+    const labels = ["Window", "Alerts", "Removed", "Pages", "Editors", "Top page"];
     cells.forEach(([text, cls], index) => {
       const td = document.createElement("td");
       if (cls) td.className = cls;
+      td.dataset.label = labels[index] || "";
       if (index === 0) {
         const button = document.createElement("button");
         button.type = "button";
@@ -576,15 +604,16 @@ function renderAlerts() {
     const id = alertId(alert);
     if (pinned.has(id)) tr.className = "pinned";
     const cells = [
-      [alert.window ? windowLabel(alert.window) : timeLabel(alert.timestamp), ""],
-      [alert.title, "alert-title"],
-      [null, "reason-cell"],
-      [humanBytes(alert.removed), "num"],
-      [`${fmtInt(alert.oldlen)} -> ${fmtInt(alert.newlen)}`, "num hide-sm"],
+      [alert.window ? windowLabel(alert.window) : timeLabel(alert.timestamp), "", "Window"],
+      [alert.title, "alert-title", "Page"],
+      [null, "reason-cell", "Reason"],
+      [humanBytes(alert.removed), "num", "Removed"],
+      [`${fmtInt(alert.oldlen)} -> ${fmtInt(alert.newlen)}`, "num hide-sm", "Old -> New"],
     ];
-    for (const [text, cls] of cells) {
+    for (const [text, cls, label] of cells) {
       const td = document.createElement("td");
       if (cls) td.className = cls;
+      if (label) td.dataset.label = label;
       if (text === null) {
         const chip = document.createElement("span");
         chip.className = `chip ${alert.reason}`;
@@ -622,6 +651,136 @@ function renderAlerts() {
   }
 }
 
+/* --------------------------------------------------------------------------
+   Data explorer -- every saved record, browsable
+   -------------------------------------------------------------------------- */
+let recordsPage = 0;
+
+function recordRows() {
+  const query = ($("#records-search")?.value || "").trim().toLowerCase();
+  const verdict = $("#records-filter .seg.active")?.dataset.verdict || "all";
+  const sort = $("#records-sort")?.value || "time";
+  const rows = [];
+  demo.records.forEach((record, index) => {
+    const decision = classify(record);
+    if (verdict === "keep" && !decision.keep) return;
+    if (verdict === "drop" && decision.keep) return;
+    if (query && !String(record.title || "").toLowerCase().includes(query)) return;
+    const oldlen = toInt(record.oldlen);
+    const newlen = toInt(record.newlen);
+    rows.push({
+      record, index, decision, oldlen, newlen,
+      removed: oldlen !== null && newlen !== null ? Math.max(0, oldlen - newlen) : 0,
+      time: new Date(record.timestamp).getTime() || 0,
+    });
+  });
+  if (sort === "bytes") rows.sort((a, b) => b.removed - a.removed);
+  else if (sort === "title") rows.sort((a, b) => String(a.record.title || "").localeCompare(String(b.record.title || "")));
+  else rows.sort((a, b) => a.time - b.time);
+  return rows;
+}
+
+function openRecordDialog(row) {
+  const { record, decision, oldlen, newlen } = row;
+  const start = windowStart(record.timestamp);
+  $("#alert-dialog-title").textContent = String(record.title || "(untitled)");
+  const body = $("#alert-dialog-body");
+  body.replaceChildren();
+  const list = document.createElement("dl");
+  list.className = "about-list";
+  const fields = [
+    ["Timestamp", record.timestamp || "-"],
+    ["Window", start ? windowLabel(start) : "-"],
+    ["Old size", oldlen === null ? "-" : `${fmtInt(oldlen)} B`],
+    ["New size", newlen === null ? "-" : `${fmtInt(newlen)} B`],
+    ["Delta", oldlen === null || newlen === null ? "-" : `${fmtInt(newlen - oldlen)} B`],
+    ["Verdict", decision.keep ? "keep" : "drop"],
+    ["Reason", decision.keep ? (REASON_LABEL[decision.reason] || decision.reason) : "-"],
+  ];
+  for (const [key, value] of fields) {
+    const div = document.createElement("div");
+    const dt = document.createElement("dt");
+    dt.textContent = key;
+    const dd = document.createElement("dd");
+    dd.textContent = value;
+    div.append(dt, dd);
+    list.appendChild(div);
+  }
+  body.appendChild(list);
+  dialogAlert = {
+    title: String(record.title || "(untitled)"),
+    reason: decision.keep ? decision.reason : "dropped",
+    oldlen, newlen,
+    removed: oldlen !== null && newlen !== null ? Math.max(0, oldlen - newlen) : 0,
+    timestamp: record.timestamp || null,
+    window: start,
+  };
+  const dialog = $("#alert-dialog");
+  if (!dialog.open) {
+    if (typeof dialog.showModal === "function") dialog.showModal();
+    else dialog.setAttribute("open", "");
+  }
+}
+
+function renderRecords() {
+  const tbody = $("#records-table tbody");
+  if (!tbody) return;
+  const rows = recordRows();
+  const size = Number($("#records-page-size")?.value) || 50;
+  const pageCount = Math.max(1, Math.ceil(rows.length / size));
+  recordsPage = Math.max(0, Math.min(recordsPage, pageCount - 1));
+  const slice = rows.slice(recordsPage * size, (recordsPage + 1) * size);
+
+  $("#records-count-chip").textContent = `${fmtInt(rows.length)} record${rows.length === 1 ? "" : "s"}`;
+  $("#records-page-label").textContent = `Page ${recordsPage + 1} / ${pageCount} \u00b7 ${fmtInt(rows.length)} records`;
+  $("#records-prev").disabled = recordsPage === 0;
+  $("#records-next").disabled = recordsPage >= pageCount - 1;
+
+  tbody.replaceChildren();
+  if (!rows.length) {
+    const tr = document.createElement("tr");
+    tr.className = "empty-row";
+    const td = document.createElement("td");
+    td.colSpan = 5;
+    td.textContent = demo.records.length ? "No record matches the filter." : "No records loaded.";
+    tr.appendChild(td);
+    tbody.appendChild(tr);
+    return;
+  }
+  const labels = ["Time", "Page", "Old -> New", "Removed", "Verdict"];
+  for (const row of slice) {
+    const tr = document.createElement("tr");
+    const time = document.createElement("td");
+    time.dataset.label = labels[0];
+    time.textContent = timeLabel(row.record.timestamp);
+    const title = document.createElement("td");
+    title.dataset.label = labels[1];
+    const open = document.createElement("button");
+    open.type = "button";
+    open.className = "link-btn";
+    open.textContent = String(row.record.title || "(untitled)");
+    open.title = "Open record details";
+    open.addEventListener("click", () => openRecordDialog(row));
+    title.appendChild(open);
+    const sizes = document.createElement("td");
+    sizes.dataset.label = labels[2];
+    sizes.className = "num hide-sm";
+    sizes.textContent = `${fmtInt(row.oldlen ?? 0)} -> ${fmtInt(row.newlen ?? 0)}`;
+    const removed = document.createElement("td");
+    removed.dataset.label = labels[3];
+    removed.className = "num";
+    removed.textContent = humanBytes(row.removed);
+    const verdict = document.createElement("td");
+    verdict.dataset.label = labels[4];
+    const chip = document.createElement("span");
+    chip.className = `chip ${row.decision.keep ? row.decision.reason : ""}`;
+    chip.textContent = row.decision.keep ? (REASON_LABEL[row.decision.reason] || row.decision.reason) : "dropped";
+    verdict.appendChild(chip);
+    tr.append(time, title, sizes, removed, verdict);
+    tbody.appendChild(tr);
+  }
+}
+
 function renderMiniAlerts() {
   const list = $("#mini-alerts");
   list.replaceChildren();
@@ -650,30 +809,112 @@ function renderMiniAlerts() {
   }
 }
 
-function renderOverviewStats() {
+let overviewCache = null;
+function invalidateOverview() { overviewCache = null; }
+
+function overviewStats() {
+  if (overviewCache) return overviewCache;
   const agg = { total: demo.records.length, kept: 0, dropped: 0, bytes: 0 };
   for (const record of demo.records) {
     const decision = classify(record);
     if (decision.keep) {
       agg.kept += 1;
-      agg.bytes += toInt(record.oldlen) - toInt(record.newlen);
+      agg.bytes += (toInt(record.oldlen) ?? 0) - (toInt(record.newlen) ?? 0);
     } else {
       agg.dropped += 1;
     }
   }
+  overviewCache = agg;
+  return agg;
+}
+
+function renderOverviewStats() {
+  const agg = overviewStats();
   $('[data-stat="total"]').textContent = fmtInt(agg.total);
   $('[data-stat="kept"]').textContent = fmtInt(agg.kept);
   $('[data-stat="dropped"]').textContent = fmtInt(agg.dropped);
   $('[data-stat="bytes"]').textContent = humanBytes(agg.bytes);
 }
 
-function renderAll() {
+function renderHeroTerminal() {
+  const host = $("#hero-terminal");
+  if (!host) return;
+  host.replaceChildren();
+  const windows = new Map();
+  for (const record of demo.records) {
+    const decision = classify(record);
+    if (!decision.keep) continue;
+    const start = windowStart(record.timestamp);
+    if (!start) continue;
+    const removed = (toInt(record.oldlen) ?? 0) - (toInt(record.newlen) ?? 0);
+    const win = windows.get(start) || { start, alerts: 0, bytes: 0, pages: new Map() };
+    win.alerts += 1;
+    win.bytes += removed;
+    const page = win.pages.get(record.title) || { edits: 0, bytes: 0 };
+    page.edits += 1;
+    page.bytes += removed;
+    win.pages.set(record.title, page);
+    windows.set(start, win);
+  }
+  const line = (parts) => {
+    for (const [cls, text] of parts) {
+      if (!text) continue;
+      if (cls) {
+        const span = document.createElement("span");
+        span.className = cls;
+        span.textContent = text;
+        host.appendChild(span);
+      } else {
+        host.appendChild(document.createTextNode(text));
+      }
+    }
+    host.appendChild(document.createTextNode("\n"));
+  };
+  const win = Array.from(windows.values()).sort((a, b) => b.bytes - a.bytes)[0];
+  if (!win) {
+    line([["t-dim", " Waiting for records -- the saved sample loads from the local files."]]);
+    return;
+  }
+  line([["t-dim", ` WINDOW ${windowLabel(win.start)}`]]);
+  line([["t-dim", `  #  ${"PAGE".padEnd(22)}EDITS  REMOVED`]]);
+  const pages = Array.from(win.pages.entries()).sort((a, b) => b[1].bytes - a[1].bytes).slice(0, 3);
+  pages.forEach(([title, data], index) => {
+    const short = title.length > 22 ? `${title.slice(0, 21)}\u2026` : title;
+    line([
+      ["t-accent", String(index + 1).padStart(3)],
+      [null, `  ${short.padEnd(22)}${String(data.edits).padStart(4)}  ${humanBytes(data.bytes).padStart(9)}`],
+    ]);
+  });
+  line([["t-ok", "  window total:"], [null, ` ${win.alerts} alerts \u00b7 ${humanBytes(win.bytes)}`]]);
+  line([["t-dim", " watermark passed \u2192 window printed"]]);
+}
+
+function viewVisible(id) {
+  const view = document.getElementById(`view-${id}`);
+  return Boolean(view && !view.hidden);
+}
+
+function renderAll({ live = false } = {}) {
   renderStats();
-  renderChartAndWindows();
-  renderAlerts();
-  renderMiniAlerts();
-  renderPageLeaderboard();
-  renderOverviewStats();
+  if (!live || viewVisible("pipeline")) {
+    renderChartAndWindows();
+    renderPageLeaderboard();
+  }
+  if (!live || viewVisible("alerts")) renderAlerts();
+  if (!live || viewVisible("records")) renderRecords();
+  if (!live || viewVisible("overview")) {
+    renderMiniAlerts();
+    renderOverviewStats();
+  }
+}
+
+let renderQueued = false;
+function scheduleRender() {
+  if (renderQueued) return;
+  renderQueued = true;
+  const run = () => { renderQueued = false; renderAll({ live: true }); };
+  if (typeof requestAnimationFrame === "function") requestAnimationFrame(run);
+  else run();
 }
 
 /* --------------------------------------------------------------------------
@@ -688,12 +929,25 @@ function updateDemoControls() {
   const label = $("#live-label");
   pill.classList.toggle("live", demo.running);
   pill.classList.toggle("done", !demo.running && demo.index >= demo.records.length && demo.records.length > 0);
-  label.textContent = demo.running ? "Streaming" : demo.index >= demo.records.length && demo.index > 0 ? "Finished" : demo.index > 0 ? "Paused" : "Idle";
+  const liveLabel = live.mode === "wiki" ? "Live: Wikipedia" : live.mode === "kafka" ? "Live: Kafka" : "Streaming";
+  label.textContent = demo.running ? liveLabel : demo.index >= demo.records.length && demo.index > 0 ? "Finished" : demo.index > 0 ? "Paused" : "Idle";
   $("#nav-live-dot").hidden = !demo.running;
 }
 
 function startDemo() {
   if (demo.running) return;
+  if (live.mode !== "sample") {
+    demo.running = true;
+    if (live.mode === "wiki") {
+      pollWiki();
+      live.timer = setInterval(pollWiki, 10000);
+    } else {
+      connectKafka();
+    }
+    updateDemoControls();
+    updateLiveSourceStatus();
+    return;
+  }
   if (demo.index >= demo.records.length) resetDemo();
   const speed = Number(settings.speed);
   if (speed === 0) { completeDemo(); return; }
@@ -704,10 +958,14 @@ function startDemo() {
 }
 
 function pauseDemo() {
+  const wasRunning = demo.running;
   demo.running = false;
   clearInterval(demo.timer);
   demo.timer = null;
+  stopLive();
+  if (wasRunning) saveSession(true);
   updateDemoControls();
+  updateLiveSourceStatus();
 }
 
 function toggleDemo() { demo.running ? pauseDemo() : startDemo(); }
@@ -724,34 +982,41 @@ function tick() {
   const decision = addRecord(record);
   appendConsole(record, decision);
   saveSession();
-  renderAll();
+  scheduleRender();
   if (decision.keep && settings.sound) playClick();
 }
 
 function stepDemo() {
+  if (live.mode !== "sample") return;
   if (demo.index >= demo.records.length) return;
   const record = demo.records[demo.index];
   demo.index += 1;
   const decision = addRecord(record);
   appendConsole(record, decision);
-  saveSession();
+  saveSession(true);
   renderAll();
   updateDemoControls();
 }
 
 function completeDemo() {
+  if (live.mode !== "sample") return;
   if (!demo.records.length) return;
   if (demo.index >= demo.records.length) { finishDemo(); return; }
   pauseDemo();
   const started = performance.now();
+  const fragment = document.createDocumentFragment();
   while (demo.index < demo.records.length) {
     const record = demo.records[demo.index];
     demo.index += 1;
     const decision = addRecord(record);
-    appendConsole(record, decision);
+    if (settings.showDropped || decision.keep) fragment.appendChild(consoleLine(record, decision));
   }
   const elapsed = performance.now() - started;
-  saveSession();
+  consoleEl.appendChild(fragment);
+  trimConsole();
+  if ($("#console-search")?.value.trim()) applyConsoleSearch();
+  if (settings.autoScroll) consoleEl.scrollTop = consoleEl.scrollHeight;
+  saveSession(true);
   renderAll();
   updateDemoControls();
   const line = document.createElement("p");
@@ -759,7 +1024,7 @@ function completeDemo() {
   const rate = elapsed > 0 ? Math.round(demo.records.length / (elapsed / 1000)) : demo.records.length;
   line.textContent = `Run complete: ${demo.records.length} records in ${elapsed.toFixed(1)} ms (~${fmtInt(rate)} records/s).`;
   consoleEl.appendChild(line);
-  while (consoleEl.children.length > settings.consoleLimit) consoleEl.removeChild(consoleEl.firstChild);
+  trimConsole();
   if (settings.autoScroll) consoleEl.scrollTop = consoleEl.scrollHeight;
   finishDemo();
 }
@@ -768,6 +1033,7 @@ function resetDemo() {
   pauseDemo();
   clearSession();
   windowFilter = null;
+  recordsPage = 0;
   const consoleSearch = $("#console-search");
   if (consoleSearch) consoleSearch.value = "";
   demo.index = 0;
@@ -778,10 +1044,14 @@ function resetDemo() {
   demo.alerts = [];
   demo.reasons = { "big-deletion": 0, "page-blanked": 0, "mass-removal": 0, "custom": 0 };
   demo.windows = new Map();
+  demo.editors = new Set();
+  invalidateOverview();
   consoleEl.replaceChildren();
   const welcome = document.createElement("p");
   welcome.className = "console-line dim";
-  welcome.textContent = "Pipeline reset. Press Start to stream the fallback records.";
+  welcome.textContent = live.mode === "sample"
+    ? "Pipeline reset. Press Start to stream the saved records."
+    : `Pipeline reset. Press Start to stream from ${live.mode === "wiki" ? "the live Wikipedia API" : "the local Kafka pipeline"}.`;
   consoleEl.appendChild(welcome);
   applyConsoleSearch();
   renderAll();
@@ -798,6 +1068,173 @@ function finishDemo() {
       body: `${demo.kept} alerts kept, ${demo.dropped} records dropped.`,
     });
   }
+}
+
+/* --------------------------------------------------------------------------
+   Live sources -- real data instead of the saved sample
+   -------------------------------------------------------------------------- */
+const WIKI_API = "https://en.wikipedia.org/w/api.php";
+const BRIDGE_URL = "http://localhost:8765";
+
+const live = {
+  mode: "sample", // sample | wiki | kafka
+  timer: null,
+  events: null,
+  seen: new Set(),
+  since: null,
+  busy: false,
+  connected: false,
+  received: 0,
+  errors: 0,
+  editors: new Map(),
+};
+
+function liveEditorKey(handle) {
+  // Per-session pseudonyms: the handle is never kept or printed.
+  const key = String(handle || "anonymous");
+  if (!live.editors.has(key)) live.editors.set(key, `editor-${live.editors.size + 1}`);
+  return live.editors.get(key);
+}
+
+function updateLiveSourceStatus() {
+  const el = $("#live-source-status");
+  if (!el) return;
+  const received = fmtInt(live.received);
+  if (live.mode === "sample") {
+    el.textContent = `Saved sample -- ${fmtInt(demo.records.length)} real records replayed offline.`;
+  } else if (live.mode === "wiki") {
+    el.textContent = demo.running
+      ? (live.connected
+        ? `Live Wikipedia API -- ${received} new records received, polling every 10 s.`
+        : `Live Wikipedia API -- connecting...${live.errors ? ` (${live.errors} retries)` : ""}`)
+      : "Live Wikipedia API -- press Start to stream real recent changes.";
+  } else {
+    el.textContent = demo.running
+      ? (live.connected
+        ? `Local pipeline -- ${received} Kafka alerts received from ${BRIDGE_URL}.`
+        : `Local pipeline -- waiting for the bridge at ${BRIDGE_URL} (run: ./run.sh bridge).`)
+      : "Local pipeline -- press Start to read the Kafka topic through the bridge.";
+  }
+  for (const [id, mode] of [["source-live-wiki", "wiki"], ["source-kafka", "kafka"], ["source-sample", "sample"]]) {
+    const button = $(`#${id}`);
+    if (button) button.classList.toggle("primary", live.mode === mode);
+  }
+}
+
+function ingestLive(raw) {
+  const record = {
+    title: String(raw.title || "").trim(),
+    oldlen: toInt(raw.oldlen),
+    newlen: toInt(raw.newlen),
+    timestamp: String(raw.timestamp || raw.eventtime || new Date().toISOString()),
+    user: liveEditorKey(raw.user),
+  };
+  if (!record.title || record.oldlen === null || record.newlen === null) return;
+  const decision = addRecord(record);
+  appendConsole(record, decision);
+  live.received += 1;
+  if (decision.keep && settings.sound) playClick();
+  saveSession();
+  scheduleRender();
+  updateLiveSourceStatus();
+}
+
+async function pollWiki() {
+  if (live.mode !== "wiki" || live.busy) return;
+  live.busy = true;
+  let more = false;
+  try {
+    const params = new URLSearchParams({
+      action: "query",
+      list: "recentchanges",
+      rcprop: "title|ids|sizes|timestamp|user",
+      rclimit: "100",
+      rcnamespace: "0",
+      format: "json",
+      origin: "*",
+    });
+    if (live.since) {
+      // Direction "newer" pages forward from the last timestamp, so a busy
+      // wiki never leaves a gap (the default direction would walk backwards).
+      params.set("rcstart", live.since);
+      params.set("rcdir", "newer");
+    }
+    const response = await fetch(`${WIKI_API}?${params}`, { cache: "no-store" });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const payload = await response.json();
+    const list = payload?.query?.recentchanges || [];
+    // The first response is newest-first; forward pages are already oldest-first.
+    const records = live.since ? list : list.slice().reverse();
+    for (const record of records) {
+      if (record.rcid !== undefined) {
+        if (live.seen.has(record.rcid)) continue;
+        live.seen.add(record.rcid);
+      }
+      if (record.timestamp) live.since = record.timestamp;
+      ingestLive(record);
+    }
+    if (live.seen.size > 20000) live.seen.clear();
+    more = list.length >= 100;
+    live.connected = true;
+    live.errors = 0;
+  } catch (error) {
+    live.connected = false;
+    live.errors += 1;
+  } finally {
+    live.busy = false;
+    updateLiveSourceStatus();
+    // A full page means there may be more waiting: catch up immediately.
+    if (more && demo.running && live.mode === "wiki") setTimeout(pollWiki, 0);
+  }
+}
+
+function connectKafka() {
+  if (live.events) return;
+  try {
+    live.events = new EventSource(`${BRIDGE_URL}/events`);
+  } catch {
+    live.errors += 1;
+    updateLiveSourceStatus();
+    return;
+  }
+  live.events.onopen = () => { live.connected = true; live.errors = 0; updateLiveSourceStatus(); };
+  live.events.onmessage = (event) => {
+    try { ingestLive(JSON.parse(event.data)); } catch { /* one bad message must not stop the stream */ }
+  };
+  live.events.onerror = () => {
+    live.connected = false;
+    live.errors += 1;
+    updateLiveSourceStatus();
+  };
+  updateLiveSourceStatus();
+}
+
+function stopLive() {
+  clearInterval(live.timer);
+  live.timer = null;
+  if (live.events) { live.events.close(); live.events = null; }
+  live.connected = false;
+}
+
+function setLiveMode(mode) {
+  if (live.mode === mode && demo.running) return;
+  pauseDemo();
+  live.mode = mode;
+  live.seen.clear();
+  live.since = null;
+  live.received = 0;
+  live.errors = 0;
+  live.editors.clear();
+  if (mode === "sample") {
+    setRecordSource(bundledRecords.slice(), "the bundled sample");
+    toast("Saved sample restored");
+  } else {
+    dataSourceName = mode === "wiki" ? "Live Wikipedia API" : "Local Kafka pipeline";
+    resetDemo();
+    startDemo();
+    toast(mode === "wiki" ? "Live Wikipedia source on" : "Local pipeline source on");
+  }
+  updateLiveSourceStatus();
 }
 
 let audioCtx = null;
@@ -821,16 +1258,30 @@ function playClick() {
 /* --------------------------------------------------------------------------
    Session memory -- rebuild progress by replaying records silently
    -------------------------------------------------------------------------- */
-function saveSession() {
+let sessionSavedAt = 0;
+
+function sessionSignature() {
+  return JSON.stringify({
+    threshold: Number(settings.threshold),
+    windowMinutes: Number(settings.windowMinutes),
+    customRules: activeCustomRules().map((rule) => [rule.type, Number(rule.value) || 0, Number(rule.value2) || 0, rule.name]),
+  });
+}
+
+function saveSession(force = false) {
   if (!settings.remember) return;
-  storageSet(SESSION_KEY, { index: demo.index, threshold: settings.threshold });
+  const now = Date.now();
+  if (!force && now - sessionSavedAt < 500) return;
+  sessionSavedAt = now;
+  storageSet(SESSION_KEY, { index: demo.index, threshold: settings.threshold, signature: sessionSignature() });
 }
 
 function restoreSession() {
   if (!settings.remember) return;
   const saved = storageGet(SESSION_KEY, null);
   if (!saved || !Number.isInteger(saved.index) || saved.index <= 0) return;
-  if (Number(saved.threshold) !== Number(settings.threshold)) return;
+  if (saved.signature && saved.signature !== sessionSignature()) return;
+  if (!saved.signature && Number(saved.threshold) !== Number(settings.threshold)) return;
   const limit = Math.min(saved.index, demo.records.length);
   for (let i = 0; i < limit; i += 1) addRecord(demo.records[i]);
   demo.index = limit;
@@ -841,6 +1292,100 @@ function restoreSession() {
 }
 
 function clearSession() { storageRemove(SESSION_KEY); }
+
+/* --------------------------------------------------------------------------
+   Record source -- bundled sample or an imported file (memory only)
+   -------------------------------------------------------------------------- */
+const bundledRecords = demo.records.slice();
+let dataSourceName = "the bundled sample";
+let dataSourceMeta = typeof window !== "undefined" ? (window.DEMO_META || null) : null;
+
+function sanitizeRecords(list) {
+  // Keep only what the pipeline needs, and replace handles with per-run keys.
+  const editorKeys = new Map();
+  const key = (user) => {
+    const handle = String(user || "anonymous");
+    if (!editorKeys.has(handle)) editorKeys.set(handle, `editor-${editorKeys.size + 1}`);
+    return editorKeys.get(handle);
+  };
+  const clean = [];
+  for (const record of list) {
+    if (!record || typeof record !== "object") continue;
+    const title = String(record.title || "").trim();
+    const oldlen = toInt(record.oldlen);
+    const newlen = toInt(record.newlen);
+    if (!title || oldlen === null || newlen === null || !record.timestamp) continue;
+    clean.push({ title, oldlen, newlen, timestamp: String(record.timestamp), user: key(record.user) });
+    if (clean.length >= 50000) break;
+  }
+  return clean;
+}
+
+function setRecordSource(records, name, meta = null) {
+  live.mode = "sample";
+  demo.records = records;
+  dataSourceName = name;
+  dataSourceMeta = meta;
+  invalidateOverview();
+  resetDemo();
+  syncControls();
+  renderAll();
+  updateDemoControls();
+  renderProvenance();
+  renderHeroTerminal();
+  updateLiveSourceStatus();
+}
+
+function renderProvenance() {
+  const source = $("#provenance-source");
+  if (!source) return;
+  const badge = $("#provenance-badge");
+  const meta = dataSourceMeta;
+  if (meta) {
+    badge.textContent = "verified saved data";
+    badge.className = "chip keep";
+    source.textContent = meta.source || "MediaWiki recent-changes API";
+    $("#provenance-saved").textContent = meta.saved || "-";
+    $("#provenance-records").textContent = fmtInt(meta.records ?? demo.records.length);
+    $("#provenance-alerts").textContent = fmtInt(meta.alerts ?? demo.alerts.length);
+    $("#provenance-anon").textContent = meta.anonymised || "yes";
+    const sha = $("#provenance-sha");
+    sha.textContent = meta.sha256 ? `${meta.sha256.slice(0, 16)}\u2026` : "-";
+    sha.title = meta.sha256 || "";
+  } else {
+    badge.textContent = "imported by you";
+    badge.className = "chip page-blanked";
+    source.textContent = dataSourceName;
+    $("#provenance-saved").textContent = new Date().toISOString().slice(0, 10);
+    $("#provenance-records").textContent = fmtInt(demo.records.length);
+    $("#provenance-alerts").textContent = fmtInt(demo.alerts.length);
+    $("#provenance-anon").textContent = "editor handles replaced with per-run keys";
+    const sha = $("#provenance-sha");
+    sha.textContent = "not available for imports";
+    sha.title = "";
+  }
+}
+
+function importRecords(file) {
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const data = JSON.parse(String(reader.result));
+      const list = Array.isArray(data) ? data
+        : Array.isArray(data?.query?.recentchanges) ? data.query.recentchanges
+          : Array.isArray(data?.records) ? data.records
+            : null;
+      if (!list) throw new Error("shape");
+      const records = sanitizeRecords(list);
+      if (!records.length) throw new Error("empty");
+      setRecordSource(records, file.name);
+      toast(`Imported ${fmtInt(records.length)} records from ${file.name}`);
+    } catch {
+      toast("That file is not a MediaWiki records JSON");
+    }
+  };
+  reader.readAsText(file);
+}
 
 /* --------------------------------------------------------------------------
    Speed dropdown (a styled listbox -- a native select popup cannot be styled)
@@ -890,8 +1435,8 @@ function toggleSpeedMenu() {
 /* --------------------------------------------------------------------------
    Views + drawer
    -------------------------------------------------------------------------- */
-const VIEWS = ["overview", "pipeline", "alerts", "builder", "features", "account", "docs"];
-const VIEW_LABEL = { overview: "Overview", pipeline: "Live pipeline", alerts: "Alerts", builder: "Rules builder", features: "Features", account: "Account", docs: "Docs" };
+const VIEWS = ["overview", "pipeline", "alerts", "records", "builder", "features", "account", "docs"];
+const VIEW_LABEL = { overview: "Overview", pipeline: "Live pipeline", alerts: "Alerts", records: "Data explorer", builder: "Rules builder", features: "Features", account: "Account", docs: "Docs" };
 
 function showView(id, { push = true } = {}) {
   if (!VIEWS.includes(id)) id = "overview";
@@ -900,7 +1445,14 @@ function showView(id, { push = true } = {}) {
     view.hidden = !active;
     view.classList.toggle("active", active);
   }
-  for (const link of $$(".nav-link")) link.classList.toggle("active", link.dataset.view === id);
+  for (const link of $$(".nav-link")) {
+    const active = link.dataset.view === id;
+    link.classList.toggle("active", active);
+    if (link.dataset.view) {
+      if (active) link.setAttribute("aria-current", "page");
+      else link.removeAttribute("aria-current");
+    }
+  }
   for (const link of $$(".bottom-link")) link.classList.toggle("active", link.dataset.view === id);
   $("#crumb-current").textContent = VIEW_LABEL[id];
   document.title = `${VIEW_LABEL[id]} · Wiki Deletions Control Room`;
@@ -908,6 +1460,11 @@ function showView(id, { push = true } = {}) {
   closeDrawer();
   window.scrollTo({ top: 0, behavior: "instant" });
   if (id === "builder") renderBuilder();
+  if (id === "account") renderDiagnostics();
+  if (id === "alerts") renderAlerts();
+  if (id === "records") renderRecords();
+  if (id === "overview") { renderMiniAlerts(); renderOverviewStats(); }
+  if (id === "pipeline") { renderChartAndWindows(); renderPageLeaderboard(); }
   if (id === "pipeline" && settings.autoStart && !demo.running && demo.index === 0) startDemo();
 }
 
@@ -916,13 +1473,23 @@ function openDrawer() {
   $("#overlay").hidden = false;
   document.body.classList.add("drawer-open");
   $("#menu-btn").setAttribute("aria-expanded", "true");
+  requestAnimationFrame(() => {
+    const first = $("#sidebar .nav-link[data-view]") || $("#drawer-close");
+    if (first) first.focus({ preventScroll: true });
+  });
 }
 
 function closeDrawer() {
-  $("#sidebar").classList.remove("open");
+  const sidebar = $("#sidebar");
+  const wasOpen = sidebar.classList.contains("open");
+  sidebar.classList.remove("open", "dragging");
+  sidebar.style.removeProperty("transform");
   $("#overlay").hidden = true;
   document.body.classList.remove("drawer-open");
   $("#menu-btn").setAttribute("aria-expanded", "false");
+  if (wasOpen && sidebar.contains(document.activeElement)) {
+    $("#menu-btn").focus({ preventScroll: true });
+  }
 }
 
 /* --------------------------------------------------------------------------
@@ -950,6 +1517,7 @@ function syncControls() {
   for (const sw of $$("#accent-swatches .swatch")) sw.classList.toggle("active", sw.dataset.accent === settings.accent);
   $("#accent-custom").value = settings.accentCustom;
   for (const seg of $$("#density-seg .seg")) seg.classList.toggle("active", seg.dataset.density === settings.density);
+  for (const seg of $$("#width-seg .seg")) seg.classList.toggle("active", seg.dataset.width === settings.width);
   for (const seg of $$("#corners-seg .seg")) seg.classList.toggle("active", seg.dataset.corners === settings.corners);
   for (const seg of $$("#font-seg .seg")) seg.classList.toggle("active", seg.dataset.font === settings.font);
   $("#font-scale").value = settings.fontScale;
@@ -988,6 +1556,19 @@ function syncControls() {
     seg.classList.toggle("active", seg.dataset.sidebar === (settings.sidebarCollapsed ? "collapsed" : "expanded"));
   }
   $("#showdropped-toggle").checked = settings.showDropped;
+  const sourceCount = $("#data-source-count");
+  if (sourceCount) sourceCount.textContent = fmtInt(demo.records.length);
+  const sourceName = $("#data-source-name");
+  if (sourceName) sourceName.textContent = dataSourceName;
+  const explorerSize = $("#records-page-size");
+  if (explorerSize) explorerSize.value = String(settings.recordsPageSize);
+  const sidebarTheme = $("#sidebar-theme");
+  if (sidebarTheme) {
+    const dark = resolvedTheme() === "dark";
+    sidebarTheme.querySelector("use").setAttribute("href", dark ? "#i-moon" : "#i-sun");
+    sidebarTheme.querySelector("span").textContent = dark ? "Dark theme" : "Light theme";
+    sidebarTheme.title = "Switch theme (T)";
+  }
   renderBuilder();
 }
 
@@ -1060,6 +1641,7 @@ function setThreshold(value) {
   settings.threshold = next;
   applyThreshold();
   applyWindowSize();
+  invalidateOverview();
   saveSettings();
   syncControls();
   resetDemo();
@@ -1078,6 +1660,7 @@ function setWindowSize(value) {
   if (![1, 5, 15].includes(next)) return;
   settings.windowMinutes = next;
   applyWindowSize();
+  invalidateOverview();
   saveSettings();
   syncControls();
   resetDemo();
@@ -1086,6 +1669,10 @@ function setWindowSize(value) {
 
 function ruleCondition(rule) {
   if (rule.type === "blank") return "newlen = 0";
+  if (rule.type === "max-newlen") return `newlen \u2264 ${fmtInt(Number(rule.value) || 0)} B`;
+  if (rule.type === "min-percent-bytes") {
+    return `removed \u2265 ${Number(rule.value) || 0}% & \u2265 ${fmtInt(Number(rule.value2) || 0)} B`;
+  }
   if (rule.type === "min-bytes") return `removed \u2265 ${fmtInt(Number(rule.value) || 0)} B`;
   return `removed \u2265 ${Number(rule.value) || 0}%`;
 }
@@ -1212,15 +1799,18 @@ function addCustomRule() {
   const nameInput = $("#custom-rule-name");
   const type = $("#custom-rule-type").value;
   const value = toInt($("#custom-rule-value").value) ?? 0;
+  const value2 = toInt($("#custom-rule-value2").value) ?? 0;
   const name = nameInput.value.trim() || `${type} ${value}`;
   if (type !== "blank" && value <= 0) { toast("Enter a value greater than 0"); return; }
+  if (type === "min-percent-bytes" && value2 <= 0) { toast("Enter a minimum byte count"); return; }
   if ((settings.customRules || []).some((rule) => rule.name.toLowerCase() === name.toLowerCase())) {
     toast("A rule with that name already exists");
     return;
   }
-  settings.customRules = [...(settings.customRules || []), { id: newRuleId(), name, type, value, enabled: true }];
+  settings.customRules = [...(settings.customRules || []), { id: newRuleId(), name, type, value, value2, enabled: true }];
   saveSettings();
   nameInput.value = "";
+  invalidateOverview();
   syncControls();
   resetDemo();
   toast(`Rule "${name}" added`);
@@ -1229,6 +1819,7 @@ function addCustomRule() {
 function removeCustomRule(id) {
   settings.customRules = (settings.customRules || []).filter((rule) => rule.id !== id);
   saveSettings();
+  invalidateOverview();
   syncControls();
   resetDemo();
   toast("Rule deleted");
@@ -1238,6 +1829,7 @@ function toggleCustomRule(id, enabled) {
   settings.customRules = (settings.customRules || []).map((rule) =>
     rule.id === id ? { ...rule, enabled } : rule);
   saveSettings();
+  invalidateOverview();
   syncControls();
   resetDemo();
 }
@@ -1281,6 +1873,7 @@ const FEATURES = [
       { icon: "#i-sliders", title: "Configurable", desc: "The threshold is a CLI option (--threshold) and a NiFi property, and a slider here." },
       { icon: "#i-clock", title: "Deterministic priority", desc: "big-deletion > page-blanked > mass-removal, in NiFi and Spark alike." },
       { icon: "#i-plus", title: "Custom rules", desc: "Add your own minimum-bytes, minimum-percent or blank-page rule in the builder." },
+      { icon: "#i-sliders", title: "Compound rules", desc: "Combine a percentage with a byte floor, or alert when a page is left under a size." },
       { icon: "#i-code", title: "Rule test bench", desc: "See every rule checked in priority order for any oldlen/newlen pair." },
       { icon: "#i-gauge", title: "Threshold presets", desc: "Compare 2 000 / 5 000 / 10 000 B with the records each would keep before choosing." },
     ],
@@ -1309,10 +1902,15 @@ const FEATURES = [
       { icon: "#i-save", title: "Remember last session", desc: "Reopen the page and the demo resumes exactly where it stopped." },
       { icon: "#i-eye", title: "Console autoscroll", desc: "Follow the newest line while streaming -- or freeze the view." },
       { icon: "#i-volume", title: "Sound with volume", desc: "A tiny click on kept alerts, with its own volume slider." },
-      { icon: "#i-mobile", title: "Mobile ready", desc: "The sidebar becomes a drawer and a bottom nav appears below 960 px." },
+      { icon: "#i-mobile", title: "Mobile ready", desc: "The sidebar becomes a drawer and a bottom nav appears below 960 px -- swipe the drawer away to close it." },
+      { icon: "#i-database", title: "Data explorer", desc: "Browse every saved record with search, verdict filters, sorting and paging; details never show the editor." },
+      { icon: "#i-upload", title: "Bring your own records", desc: "Import a MediaWiki recent-changes JSON (or an array) and replay it -- handles are replaced in memory." },
+      { icon: "#i-user", title: "Editor aggregate", desc: "Distinct editors per window are counted from one-way keys; the handle itself is never stored or shown." },
+      { icon: "#i-window", title: "Layout width", desc: "Contained for readable lines or wide for the whole screen." },
       { icon: "#i-info", title: "Diagnostics", desc: "Version, storage used, demo records, alerts, theme and speed, one copy button." },
       { icon: "#i-download", title: "Installable", desc: "Install the control room as an app from the browser (PWA manifest + offline cache)." },
       { icon: "#i-star", title: "Pinned alerts", desc: "Star any alert to keep it, filter to pinned only, and it survives a reload." },
+      { icon: "#i-star", title: "Pin reset", desc: "Clear every pinned alert from the danger zone in one confirmed click." },
       { icon: "#i-window", title: "Window drill-down", desc: "Click a window to open exactly its alerts, with a one-click clear." },
       { icon: "#i-sort", title: "Top affected pages", desc: "A leaderboard across every window; click a page to search it in Alerts." },
       { icon: "#i-search", title: "Console search", desc: "Find any line in the console and see the match count as it streams." },
@@ -1393,6 +1991,8 @@ function renderFeatures(query = "") {
   $("#feature-count").textContent = q ? `${shown} of ${total} features` : `${total} features`;
   const totalChip = $("#feature-total");
   if (totalChip) totalChip.textContent = fmtInt(total);
+  const versionChip = $("#feature-version");
+  if (versionChip) versionChip.textContent = APP_VERSION;
 }
 
 /* --------------------------------------------------------------------------
@@ -1444,7 +2044,7 @@ function closeAlertDialog() {
    -------------------------------------------------------------------------- */
 const COMMANDS = [
   ...VIEWS.map((view, index) => ({
-    label: `Go to ${VIEW_LABEL[view]}`, hint: String(index + 1), icon: ["#i-home", "#i-activity", "#i-alert", "#i-sliders", "#i-grid", "#i-user", "#i-book"][index],
+    label: `Go to ${VIEW_LABEL[view]}`, hint: String(index + 1), icon: ["#i-home", "#i-activity", "#i-alert", "#i-database", "#i-sliders", "#i-grid", "#i-user", "#i-book"][index],
     run: () => showView(view),
   })),
   { label: "Toggle light / dark theme", hint: "T", icon: "#i-sun", run: () => toggleTheme() },
@@ -1607,14 +2207,15 @@ function buildSessionReport() {
     `| Records seen | ${fmtInt(demo.seen)} |`,
     `| Alerts kept | ${fmtInt(demo.kept)} |`,
     `| Records dropped | ${fmtInt(demo.dropped)} |`,
+    `| Distinct editors (hashed) | ${fmtInt(demo.editors.size)} |`,
     `| Keep rate | ${rate}% |`,
     `| Bytes removed | ${humanBytes(demo.bytes)} |`, "");
-  push("## Windows", "", "| Window (UTC) | Alerts | Removed | Pages | Top page |", "|---|---|---|---|---|");
+  push("## Windows", "", "| Window (UTC) | Alerts | Removed | Pages | Editors | Top page |", "|---|---|---|---|---|---|");
   const windows = Array.from(demo.windows.values()).sort((a, b) => a.start.localeCompare(b.start));
-  if (!windows.length) push("| - | 0 | 0 B | 0 | - |");
+  if (!windows.length) push("| - | 0 | 0 B | 0 | 0 | - |");
   for (const win of windows) {
     const top = Array.from(win.pages.entries()).sort((a, b) => b[1].bytes - a[1].bytes)[0];
-    push(`| ${windowLabel(win.start)} | ${win.alerts} | ${humanBytes(win.bytes)} | ${win.pages.size} | ${mdCell(top ? top[0] : "-")} |`);
+    push(`| ${windowLabel(win.start)} | ${win.alerts} | ${humanBytes(win.bytes)} | ${win.pages.size} | ${win.editors ? win.editors.size : 0} | ${mdCell(top ? top[0] : "-")} |`);
   }
   const pages = new Map();
   for (const alert of demo.alerts) {
@@ -1700,14 +2301,8 @@ function clearLocalData() {
 
 function clearAlerts() {
   if (!demo.alerts.length) { toast("No alerts to clear"); return; }
-  if (!confirmAction("Clear all collected alerts?")) return;
-  demo.alerts = [];
-  demo.kept = 0;
-  demo.bytes = 0;
-  demo.reasons = { "big-deletion": 0, "page-blanked": 0, "mass-removal": 0, "custom": 0 };
-  demo.windows = new Map();
-  renderAll();
-  saveSession();
+  if (!confirmAction("Clear all collected alerts and restart the demo?")) return;
+  resetDemo();
   toast("Alerts cleared");
 }
 
@@ -1728,6 +2323,7 @@ function storageBytes() {
 function renderDiagnostics() {
   const version = $("#diag-version");
   if (!version) return;
+  if (!viewVisible("account")) return;
   version.textContent = APP_VERSION;
   $("#diag-storage").textContent = humanBytes(storageBytes());
   $("#diag-records").textContent = fmtInt(demo.records.length);
@@ -1781,15 +2377,48 @@ function bindEvents() {
   for (const link of $$(".nav-link[data-view]")) {
     link.addEventListener("click", (event) => { event.preventDefault(); showView(link.dataset.view); });
   }
-  for (const link of $$(".bottom-link")) {
+  for (const link of $$(".bottom-link[data-view]")) {
     link.addEventListener("click", () => showView(link.dataset.view));
   }
+  $("#bottom-more").addEventListener("click", openDrawer);
   for (const button of $$("[data-goto]")) {
     button.addEventListener("click", () => showView(button.dataset.goto));
   }
   $("#drawer-close").addEventListener("click", closeDrawer);
   $("#menu-btn").addEventListener("click", () => $("#sidebar").classList.contains("open") ? closeDrawer() : openDrawer());
   $("#overlay").addEventListener("click", closeDrawer);
+
+  // Swipe the mobile drawer left to close it.
+  const sidebar = $("#sidebar");
+  let dragStartX = 0;
+  let dragX = null;
+  sidebar.addEventListener("touchstart", (event) => {
+    if (window.innerWidth > 960 || !sidebar.classList.contains("open")) return;
+    dragStartX = event.touches[0].clientX;
+    dragX = 0;
+    sidebar.classList.add("dragging");
+  }, { passive: true });
+  sidebar.addEventListener("touchmove", (event) => {
+    if (dragX === null) return;
+    dragX = Math.min(0, event.touches[0].clientX - dragStartX);
+    sidebar.style.transform = `translateX(${dragX}px)`;
+  }, { passive: true });
+  const endDrag = () => {
+    if (dragX === null) return;
+    const shouldClose = dragX < -70;
+    dragX = null;
+    sidebar.classList.remove("dragging");
+    sidebar.style.removeProperty("transform");
+    if (shouldClose) closeDrawer();
+  };
+  sidebar.addEventListener("touchend", endDrag);
+  sidebar.addEventListener("touchcancel", endDrag);
+
+  // Long labels become tooltips, which matters in the collapsed icon rail.
+  for (const link of $$(".sidebar .nav-link")) {
+    const label = link.querySelector("span")?.textContent?.trim();
+    if (label) link.title = label;
+  }
 
   // theme
   $("#theme-toggle").addEventListener("click", toggleTheme);
@@ -1829,6 +2458,9 @@ function bindEvents() {
   });
   for (const seg of $$("#density-seg .seg")) {
     seg.addEventListener("click", () => { settings.density = seg.dataset.density; saveSettings(); applySettings(); syncControls(); });
+  }
+  for (const seg of $$("#width-seg .seg")) {
+    seg.addEventListener("click", () => { settings.width = seg.dataset.width; saveSettings(); applySettings(); syncControls(); });
   }
   for (const seg of $$("#contrast-seg .seg")) {
     seg.addEventListener("click", () => { settings.contrast = seg.dataset.contrast; saveSettings(); applySettings(); syncControls(); });
@@ -1912,6 +2544,11 @@ function bindEvents() {
     preset.addEventListener("click", () => setThreshold(preset.dataset.preset));
   }
   $("#custom-rule-add").addEventListener("click", addCustomRule);
+  $("#custom-rule-type").addEventListener("change", (event) => {
+    const type = event.target.value;
+    $("#custom-rule-value2-field").hidden = type !== "min-percent-bytes";
+    $("#custom-rule-value-label").textContent = type === "max-newlen" ? "Max new bytes" : "Value";
+  });
   $("#bench-oldlen").addEventListener("input", renderBench);
   $("#bench-newlen").addEventListener("input", renderBench);
   $("#collapse-btn").addEventListener("click", () => {
@@ -1998,9 +2635,53 @@ function bindEvents() {
   for (const node of $$("[data-close-dialog]")) node.addEventListener("click", closeAlertDialog);
   $("#alert-dialog-copy").addEventListener("click", async () => {
     if (!dialogAlert) return;
-    const { title, reason, oldlen, newlen, removed, timestamp, window } = dialogAlert;
-    await copyText(JSON.stringify({ title, reason, oldlen, newlen, removed_bytes: removed, timestamp, window }, null, 2));
+    // Never copy an editor handle, even if one ever ends up on the object.
+    const { user, ...safe } = dialogAlert;
+    await copyText(JSON.stringify(safe, null, 2));
     toast("Alert JSON copied");
+  });
+
+  // data explorer
+  $("#records-search").addEventListener("input", () => { recordsPage = 0; renderRecords(); });
+  $("#records-page-size").addEventListener("change", (event) => {
+    settings.recordsPageSize = Number(event.target.value);
+    saveSettings();
+    recordsPage = 0;
+    renderRecords();
+  });
+  $("#records-sort").addEventListener("change", () => { recordsPage = 0; renderRecords(); });
+  for (const seg of $$("#records-filter .seg")) {
+    seg.addEventListener("click", () => {
+      for (const other of $$("#records-filter .seg")) other.classList.remove("active");
+      seg.classList.add("active");
+      recordsPage = 0;
+      renderRecords();
+    });
+  }
+  $("#records-prev").addEventListener("click", () => { recordsPage = Math.max(0, recordsPage - 1); renderRecords(); });
+  $("#records-next").addEventListener("click", () => { recordsPage += 1; renderRecords(); });
+
+  // record source + pins
+  $("#records-import-btn").addEventListener("click", () => $("#records-import").click());
+  $("#records-import").addEventListener("change", (event) => {
+    const file = event.target.files[0];
+    if (file) importRecords(file);
+    event.target.value = "";
+  });
+  $("#records-sample-btn").addEventListener("click", () => {
+    setRecordSource(bundledRecords.slice(), "the bundled sample", (typeof window !== "undefined" && window.DEMO_META) || null);
+    toast("Bundled sample restored");
+  });
+  $("#source-live-wiki").addEventListener("click", () => setLiveMode("wiki"));
+  $("#source-kafka").addEventListener("click", () => setLiveMode("kafka"));
+  $("#source-sample").addEventListener("click", () => setLiveMode("sample"));
+  $("#reset-pins").addEventListener("click", () => {
+    if (!pinned.size) { toast("No pinned alerts"); return; }
+    if (!confirmAction("Remove every pinned alert?")) return;
+    pinned.clear();
+    savePins();
+    renderAlerts();
+    toast("Pins cleared");
   });
 
   // features
@@ -2078,7 +2759,7 @@ function bindEvents() {
       saveSettings(); applySettings(); syncControls();
     }
     else if (key === "?") showView("features");
-    else if (/^[1-7]$/.test(key)) showView(VIEWS[Number(key) - 1]);
+    else if (/^[1-8]$/.test(key)) showView(VIEWS[Number(key) - 1]);
   });
 
   window.addEventListener("resize", () => { if (window.innerWidth > 960) closeDrawer(); }, { passive: true });
@@ -2103,6 +2784,9 @@ function init() {
   showView(location.hash ? location.hash.slice(1) : settings.defaultView, { push: false });
   renderAll();
   updateDemoControls();
+  updateLiveSourceStatus();
+  renderProvenance();
+  renderHeroTerminal();
   if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
     window.addEventListener("load", () => {
       navigator.serviceWorker.register("sw.js").catch(() => {});

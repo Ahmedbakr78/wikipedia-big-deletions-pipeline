@@ -1,3 +1,4 @@
+# احمد ابوبكر حنفى عبدالخالق
 """Pure-Python rules shared by the Spark job, the tests and the docs.
 
 This module deliberately has **no PySpark import**: the alert rules can be

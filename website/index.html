@@ -1,5 +1,6 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark" data-accent="violet" data-density="comfortable" data-corners="rounded" data-font="ui" data-transparency="on" data-motion="full">
+<!-- احمد ابوبكر حنفى عبدالخالق -->
+<html lang="en" data-theme="dark" data-accent="violet" data-density="comfortable" data-width="contained" data-corners="rounded" data-font="ui" data-transparency="on" data-motion="full">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -26,6 +27,7 @@
         root.dataset.theme = theme;
         if (saved.accent) root.dataset.accent = saved.accent;
         if (saved.density) root.dataset.density = saved.density;
+        if (saved.width) root.dataset.width = saved.width;
         if (saved.contrast) root.dataset.contrast = saved.contrast;
         if (saved.corners) root.dataset.corners = saved.corners;
         if (saved.font) root.dataset.font = saved.font;
@@ -116,6 +118,7 @@
         <a href="#overview" class="nav-link active" data-view="overview"><svg class="icon"><use href="#i-home"/></svg><span>Overview</span></a>
         <a href="#pipeline" class="nav-link" data-view="pipeline"><svg class="icon"><use href="#i-activity"/></svg><span>Live pipeline</span><span class="nav-dot" id="nav-live-dot" hidden></span></a>
         <a href="#alerts" class="nav-link" data-view="alerts"><svg class="icon"><use href="#i-alert"/></svg><span>Alerts</span><span class="nav-count" id="nav-alert-count">0</span></a>
+        <a href="#records" class="nav-link" data-view="records"><svg class="icon"><use href="#i-database"/></svg><span>Data explorer</span></a>
         <p class="nav-section">App</p>
         <a href="#builder" class="nav-link" data-view="builder"><svg class="icon"><use href="#i-sliders"/></svg><span>Rules builder</span></a>
         <a href="#features" class="nav-link" data-view="features"><svg class="icon"><use href="#i-grid"/></svg><span>Features</span></a>
@@ -195,7 +198,7 @@
             <div class="hero-visual" aria-hidden="true">
               <div class="terminal">
                 <div class="terminal-bar"><span class="tl tl-red"></span><span class="tl tl-amber"></span><span class="tl tl-green"></span><span class="terminal-title">console &mdash; spark</span></div>
-                <pre class="terminal-body"><span class="t-dim"> WINDOW 21:40-21:45 UTC</span>
+                <pre class="terminal-body" id="hero-terminal"><span class="t-dim"> WINDOW 21:40-21:45 UTC</span>
 <span class="t-dim">  #  PAGE                 EDITS  REMOVED</span>
 <span class="t-accent">  1</span>  Cloud computing        2   40.2 KB
 <span class="t-accent">  2</span>  Apache Spark           1   11.5 KB
@@ -221,19 +224,19 @@
           <div class="stat-grid" id="overview-stats">
             <div class="stat-card">
               <div class="stat-top"><span class="stat-label">Records in fallback</span><span class="stat-icon"><svg class="icon"><use href="#i-database"/></svg></span></div>
-              <strong class="stat-value" data-stat="total">400</strong><span class="stat-note">saved API response</span>
+              <strong class="stat-value" data-stat="total">11,011</strong><span class="stat-note">saved API response</span>
             </div>
             <div class="stat-card">
               <div class="stat-top"><span class="stat-label">Alerts kept</span><span class="stat-icon"><svg class="icon"><use href="#i-check"/></svg></span></div>
-              <strong class="stat-value" data-stat="kept">22</strong><span class="stat-note">big deletions &amp; own rules</span>
+              <strong class="stat-value" data-stat="kept">33</strong><span class="stat-note">big deletions &amp; own rules</span>
             </div>
             <div class="stat-card">
               <div class="stat-top"><span class="stat-label">Records dropped</span><span class="stat-icon"><svg class="icon"><use href="#i-filter"/></svg></span></div>
-              <strong class="stat-value" data-stat="dropped">378</strong><span class="stat-note">normal edits filtered in NiFi</span>
+              <strong class="stat-value" data-stat="dropped">10,978</strong><span class="stat-note">normal edits filtered in NiFi</span>
             </div>
             <div class="stat-card">
               <div class="stat-top"><span class="stat-label">Bytes removed</span><span class="stat-icon"><svg class="icon"><use href="#i-activity"/></svg></span></div>
-              <strong class="stat-value" data-stat="bytes">364.2 KB</strong><span class="stat-note">kept alerts only</span>
+              <strong class="stat-value" data-stat="bytes">488.7 KB</strong><span class="stat-note">kept alerts only</span>
             </div>
           </div>
 
@@ -327,7 +330,7 @@
                 </div>
               </div>
               <span class="progress" title="Records processed"><span class="progress-bar" id="progress-bar"></span></span>
-              <span class="progress-label" id="progress-label">0 / 400</span>
+              <span class="progress-label" id="progress-label">0 / 11,011</span>
             </div>
           </div>
 
@@ -351,6 +354,10 @@
             <div class="stat-card">
               <div class="stat-top"><span class="stat-label">Bytes removed</span><span class="stat-icon"><svg class="icon"><use href="#i-database"/></svg></span></div>
               <strong class="stat-value" id="live-bytes">0 B</strong>
+            </div>
+            <div class="stat-card">
+              <div class="stat-top"><span class="stat-label">Editors</span><span class="stat-icon"><svg class="icon"><use href="#i-user"/></svg></span></div>
+              <strong class="stat-value" id="live-editors">0</strong>
             </div>
           </div>
 
@@ -395,8 +402,8 @@
             <div class="chart" id="window-chart"><p class="empty-row">Aggregates appear here as windows close.</p></div>
             <div class="table-wrap">
               <table class="table stack" id="window-table">
-                <thead><tr><th scope="col">Window (UTC)</th><th scope="col">Alerts</th><th scope="col">Removed</th><th scope="col">Pages</th><th scope="col">Top page</th></tr></thead>
-                <tbody><tr class="empty-row"><td colspan="5">No windows closed yet.</td></tr></tbody>
+                <thead><tr><th scope="col">Window (UTC)</th><th scope="col">Alerts</th><th scope="col">Removed</th><th scope="col">Pages</th><th scope="col">Editors</th><th scope="col">Top page</th></tr></thead>
+                <tbody><tr class="empty-row"><td colspan="6">No windows closed yet.</td></tr></tbody>
               </table>
             </div>
           </article>
@@ -476,6 +483,69 @@
           </article>
         </section>
 
+        <!-- ============================ DATA ============================ -->
+        <section class="view" id="view-records" aria-labelledby="h-records" hidden>
+          <div class="view-head">
+            <div>
+              <h1 id="h-records">Data explorer</h1>
+              <p class="view-sub">Every saved record, searchable. Verdicts come from the same rules as NiFi and Spark &mdash; and the editor field is never shown.</p>
+            </div>
+            <span class="chip" id="records-count-chip">0 records</span>
+          </div>
+
+          <div class="toolbar card">
+            <label class="field search">
+              <svg class="icon"><use href="#i-search"/></svg>
+              <input id="records-search" type="search" placeholder="Search page title&hellip;" autocomplete="off">
+            </label>
+            <div class="segmented" id="records-filter" role="group" aria-label="Filter records">
+              <button type="button" class="seg active" data-verdict="all">All</button>
+              <button type="button" class="seg" data-verdict="keep">Kept</button>
+              <button type="button" class="seg" data-verdict="drop">Dropped</button>
+            </div>
+            <label class="field inline"><span>Show</span>
+              <select id="records-page-size">
+                <option value="25">25</option>
+                <option value="50" selected>50</option>
+                <option value="100">100</option>
+              </select>
+            </label>
+            <label class="field inline"><span>Sort</span>
+              <select id="records-sort">
+                <option value="time">Timestamp</option>
+                <option value="bytes">Removed</option>
+                <option value="title">Page</option>
+              </select>
+            </label>
+          </div>
+
+          <article class="card flush">
+            <div class="table-wrap">
+              <table class="table stack" id="records-table">
+                <thead><tr><th scope="col">Time (UTC)</th><th scope="col">Page</th><th scope="col" class="num">Old &rarr; New</th><th scope="col" class="num">Removed</th><th scope="col">Verdict</th></tr></thead>
+                <tbody><tr class="empty-row"><td colspan="5">No records loaded.</td></tr></tbody>
+              </table>
+            </div>
+            <div class="pager">
+              <button class="btn small" type="button" id="records-prev"><svg class="icon prev-icon"><use href="#i-chevron"/></svg>Prev</button>
+              <span class="pager-label" id="records-page-label">Page 1 / 1</span>
+              <button class="btn small" type="button" id="records-next">Next<svg class="icon"><use href="#i-chevron"/></svg></button>
+            </div>
+          </article>
+          <article class="card provenance-card">
+            <div class="card-head"><h2><svg class="icon"><use href="#i-shield"/></svg>Data provenance</h2><span class="chip keep" id="provenance-badge">verified saved data</span></div>
+            <p class="card-sub">Every bundled record is a real MediaWiki recent change. Nothing here is generated or invented.</p>
+            <dl class="about-list">
+              <div><dt>Source</dt><dd id="provenance-source">-</dd></div>
+              <div><dt>Saved</dt><dd id="provenance-saved">-</dd></div>
+              <div><dt>Records</dt><dd id="provenance-records">-</dd></div>
+              <div><dt>Alerts</dt><dd id="provenance-alerts">-</dd></div>
+              <div><dt>Anonymised</dt><dd id="provenance-anon">-</dd></div>
+              <div><dt>SHA-256</dt><dd><code id="provenance-sha">-</code></dd></div>
+            </dl>
+          </article>
+        </section>
+
         <!-- ============================ BUILDER ============================ -->
         <section class="view" id="view-builder" aria-labelledby="h-builder" hidden>
           <div class="view-head">
@@ -522,10 +592,13 @@
                     <select id="custom-rule-type">
                       <option value="min-bytes">Removed at least (B)</option>
                       <option value="min-percent">Removed at least (%)</option>
+                      <option value="min-percent-bytes">Removed at least (%) and (B)</option>
+                      <option value="max-newlen">Page left at most (B)</option>
                       <option value="blank">Page is blanked</option>
                     </select>
                   </label>
-                  <label class="field"><span>Value</span><input id="custom-rule-value" type="number" min="0" step="100" value="3000" inputmode="numeric"></label>
+                  <label class="field"><span id="custom-rule-value-label">Value</span><input id="custom-rule-value" type="number" min="0" step="100" value="3000" inputmode="numeric"></label>
+                  <label class="field" id="custom-rule-value2-field" hidden><span>Min bytes</span><input id="custom-rule-value2" type="number" min="0" step="100" value="2000" inputmode="numeric"></label>
                 </div>
                 <button class="btn primary" type="button" id="custom-rule-add"><svg class="icon"><use href="#i-plus"/></svg>Add rule</button>
               </div>
@@ -561,7 +634,7 @@
               <h1 id="h-features">Features</h1>
               <p class="view-sub">Everything in the control room, plus what the pipeline itself does. Search to find one fast.</p>
             </div>
-            <span class="chip">v1.10.0 &middot; <span id="feature-total">0</span> features</span>
+            <span class="chip">v<span id="feature-version">1.11.0</span> &middot; <span id="feature-total">0</span> features</span>
           </div>
 
           <div class="toolbar card">
@@ -580,7 +653,7 @@
               <table class="table shortcuts">
                 <tbody>
                   <tr><td><kbd>Ctrl</kbd> <kbd>K</kbd> / <kbd>/</kbd></td><td>Command palette</td></tr>
-                  <tr><td><kbd>1</kbd>&hellip;<kbd>7</kbd></td><td>Switch view (Overview, Pipeline, Alerts, Builder, Features, Account, Docs)</td></tr>
+                  <tr><td><kbd>1</kbd>&hellip;<kbd>8</kbd></td><td>Switch view (Overview, Pipeline, Alerts, Data, Builder, Features, Account, Docs)</td></tr>
                   <tr><td><kbd>T</kbd></td><td>Toggle light / dark theme</td></tr>
                   <tr><td><kbd>L</kbd> / <kbd>D</kbd></td><td>Force light / dark theme</td></tr>
                   <tr><td><kbd>P</kbd></td><td>Start / pause the live pipeline</td></tr>
@@ -669,6 +742,13 @@
                 <div class="segmented" id="density-seg" role="group" aria-label="Density">
                   <button type="button" class="seg" data-density="comfortable">Comfortable</button>
                   <button type="button" class="seg" data-density="compact">Compact</button>
+                </div>
+              </div>
+              <div class="setting">
+                <div class="setting-label"><strong><svg class="icon"><use href="#i-window"/></svg>Layout width</strong><small>Contained keeps lines readable; wide uses the whole screen.</small></div>
+                <div class="segmented" id="width-seg" role="group" aria-label="Layout width">
+                  <button type="button" class="seg" data-width="contained">Contained</button>
+                  <button type="button" class="seg" data-width="wide">Wide</button>
                 </div>
               </div>
               <div class="setting">
@@ -810,6 +890,27 @@
             </article>
 
             <article class="card">
+              <div class="card-head"><h2><svg class="icon"><use href="#i-database"/></svg>Data source</h2></div>
+              <p class="card-sub">Replaying <strong id="data-source-name">the bundled sample</strong>. Import any MediaWiki recent-changes JSON (or a plain array of records) to replay your own data.</p>
+              <div class="setting">
+                <div class="setting-label"><strong><svg class="icon"><use href="#i-upload"/></svg>Records</strong><small><span id="data-source-count">0</span> records loaded &middot; imported data stays in memory only.</small></div>
+                <div class="btn-row">
+                  <button class="btn" type="button" id="records-import-btn"><svg class="icon"><use href="#i-upload"/></svg>Import records</button>
+                  <input type="file" id="records-import" accept="application/json,.json" hidden>
+                  <button class="btn" type="button" id="records-sample-btn"><svg class="icon"><use href="#i-reset"/></svg>Use bundled sample</button>
+                </div>
+              </div>
+              <div class="setting">
+                <div class="setting-label"><strong><svg class="icon"><use href="#i-activity"/></svg>Live source</strong><small id="live-source-status">Saved sample -- real records, replayed offline.</small></div>
+                <div class="btn-row" id="live-source-buttons">
+                  <button class="btn" type="button" id="source-live-wiki"><svg class="icon"><use href="#i-activity"/></svg>Live Wikipedia</button>
+                  <button class="btn" type="button" id="source-kafka"><svg class="icon"><use href="#i-zap"/></svg>Local pipeline</button>
+                  <button class="btn primary" type="button" id="source-sample"><svg class="icon"><use href="#i-reset"/></svg>Saved sample</button>
+                </div>
+              </div>
+            </article>
+
+            <article class="card">
               <div class="card-head"><h2><svg class="icon"><use href="#i-download"/></svg>Backup</h2></div>
               <p class="card-sub">Move your settings between browsers, or export the alerts you collected.</p>
               <div class="btn-row">
@@ -826,10 +927,10 @@
               <div class="card-head"><h2><svg class="icon"><use href="#i-info"/></svg>About &amp; diagnostics</h2></div>
               <dl class="about-list">
                 <div><dt>App</dt><dd>Wiki Deletions Control Room</dd></div>
-                <div><dt>Version</dt><dd id="diag-version">1.1.0</dd></div>
+                <div><dt>Version</dt><dd id="diag-version">1.11.0</dd></div>
                 <div><dt>Pipeline</dt><dd>NiFi 1.28.1 &rarr; Kafka &rarr; Spark 3.5.1</dd></div>
                 <div><dt>Storage used</dt><dd id="diag-storage">0 B</dd></div>
-                <div><dt>Demo records</dt><dd id="diag-records">400</dd></div>
+                <div><dt>Demo records</dt><dd id="diag-records">11,011</dd></div>
                 <div><dt>Collected alerts</dt><dd id="diag-alerts">0</dd></div>
                 <div><dt>Theme</dt><dd id="diag-theme">dark</dd></div>
                 <div><dt>Speed</dt><dd id="diag-speed">600 ms</dd></div>
@@ -848,6 +949,7 @@
               <div class="btn-row">
                 <button class="btn danger" type="button" id="clear-data"><svg class="icon"><use href="#i-trash"/></svg>Clear local data</button>
                 <button class="btn" type="button" id="reset-settings"><svg class="icon"><use href="#i-reset"/></svg>Reset settings</button>
+                <button class="btn" type="button" id="reset-pins"><svg class="icon"><use href="#i-star"/></svg>Reset pins</button>
               </div>
             </article>
           </div>
@@ -884,7 +986,7 @@
 
           <article class="card">
             <div class="card-head"><h2><svg class="icon"><use href="#i-check"/></svg>Offline replay</h2><button class="btn small copy" type="button" data-copy="python3 -m pytest tests -q"><svg class="icon"><use href="#i-copy"/></svg>Copy</button></div>
-            <pre class="code">python3 -m pytest tests -q                    # 90+ offline tests
+            <pre class="code">python3 -m pytest tests -q                    # the full offline suite
 spark-submit spark/wiki_deletions_stream.py \
   --replay data/fallback_recentchanges.json   # no Kafka needed</pre>
           </article>
@@ -914,6 +1016,7 @@ spark-submit spark/wiki_deletions_stream.py \
     <button type="button" class="bottom-link" data-view="alerts"><svg class="icon"><use href="#i-alert"/></svg><span>Alerts</span></button>
     <button type="button" class="bottom-link" data-view="builder"><svg class="icon"><use href="#i-sliders"/></svg><span>Builder</span></button>
     <button type="button" class="bottom-link" data-view="account"><svg class="icon"><use href="#i-user"/></svg><span>Account</span></button>
+    <button type="button" class="bottom-link" id="bottom-more"><svg class="icon"><use href="#i-menu"/></svg><span>More</span></button>
   </nav>
 
   <!-- Alert details -->

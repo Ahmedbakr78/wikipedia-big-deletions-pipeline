@@ -873,7 +873,7 @@
           "attributes-to-json-regex": null,
           "Destination": "flowfile-content",
           "Null Value": "false",
-          "Attributes List": "title,user,oldlen,newlen,delta,revid,eventtime,reason",
+          "Attributes List": "title,user_key,oldlen,newlen,delta,revid,eventtime,reason",
           "Pretty Print": "false",
           "Include Core Attributes": "false",
           "JSON Handling Strategy": "ESCAPED"
@@ -1015,7 +1015,8 @@
           "massRatio": "${newlen:multiply(100):le(${oldlen:multiply(20)})}",
           "delta": "${newlen:minus(${oldlen})}",
           "blanked": "${newlen:equals(0):and(${delta:lt(0)})}",
-          "Stateful Variables Initial Value": null
+          "Stateful Variables Initial Value": null,
+          "user_key": "${user:hash('SHA-256')}"
         },
         "propertyDescriptors": {
           "Delete Attributes Expression": {
@@ -1057,6 +1058,12 @@
           "Stateful Variables Initial Value": {
             "name": "Stateful Variables Initial Value",
             "displayName": "Stateful Variables Initial Value",
+            "identifiesControllerService": false,
+            "sensitive": false
+          },
+          "user_key": {
+            "name": "user_key",
+            "displayName": "user_key",
             "identifiesControllerService": false,
             "sensitive": false
           }

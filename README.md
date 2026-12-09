@@ -1,3 +1,4 @@
+<!-- احمد ابوبكر حنفى عبدالخالق -->
 <div align="center">
 
 # Wikipedia Big Deletions Alert
@@ -6,7 +7,7 @@
 
 **Selected Topic 7** · Real-Time Data Pipeline Projects · **Provided by Ahmed Abobakr**
 
-[![Tests](https://img.shields.io/badge/tests-104%20passed-brightgreen)](#testing)
+[![Tests](https://img.shields.io/badge/tests-110%20passed-brightgreen)](#testing)
 [![Apache NiFi](https://img.shields.io/badge/Apache%20NiFi-1.28.1-728da3)](https://nifi.apache.org/)
 [![Apache Kafka](https://img.shields.io/badge/Apache%20Kafka-one%20local%20broker-231f20)](https://kafka.apache.org/)
 [![Apache Spark](https://img.shields.io/badge/Apache%20Spark-3.5.1-e25a1c)](https://spark.apache.org/)
@@ -68,7 +69,7 @@ Every course requirement, checked one by one:
 | **Rules** | `big-deletion` · `page-blanked` · `mass-removal` (priority order) |
 | **Saved data** | 11 011 anonymised real records → 33 alerts across 20 windows |
 | **Tests** | The full offline suite -- no Java, Spark, NiFi or Kafka needed |
-| **Privacy** | Aggregates only: editor handles are hashed for counting and dropped |
+| **Privacy** | Aggregates only: handles are hashed in NiFi before Kafka and dropped in Spark |
 | **License** | AGPL-3.0 |
 
 ---
@@ -133,8 +134,8 @@ flowchart LR
   Spark, Spark without NiFi (`--replay`), the website without any of them.
 - **Fail visibly, never silently.** An explicit schema, a dead-letter
   `LogAttribute` for every error relationship, and a re-check in Spark.
-- **Privacy by construction.** Handles are hashed for distinct counts and
-  dropped before anything is printed or stored.
+- **Privacy by construction.** NiFi hashes handles before Kafka, and Spark
+  drops the key before anything is printed or stored.
 - **The docs are generated from the same facts as the code.** The NiFi
   template is generated from a declarative spec and CI fails if it is stale.
 
@@ -157,12 +158,14 @@ NiFi computes `delta = newlen - oldlen = -6710`, applies the rules, and
 publishes one JSON object per kept record:
 
 ```json
-{"title":"Cloud computing","user":"editor-3f2a91","oldlen":"48210","newlen":"41500",
+{"title":"Cloud computing","user_key":"78c4732351a111a7af556153fe4faedf7a2fd7ec0134d52465270d3a37aa66d5","oldlen":"48210","newlen":"41500",
  "delta":"-6710","revid":"1390300001","eventtime":"2026-12-08T21:40:00Z","reason":"big-deletion"}
 ```
 
-Spark reads it with an explicit schema, hashes the editor handle for distinct
-counting, aggregates per page and per window, and prints the ranking.
+The handle is already a SHA-256 key here: NiFi hashes it before publishing, so
+Kafka never carries the handle itself. Spark reads the message with an explicit
+schema, uses the key only for distinct counting, aggregates per page and per
+window, and prints the ranking.
 
 > **Why all values are strings:** NiFi attributes are strings, and FlowFile
 > content built by `AttributesToJSON` inherits that. Instead of pretending
@@ -196,6 +199,14 @@ priority order, identically in NiFi, Spark and the website demo:
 
 The priority order guarantees **exactly one reason per record** -- a blanked
 page that also lost 9 000 bytes is reported once, as `big-deletion`.
+
+**Why 5 000 bytes?** It is the assignment's example, and the saved data supports
+it: of the 11 011 records, a 1 000 B cutoff keeps 96, 2 500 keeps 48, **5 000
+keeps 33**, 10 000 keeps 17 and 20 000 keeps 15. 5 000 is where routine
+copy-editing stops firing while a section wipe still does -- and the own rules
+catch what it misses (3 mass removals at this cutoff). The dashboard's
+threshold-sensitivity chart recomputes this live, so the choice is inspectable
+rather than arbitrary.
 
 ### Boundary behaviour (pinned by tests)
 
@@ -321,7 +332,7 @@ make website          # open http://localhost:8080 and press Start
 ├── index.html  .nojekyll             # GitHub Pages redirect to website/
 ├── data/
 │   ├── fallback_recentchanges.json   # 11 011 real saved API records (anonymised)
-│   ├── sample_known_records.json     # 14 hand-checked filter cases
+│   ├── sample_known_records.json     # 20 hand-checked filter cases
 │   └── expected_counts.json         # expected aggregation of the fallback
 ├── nifi/
 │   ├── build_template.py            # declarative flow spec -> XML
@@ -455,15 +466,15 @@ spark-submit --master 'local[*]' \
   spark/wiki_deletions_stream.py
 ```
 
-<img src="docs/diagrams/spark-internals.svg" alt="Spark job internals: schema, clean, watermark, two windowed aggregations, checkpoints" width="100%">
+<img src="docs/diagrams/spark-internals.svg" alt="Spark job internals: schema, clean, watermark, three windowed aggregations, checkpoints" width="100%">
 
 What the job does:
 
 1. `readStream.format("kafka")` on `wiki-deletions`.
 2. `from_json` with an **explicit schema** (all wire fields are strings).
-3. Cast, validate, **re-apply the rules** defensively, hash the editor handle.
+3. Cast, validate, **re-apply the rules** defensively, hash the one-way editor key again.
 4. `withWatermark("event_ts", "10 minutes")`.
-5. Two windowed aggregations (5-minute tumbling windows):
+5. Three windowed aggregations (5-minute tumbling windows):
 
 ```mermaid
 flowchart LR
@@ -472,10 +483,13 @@ flowchart LR
     CL --> WM["withWatermark(event_ts, 10 min)"]
     WM --> A1["groupBy(window(5 min), title)<br/>count · sum(-delta) · approx distinct editors"]
     WM --> A2["groupBy(window(5 min))<br/>count · sum · pages · editors"]
+    WM --> A3["groupBy(window(5 min), editor_key)<br/>count · sum · pages"]
     A1 --> O1["append mode<br/>top-N pages per window"]
     A2 --> O2["append mode<br/>window summary"]
+    A3 --> O3["append mode<br/>editor summary (counts only)"]
     O1 --> C["console"]
     O2 --> C
+    O3 --> C
 ```
 
 ### The wire schema
@@ -487,7 +501,7 @@ flowchart LR
 | `revid` | string | string | Traceability |
 | `eventtime` | string | timestamp | Window assignment, watermark |
 | `reason` | string | string | Informational -- Spark re-derives it |
-| `user` | string | hashed | **Only** a distinct count; never printed |
+| `user_key` | string | hashed again | **Only** a distinct count; never printed |
 
 ### Windowing and the watermark
 
@@ -501,8 +515,8 @@ flowchart LR
 
 ### Checkpoints and restart
 
-Two checkpoint locations (`checkpoints/pages`, `checkpoints/totals`) store the
-committed Kafka offsets and the window state. A restart resumes from the same
+Three checkpoint locations (`checkpoints/pages`, `checkpoints/totals`,
+`checkpoints/editors`) store the committed Kafka offsets and the window state. A restart resumes from the same
 batch instead of replaying the topic. Printing is at-least-once: a micro-batch
 printed but not committed before a kill prints again -- the aggregate itself is
 recomputed from state, so the counts stay correct.
@@ -519,8 +533,10 @@ recomputed from state, so the counts stay correct.
 | `--window` | `5 minutes` | Tumbling window |
 | `--watermark` | `10 minutes` | Late-data tolerance |
 | `--top-n` | `10` | Pages per window |
-| `--trigger` | `20 seconds` | Micro-batch interval |
-| `--checkpoint-root` | `./checkpoints` | Parent of the two checkpoint dirs |
+| `--trigger` | `10 seconds` | Micro-batch interval |
+| `--max-offsets-per-trigger` | `10000` | Cap records per micro-batch (`0` = no cap) |
+| `--shuffle-partitions` | `4` | Shuffle partitions for the windowed aggregations |
+| `--checkpoint-root` | `./checkpoints` | Parent of the checkpoint dirs |
 | `--replay` | -- | Run the same aggregations in batch on a saved response |
 | `--json` | off | With `--replay`: also print the aggregate as JSON |
 
@@ -545,7 +561,7 @@ aggregation code.
 ```
 
 - One block per closed window, ranked by bytes removed.
-- `EDITORS` is a distinct count of hashed handles -- never a handle itself.
+- `EDITORS` is a distinct count of one-way editor keys -- never a handle itself.
 - A final summary line per window makes totals easy to check against
   [`data/expected_counts.json`](data/expected_counts.json).
 
@@ -561,7 +577,7 @@ python3 -m pytest tests -q      # the offline suite
 | Area | What is proven | File |
 |---|---|---|
 | Rules | Parsing, thresholds, priority, boundary cases (-5000 keeps, -4999 drops) | `tests/test_rules.py` |
-| Known sample | 14 hand-checked records route to the expected branch | `data/sample_known_records.json` |
+| Known sample | 20 hand-checked records route to the expected branch | `data/sample_known_records.json` |
 | Fallback counts | 11 011 records → 33 kept / 10 978 dropped / 0 malformed | `data/expected_counts.json` |
 | NiFi template | Valid XML, processors, EL rules, topic, source URL, fallback wiring | `tests/test_flow_template.py` |
 | Spark contracts | Kafka readStream, explicit schema, watermark + window, checkpoint, append mode, privacy hashing, multiLine replay | `tests/test_spark_contract.py` |
@@ -638,12 +654,13 @@ Public data is still personal data. This project shows **aggregates only**:
 | Page title | yes | yes (top pages) | The subject of the alert, public content |
 | `oldlen`, `newlen`, `delta` | yes | aggregates + per page | The signal itself |
 | Timestamp | yes | window labels | Windowing |
-| Editor handle (`user`) | **no** | **no** | Hashed to a one-way key for distinct counts, then dropped |
+| Editor handle (`user`) | **no** | **no** | Hashed in NiFi before Kafka; the key is hashed again and dropped in Spark |
 | IP address | never requested | no | Not a public field we need |
 | Edit comment | not stored | no | Can contain personal data |
 | Page id | stripped from the fallback | no | Not needed |
 
-- Editor handles are hashed (`sha2`) and used only for distinct counts.
+- Editor handles are hashed in NiFi (`hash('SHA-256')`) before Kafka, hashed
+  again in Spark and used only for distinct counts.
 - The fallback response is anonymised (`editor-1a2b3c` pseudonyms, salted,
   the salt not stored).
 - Only public fields are used; a descriptive User-Agent is sent and the source
@@ -699,7 +716,7 @@ independent and bounded, so scaling is "more of the same", not a rewrite.
 | Restart would replay everything | Checkpoint locations keep the committed Kafka offsets |
 | No internet during the demo | Fallback branch fed by `GetFile` -- only the live call is replaced |
 | API changed shape | The explicit schema fails visibly instead of silently |
-| Editor handles are personal data | Hash for counting, drop before aggregation/output |
+| Editor handles are personal data | Hash in NiFi before Kafka; count with the key and drop it in Spark |
 | Errors vanished silently | Every failure relationship goes to a dead-letter `LogAttribute` |
 | The template and docs drift apart | The XML is generated from one spec; CI checks it is fresh |
 
@@ -726,8 +743,9 @@ batch. Printing is at-least-once, so a batch printed but not committed can
 print again -- the counts stay correct.
 
 **Why hash the editor handle?**
-We only need distinct counts. Hashing keeps a kernel of the privacy property
-without ever storing or printing an identifiable handle.
+We only need distinct counts, and the handle is personal data. NiFi hashes it
+before it reaches Kafka, Spark uses the key only for counting and drops it, so
+no identifiable handle is ever stored in the pipeline or printed.
 
 **Why three rules?**
 The assignment rule catches large single deletions; blanked pages and mass

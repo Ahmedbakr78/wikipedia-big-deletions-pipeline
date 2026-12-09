@@ -1,3 +1,4 @@
+/* احمد ابوبكر حنفى عبدالخالق */
 /* ==========================================================================
    Wiki Deletions Control Room
    One stylesheet, no external assets. Tokens -> base -> layout -> components.
@@ -307,6 +308,7 @@ svg.icon { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-w
 .clock-chip .icon { width: 13px; height: 13px; }
 
 main { width: 100%; max-width: 1280px; margin: 0 auto; padding: 20px 18px 28px; flex: 1; }
+[data-width="wide"] main { max-width: none; }
 
 .view { display: flex; flex-direction: column; gap: var(--gap); }
 .view[hidden] { display: none; }
@@ -329,6 +331,8 @@ main { width: 100%; max-width: 1280px; margin: 0 auto; padding: 20px 18px 28px; 
   transition: background var(--t-fast), border-color var(--t-fast), transform var(--t-fast), color var(--t-fast);
 }
 .btn:hover { background: var(--bg-soft); border-color: var(--ink-3); }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.btn:disabled:hover { background: var(--bg-elev); border-color: var(--line-strong); }
 .btn:active { transform: translateY(1px); }
 .btn .icon { width: 16px; height: 16px; }
 .btn.primary {
@@ -576,6 +580,14 @@ input[type="range"]::-moz-range-thumb {
 .table.shortcuts td:first-child { width: 40%; color: var(--ink-2); }
 .table.shortcuts kbd { margin-right: 2px; }
 .table td .row-action { width: 28px; height: 28px; border-radius: 7px; }
+
+.pager {
+  display: flex; align-items: center; justify-content: flex-end; gap: 10px;
+  padding: 10px 14px; border-top: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+.pager-label { font: .72rem var(--font-mono); color: var(--ink-3); }
+.prev-icon { transform: rotate(180deg); }
 
 .empty-row { color: var(--ink-3); font-size: .82rem; font-style: italic; }
 
@@ -1094,6 +1106,9 @@ input[type="range"]::-moz-range-thumb {
 .console[data-filter="keep"] .console-line.drop,
 .console[data-filter="drop"] .console-line.keep { display: none; }
 
+.provenance-card code { word-break: break-all; font-size: .72rem; color: var(--ink-2); }
+.provenance-card .about-list dd { max-width: 62%; }
+
 .chip.custom { color: var(--accent-ink); background: color-mix(in srgb, var(--accent) 12%, transparent); border-color: transparent; }
 
 .preset-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
@@ -1116,7 +1131,8 @@ input[type="range"]::-moz-range-thumb {
 .preset.active .preset-count { color: var(--accent-ink); border-color: color-mix(in srgb, var(--accent) 40%, var(--line)); }
 
 .builder-form { display: flex; flex-direction: column; gap: 10px; }
-.builder-form-row { display: grid; grid-template-columns: 1fr 120px; gap: 10px; }
+.builder-form-row { display: flex; flex-wrap: wrap; gap: 10px; }
+.builder-form-row .field { flex: 1 1 130px; }
 .custom-rule-list { display: flex; flex-direction: column; border-top: 1px solid var(--line); }
 .custom-rule { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line); }
 .custom-rule.off { opacity: .55; }

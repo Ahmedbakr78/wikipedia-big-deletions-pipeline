@@ -1,3 +1,4 @@
+<!-- احمد ابوبكر حنفى عبدالخالق -->
 # Kafka stage
 
 One local broker, one topic for the project: **`wiki-deletions`**.
@@ -50,7 +51,7 @@ RAW=1 ./consume.sh      # raw one-message-per-line output
 Each message is **one JSON record**, e.g.:
 
 ```json
-{"title":"Cloud computing","user":"editor-3f2a91","oldlen":"48210","newlen":"41500",
+{"title":"Cloud computing","user_key":"78c4732351a111a7af556153fe4faedf7a2fd7ec0134d52465270d3a37aa66d5","oldlen":"48210","newlen":"41500",
  "delta":"-6710","revid":"1390300001","eventtime":"2026-12-08T21:40:00Z","reason":"big-deletion"}
 ```
 

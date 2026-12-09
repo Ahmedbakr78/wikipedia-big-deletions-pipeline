@@ -1,3 +1,4 @@
+<!-- احمد ابوبكر حنفى عبدالخالق -->
 # Changelog
 
 All notable changes to this project are documented here.
@@ -7,6 +8,20 @@ follows [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- **Website v1.11.0**: a **Data explorer** view (search, verdict filter,
+  sorting, paging, record details), **record import** in Account (MediaWiki JSON
+  or an array; handles are replaced in memory), **distinct-editor aggregates**
+  per window and per run, **compound and max-newlen custom rules**, a **layout
+  width** control, **swipe-to-close** for the mobile drawer, tooltips in the
+  collapsed icon rail, labelled stacked table cells on phones, **pin reset**,
+  and a single version number everywhere.
+- **Faster replay in the dashboard**: console writes are batched, renders are
+  scheduled once per frame, the overview stats are cached instead of recomputed
+  per record, and session saves are throttled.
+- **Spark tuning options**: `--max-offsets-per-trigger` (bounded micro-batches),
+  `--shuffle-partitions`, adaptive execution (AQE), a 10-second default trigger
+  and a cached frame in the offline replay.
+- `docs/FEATURES.md`: the complete feature inventory, grouped and searchable.
 - **Bigger real sample**: the fallback is now 11 011 records (3.4 MB) merged
   from live API samples -- 33 alerts across 20 windows -- and the dashboard
   replays the whole sample. `scripts/fetch_fallback.sh` pages the API with

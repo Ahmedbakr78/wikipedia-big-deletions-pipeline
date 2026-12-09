@@ -1,3 +1,4 @@
+<!-- احمد ابوبكر حنفى عبدالخالق -->
 # Spark stage
 
 Two files:
@@ -36,7 +37,7 @@ Spark version -- a mismatch fails at dependency resolution.
 
 1. **Read** `readStream.format("kafka")` with `kafka.bootstrap.servers` and
    `subscribe=wiki-deletions`.
-2. **Parse** with an **explicit schema** (`from_json`): `title`, `user`,
+2. **Parse** with an **explicit schema** (`from_json`): `title`, `user_key`,
    `oldlen`, `newlen`, `delta`, `revid`, `eventtime` -- all strings on the
    wire, cast immediately after parsing.
 3. **Clean & re-check** the alert rules defensively (`clean_alerts`), so a
@@ -59,11 +60,13 @@ Spark version -- a mismatch fails at dependency resolution.
 | Option | Default | Why |
 |---|---|---|
 | `--starting-offsets` | `earliest` | `earliest` replays the topic (repeatable tests); `latest` reads only new data |
-| `--checkpoint-root` | `./checkpoints` | two checkpoint dirs (`pages`, `totals`); delete them to reset the query |
+| `--checkpoint-root` | `./checkpoints` | three checkpoint dirs (`pages`, `totals`, `editors`); delete them to reset the query |
 | `--window` / `--watermark` | `5 minutes` / `10 minutes` | watermark tolerates late records; windows print after it passes |
 | `--threshold` | `5000` | absolute deletion threshold in bytes |
 | `--top-n` | `10` | pages per window |
-| `--trigger` | `20 seconds` | micro-batch interval |
+| `--trigger` | `10 seconds` | micro-batch interval |
+| `--max-offsets-per-trigger` | `10000` | cap records per micro-batch so latency stays flat on a backlog (`0` = no cap) |
+| `--shuffle-partitions` | `4` | shuffle partitions for the windowed aggregations |
 
 Output mode is chosen on purpose: `append` for the windowed aggregates (a
 window appears exactly once, after the watermark closes it), `truncate=false`
@@ -71,6 +74,8 @@ is irrelevant here because the console rendering is done in `foreachBatch`.
 
 ## Privacy
 
-`user` is only used to count distinct editors (`sha2` -> `approx_count_distinct`).
+`user_key` is already a one-way SHA-256 key: NiFi hashes the handle before
+publishing, so Kafka never carries it. Spark hashes the key again
+(`sha2` -> `approx_count_distinct`) and only uses it to count distinct editors.
 Handles are never printed, stored or grouped in the output; only aggregates
 (counts, bytes, distinct-editor counts) reach the console.

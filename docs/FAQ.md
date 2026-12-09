@@ -1,3 +1,4 @@
+<!-- احمد ابوبكر حنفى عبدالخالق -->
 # FAQ
 
 Questions asked in reviews, in the presentation, and while reading the code.
@@ -95,13 +96,13 @@ rules.
 We only need distinct counts. A one-way key gives the count without keeping
 anything identifiable, and the handle is dropped before aggregation output.
 
-**Why two checkpoints?**
-Each streaming query has its own checkpoint directory: `pages` and `totals`.
-Sharing one between two queries is an error.
+**Why three checkpoints?**
+Each streaming query has its own checkpoint directory: `pages`, `totals` and
+`editors`. Sharing one between queries is an error.
 
-**What is the trigger, and why 20 seconds?**
-The micro-batch interval. 20 seconds balances latency and overhead; it is a CLI
-option, so a demo can use 5 seconds.
+**What is the trigger, and why 10 seconds?**
+The micro-batch interval. 10 seconds balances latency and overhead; it is a CLI
+option, so a demo can use 5 seconds or even less.
 
 ## NiFi
 

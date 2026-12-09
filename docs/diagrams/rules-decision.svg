@@ -1,3 +1,4 @@
+<!-- احمد ابوبكر حنفى عبدالخالق -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 760" role="img" aria-labelledby="t d">
   <title id="t">Alert rules decision tree</title>
   <desc id="d">A record enters with oldlen and newlen. If delta is not negative it is dropped. Otherwise the rules are checked in priority order: big deletion (delta at most minus the threshold), page blanked (newlen zero), mass removal (at least eighty percent removed and at least two thousand bytes). Records matching no rule are dropped as normal edits.</desc>

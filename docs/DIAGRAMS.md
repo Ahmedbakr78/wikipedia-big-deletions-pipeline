@@ -1,3 +1,4 @@
+<!-- احمد ابوبكر حنفى عبدالخالق -->
 # Diagram index
 
 All diagrams are plain SVG (or Mermaid, which GitHub renders inline), so they
@@ -13,8 +14,9 @@ README.
 | [`nifi-flow.svg`](diagrams/nifi-flow.svg) | The NiFi processor graph, including the fallback branch and the error dead letter | README, [ARCHITECTURE.md](ARCHITECTURE.md) |
 | [`pipeline-sequence.svg`](diagrams/pipeline-sequence.svg) | Sequence of one record across the five actors, with what each stage does to it | README |
 | [`rules-decision.svg`](diagrams/rules-decision.svg) | The decision tree of the three alert rules and their priority | README |
-| [`spark-internals.svg`](diagrams/spark-internals.svg) | The Spark job: schema, clean, watermark, the two windowed queries, checkpoints and append mode | README |
+| [`spark-internals.svg`](diagrams/spark-internals.svg) | The Spark job: schema, clean, watermark, the windowed queries, checkpoints and append mode | README |
 | [`deployment.svg`](diagrams/deployment.svg) | The local deployment: NiFi :8443, Kafka :9092, Spark local, the static dashboard, and the only external call (the API) | README |
+| [`website-views.svg`](diagrams/website-views.svg) | The eight control-room views and the four shared layers behind them, plus the desktop/mobile chrome | [FEATURES.md](FEATURES.md), `website/README.md` |
 
 ## Mermaid diagrams (rendered by GitHub)
 

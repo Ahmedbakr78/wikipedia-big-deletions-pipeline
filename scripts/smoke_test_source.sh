@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# احمد ابوبكر حنفى عبدالخالق
 # Smoke-test the live source before committing to it (10-minute rule).
 #
 #   ./smoke_test_source.sh

@@ -1,3 +1,4 @@
+<!-- احمد ابوبكر حنفى عبدالخالق -->
 # Performance and scaling
 
 This page is about the *shape* of the cost -- what is linear, what is bounded,
@@ -79,7 +80,8 @@ structured streaming application, and the Kafka scripts take a
 1. **End-to-end latency**: edit timestamp -> console window line.
 2. **Throughput**: records/second at each stage (NiFi counters, Kafka
    `kafka-consumer-groups.sh`, Spark's streaming tab).
-3. **State size**: `checkpoints/pages` and `checkpoints/totals` on disk over
+3. **State size**: `checkpoints/pages`, `checkpoints/totals` and
+   `checkpoints/editors` on disk over
    time -- should plateau under the watermark.
 4. **Back-pressure threshold**: how often NiFi pauses upstream during the
    live demo.

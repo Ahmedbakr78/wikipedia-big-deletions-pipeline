@@ -1,3 +1,4 @@
+<!-- احمد ابوبكر حنفى عبدالخالق -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1220 360" role="img" aria-labelledby="t d">
   <title id="t">NiFi flow</title>
   <desc id="d">InvokeHTTP or GetFile feed SplitJson. EvaluateJsonPath extracts fields, UpdateAttribute computes delta and helper booleans, RouteOnAttribute sends alerts to AttributesToJSON and PublishKafka, and unmatched records to a second LogAttribute.</desc>

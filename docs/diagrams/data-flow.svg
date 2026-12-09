@@ -1,3 +1,4 @@
+<!-- احمد ابوبكر حنفى عبدالخالق -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1060 430" role="img" aria-labelledby="t d">
   <title id="t">Data flow of one record</title>
   <desc id="d">A raw recent-change record with title, oldlen and newlen is turned into delta. The three rules decide whether it is kept. A kept record becomes one JSON Kafka message, which Spark aggregates per page and per window.</desc>

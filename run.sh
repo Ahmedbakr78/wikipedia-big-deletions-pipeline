@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# احمد ابوبكر حنفى عبدالخالق
 # =============================================================================
 #  Wikipedia Big Deletions Alert -- one command to run the whole project
 # =============================================================================
@@ -13,6 +14,7 @@
 #  stream     Run Spark Structured Streaming against Kafka
 #  nifi       Deploy the NiFi template to a running NiFi and start it
 #  website    Serve the dashboard on http://localhost:8080
+#  bridge     Stream the Kafka topic to the dashboard (SSE, port 8765)
 #  all        test + replay  (everything that needs no services)
 #  full       kafka + topic + nifi + stream  (the whole pipeline)
 #  status     Show which tools were found and what is running
@@ -313,6 +315,13 @@ cmd_website() {
   python3 -m http.server "$port" --directory website
 }
 
+cmd_bridge() {
+  need_java
+  kafka_up || die "Kafka is not running -- run: ./run.sh kafka"
+  say "Bridging Kafka topic wiki-deletions to the dashboard on http://localhost:8765"
+  python3 scripts/live_bridge.py --brokers "$KAFKA_BROKERS" "$@"
+}
+
 cmd_status() {
   say "Tool status"
   if [ -n "${JAVA_HOME:-}" ]; then ok "Java:  $JAVA_HOME ($("$JAVA_HOME/bin/java" -version 2>&1 | head -1))"; else warn "Java:  not found"; fi
@@ -389,6 +398,7 @@ Commands
   nifi-status  Show the deployed NiFi flow status
   nifi-stop  Stop the deployed NiFi flow
   website [port]  Serve the dashboard (default http://localhost:8080)
+  bridge     Stream the Kafka topic to the dashboard (SSE, port 8765)
   open [x]   Open a local link: files, app, nifi, spark, github
   all        test + replay  (everything that needs no services)
   full       kafka + topic + nifi + stream  (the whole pipeline)
@@ -423,6 +433,7 @@ case "${1:-help}" in
   demo)    shift; cmd_demo "$@" ;;
   logs)    shift; cmd_logs "$@" ;;
   website) shift; cmd_website "$@" ;;
+  bridge)  shift; cmd_bridge "$@" ;;
   open)    shift; cmd_open "$@" ;;
   version) cmd_version ;;
   doctor)  cmd_doctor ;;

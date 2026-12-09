@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# احمد ابوبكر حنفى عبدالخالق
 """Generate ``wiki-deletions-flow.xml`` -- a NiFi 1.28.1 template.
 
 Why generate instead of hand-editing the XML?
@@ -67,7 +68,7 @@ REASON_EXPR = (
     "${blanked:ifElse('page-blanked', 'mass-removal')})}"
 )
 
-JSON_ATTRIBUTES = "title,user,oldlen,newlen,delta,revid,eventtime,reason"
+JSON_ATTRIBUTES = "title,user_key,oldlen,newlen,delta,revid,eventtime,reason"
 
 
 @dataclass
@@ -163,9 +164,13 @@ PROCESSORS: list[Processor] = [
             "delta": "${newlen:minus(${oldlen})}",
             "blanked": BLANKED_EXPR,
             "massRatio": MASS_RATIO_EXPR,
+            # One-way key: the handle itself must never reach Kafka. Spark
+            # only needs a stable key to count distinct editors per window.
+            "user_key": "${user:hash('SHA-256')}",
         },
         comment=(
             "delta = newlen - oldlen (the assignment formula). "
+            "user_key is the SHA-256 of the handle, so Kafka carries no handle. "
             "blanked and massRatio are helper booleans for the next stage. "
             "One processor cannot reference its own new attributes, hence two."
         ),
@@ -336,6 +341,7 @@ def render() -> str:
     processors = "\n".join(render_processor(p) for p in PROCESSORS)
     connections = "\n".join(render_connection(c, i) for i, c in enumerate(CONNECTIONS))
     return f"""<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!-- احمد ابوبكر حنفى عبدالخالق -->
 <template>
     <name>{escape(FLOW_NAME)}</name>
     <description>{escape(FLOW_DESCRIPTION)}</description>

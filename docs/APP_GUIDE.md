@@ -1,28 +1,31 @@
+<!-- احمد ابوبكر حنفى عبدالخالق -->
 # Control room -- complete feature and controls guide
 
 Everything the dashboard does, view by view, with the exact control names you
 see on screen. The app is vanilla HTML/CSS/JS: no build step, no server, no
 network requests. Open `website/index.html` (or `./run.sh website`).
 
-## The seven views
+## The eight views
 
 | # | View | What it is for |
 |---|---|---|
 | 1 | **Overview** | The project explained: pipeline strip, fallback stats, the rules and a playground |
 | 2 | **Live pipeline** | The simulator: stream the saved records through the same rules as NiFi and Spark |
 | 3 | **Alerts** | Every kept record, searchable, sortable and exportable |
-| 4 | **Rules builder** | Tune the threshold, add custom rules, test any record against every rule |
-| 5 | **Features** | The complete feature inventory (searchable) and the keyboard shortcuts |
-| 6 | **Account** | Every setting, backup, diagnostics, install and the danger zone |
-| 7 | **Docs** | Quick-start commands with copy buttons and links to the repository documents |
+| 4 | **Data explorer** | Every saved record (kept or dropped), searchable, filterable and paged |
+| 5 | **Rules builder** | Tune the threshold, add custom rules, test any record against every rule |
+| 6 | **Features** | The complete feature inventory (searchable) and the keyboard shortcuts |
+| 7 | **Account** | Every setting, backup, diagnostics, install and the danger zone |
+| 8 | **Docs** | Quick-start commands with copy buttons and links to the repository documents |
 
 Navigate with the sidebar, the mobile bottom bar (below 960 px), the command
-palette or the number shortcuts `1`-`7`.
+palette or the number shortcuts `1`-`8`.
 
 ## Global chrome
 
 - **Sidebar** -- full labels on desktop, collapsible to an icon rail with the
-  button (or `[`); a drawer with a close button on mobile.
+  button (or `[`); a drawer with a close button on mobile, closable with a left
+  swipe. Focus moves into the drawer and returns to the menu button.
 - **Bottom navigation** -- five primary destinations on phones.
 - **Topbar** -- breadcrumb, UTC clock (12/24 h), search (command palette),
   theme toggle and the avatar (opens Account).
@@ -60,10 +63,10 @@ palette or the number shortcuts `1`-`7`.
 | **Speed** | Instant, Max, Turbo, Fast, Normal, Slow |
 | **Progress** | Bar and `processed / total` counter |
 
-Stats: **Seen**, **Kept**, **Dropped**, **Keep rate**, **Bytes removed**.
-Below them: the console (filter **All / Kept / Dropped**, **Clear**), the
-kept-vs-dropped donut with reason chips, and the **Windows** bar chart plus
-summary table (window, alerts, removed, pages, top page).
+Stats: **Seen**, **Kept**, **Dropped**, **Keep rate**, **Bytes removed**,
+**Editors**. Below them: the console (filter **All / Kept / Dropped**,
+**Clear**), the kept-vs-dropped donut with reason chips, and the **Windows** bar
+chart plus summary table (window, alerts, removed, pages, editors, top page).
 
 ## Alerts
 
@@ -78,12 +81,23 @@ summary table (window, alerts, removed, pages, top page).
 | **Clear** | Empty the collected alerts (asks first, if enabled) |
 | Details button | Opens the alert dialog: every field, **Copy JSON** |
 
+## Data explorer
+
+| Control | Action |
+|---|---|
+| Search | Match page titles |
+| Verdict filter | All, Kept or Dropped |
+| **Show** | 25, 50 or 100 rows per page |
+| **Sort** | Timestamp, removed bytes or page |
+| **Prev / Next** | Move through the pages |
+| Page title | Opens the record dialog: timestamp, window, sizes, delta, verdict and reason |
+
 ## Rules builder
 
 | Control | Action |
 |---|---|
 | **Threshold presets** | Sensitive (2 000 B), Balanced (5 000 B), Strict (10 000 B); each shows how many fallback records it keeps |
-| **Custom rules** | Name + condition + value, then **Add rule**. Conditions: removed at least N bytes, removed at least N %, or page is blanked. Each rule can be disabled (switch) or deleted |
+| **Custom rules** | Name + condition + value, then **Add rule**. Conditions: removed at least N bytes, removed at least N %, removed at least N % and M bytes, page left at most N bytes, or page is blanked. Each rule can be disabled (switch) or deleted |
 | **Rule test bench** | Enter `oldlen`/`newlen`: every rule is listed in priority order, the first match is highlighted and the verdict chip shows what the simulator would do |
 | **Rule priority** | The deterministic order: big deletion, page blanked, mass removal, then custom rules |
 
@@ -103,10 +117,10 @@ device.
 
 ### Appearance
 Theme (light / dark / system), quick presets (Midnight, Ocean, Paper, Sunset),
-accent (5 colours + any custom colour), density, contrast (normal / high),
-sidebar (expanded / icon rail), corners (rounded / soft / sharp), font
-(interface / monospace), font size (85-120 %), animations, silent reload,
-transparency.
+accent (5 colours + any custom colour), density, layout width (contained /
+wide), contrast (normal / high), sidebar (expanded / icon rail), corners
+(rounded / soft / sharp), font (interface / monospace), font size (85-120 %),
+animations, silent reload, transparency.
 
 ### Notifications
 Desktop notifications, alert sound, volume, weekly digest.
@@ -116,9 +130,15 @@ Default view, auto-start, default speed, aggregation window (1 / 5 / 15 min),
 alert threshold (1 000-20 000 B), console history, console auto-scroll, show
 dropped records, 24-hour clock, remember last session, confirm actions.
 
+### Data source
+The bundled sample or an imported MediaWiki recent-changes JSON (or a plain
+array). Imported records live in memory only; handles are replaced with
+per-run keys and only safe fields are kept. **Use bundled sample** restores the
+original data.
+
 ### Backup
 Export settings, import settings, export alerts, full backup (settings +
-alerts, timestamped, versioned).
+alerts, timestamped, versioned), session report.
 
 ### About & diagnostics
 App version, storage used, demo records, collected alerts, current theme,
@@ -126,8 +146,8 @@ speed -- with **Copy diagnostics** and **Install app** (when the browser
 offers it).
 
 ### Danger zone
-**Clear local data** and **Reset settings** -- both ask first unless you turned
-confirmation off.
+**Clear local data**, **Reset settings** and **Reset pins** -- all ask first
+unless you turned confirmation off.
 
 ## Docs
 
@@ -139,7 +159,7 @@ replay, plus direct links to the repository documents.
 | Keys | Action |
 |---|---|
 | `Ctrl K` / `/` | Command palette |
-| `1` ... `7` | Switch view |
+| `1` ... `8` | Switch view |
 | `T` | Toggle light / dark |
 | `L` / `D` | Force light / dark |
 | `P` | Start / pause the pipeline |
@@ -155,7 +175,7 @@ replay, plus direct links to the repository documents.
 | Key | Contents |
 |---|---|
 | `wiki-deletions.settings.v1` | Every setting, custom rules, profile |
-| `wiki-deletions.session.v1` | Demo progress `{index, threshold}`, replayed on load if "remember" is on |
+| `wiki-deletions.session.v1` | Demo progress `{index, threshold, signature}`, replayed on load only when the rules still match |
 
 No cookies, no accounts, no telemetry. Clearing the two keys is exactly what
 the danger zone does.

@@ -1,3 +1,4 @@
+<!-- احمد ابوبكر حنفى عبدالخالق -->
 # Data dictionary
 
 Every data shape in the project: the source record, the Kafka message, the
@@ -42,7 +43,7 @@ One JSON object per message, produced by NiFi `AttributesToJSON`.
 ```json
 {
   "title": "Cloud computing",
-  "user": "editor-3f2a91",
+  "user_key": "78c4732351a111a7af556153fe4faedf7a2fd7ec0134d52465270d3a37aa66d5",
   "oldlen": "48210",
   "newlen": "41500",
   "delta": "-6710",
@@ -55,7 +56,7 @@ One JSON object per message, produced by NiFi `AttributesToJSON`.
 | Field | Type on wire | Spark cast | Final use |
 |---|---|---|---|
 | `title` | string | string | Group key, printed |
-| `user` | string | string | Hashed, then dropped |
+| `user_key` | string | string | SHA-256 one-way key, hashed again then dropped |
 | `oldlen` | string | long | Validation |
 | `newlen` | string | long | Validation |
 | `delta` | string | long | Recomputed in Spark anyway |
@@ -76,7 +77,7 @@ after `from_json(value, ALERT_SCHEMA)`:
 
 ```text
 title: string
-user: string
+user_key: string
 oldlen: string
 newlen: string
 delta: string

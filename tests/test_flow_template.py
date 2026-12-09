@@ -1,3 +1,4 @@
+# احمد ابوبكر حنفى عبدالخالق
 """Contract tests for the NiFi template.
 
 They do not need NiFi: they assert that the generated template contains the
@@ -89,6 +90,8 @@ def test_filter_uses_the_assignment_formula():
     compute = props(processor("UpdateAttribute"))
     assert compute["delta"] == "${newlen:minus(${oldlen})}"
     assert "blanked" in compute and "massRatio" in compute
+    # the handle is hashed here, so Kafka never carries it
+    assert compute["user_key"] == "${user:hash('SHA-256')}"
     route = props(processor("RouteOnAttribute"))
     assert "alerts" in route
     assert "delta:le(-5000)" in route["alerts"], "assignment rule must be the absolute threshold"
@@ -119,6 +122,8 @@ def test_one_json_record_per_message():
     assert tojson["Destination"] == "flowfile-content"
     for field in ("title", "oldlen", "newlen", "delta", "revid", "eventtime"):
         assert field in tojson["Attributes List"]
+    assert "user_key" in tojson["Attributes List"]
+    assert "user" not in tojson["Attributes List"].split(","), "the handle must not be published"
     split = props(processor("SplitJson"))
     assert split["JsonPath Expression"] == "$.query.recentchanges[*]"
 

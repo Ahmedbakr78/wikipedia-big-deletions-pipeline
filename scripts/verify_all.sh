@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# احمد ابوبكر حنفى عبدالخالق
 # Run every check that does not need NiFi, Kafka, Spark or Java:
 #   - the Python test suite (rules, fallback counts, flow template, contracts)
 #   - the NiFi template is up to date with its generator

@@ -1,3 +1,4 @@
+<!-- احمد ابوبكر حنفى عبدالخالق -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 620" role="img" aria-labelledby="t d">
   <title id="t">One record through the pipeline -- sequence</title>
   <desc id="d">The public source is polled by NiFi, which splits the response into one flowfile per change, computes the delta, applies the rules and publishes only alerts to Kafka. Spark reads the topic, parses with an explicit schema, re-checks the rules, hashes the editor handle, aggregates in five-minute windows with a watermark and prints the ranking to the console.</desc>
