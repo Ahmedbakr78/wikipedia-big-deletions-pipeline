@@ -21,7 +21,7 @@ website/
 │   ├── icon-512.png
 │   └── icon-maskable-512.png
 └── data/
-    ├── demo-records.json  50 000 real, privacy-safe records (the full fallback)
+    ├── demo-records.json  100 000 real, privacy-safe records (the full fallback)
     └── demo-records.js    the same data as a script (works from file://)
 ```
 
@@ -131,8 +131,8 @@ website/
   still works offline; it is registered over http/https and skipped on `file://`.
 - A maskable 512 px icon plus 192/512 px PNG icons make the control room a
   proper installable app on desktop and Android.
-- The bundled set is the full 50 000-record fallback
-  (`scripts/fetch_website_demo.py --from-fallback`): 82 alerts across 50
+- The bundled set is the full 100 000-record fallback
+  (`scripts/fetch_website_demo.py --from-fallback`): 169 alerts across 50
   windows, deduplicated and pseudonymised.
 - Aggregates only: editor handles are anonymous pseudonyms in the demo data and
   are never shown.

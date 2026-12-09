@@ -69,7 +69,7 @@ Every course requirement, checked one by one:
 | **Process** | Apache Spark 3.5.1 Structured Streaming -- watermark 10 min, 5-minute tumbling windows |
 | **Present** | Console ranking + a dependency-free control-room dashboard |
 | **Rules** | `big-deletion` · `page-blanked` · `mass-removal` (priority order) |
-| **Saved data** | 50 000 anonymised real records → 82 alerts across 50 windows |
+| **Saved data** | 100 000 anonymised real records → 169 alerts across 106 windows |
 | **Tests** | The full offline suite -- no Java, Spark, NiFi or Kafka needed |
 | **Privacy** | Aggregates only: handles are hashed in NiFi before Kafka and dropped in Spark |
 | **License** | AGPL-3.0 |
@@ -203,10 +203,10 @@ The priority order guarantees **exactly one reason per record** -- a blanked
 page that also lost 9 000 bytes is reported once, as `big-deletion`.
 
 **Why 5 000 bytes?** It is the assignment's example, and the saved data supports
-it: of the 50 000 records, a 1 000 B cutoff keeps 308, 2 500 keeps 134, **5 000
-keeps 82**, 10 000 keeps 50 and 20 000 keeps 41. 5 000 is where routine
+it: of the 100 000 records, a 1 000 B cutoff keeps 725, 2 500 keeps 292, **5 000
+keeps 169**, 10 000 keeps 101 and 20 000 keeps 81. 5 000 is where routine
 copy-editing stops firing while a section wipe still does -- and the own rules
-catch what it misses (8 mass removals at this cutoff). The dashboard's
+catch what it misses (16 mass removals at this cutoff). The dashboard's
 threshold-sensitivity chart recomputes this live, so the choice is inspectable
 rather than arbitrary.
 
@@ -331,6 +331,8 @@ make website          # open http://localhost:8080 and press Start
 
 ## Repository layout
 
+<img src="docs/diagrams/repo-map.svg" alt="Repository map: pipeline, product and tooling folders" width="100%">
+
 ```
 .
 ├── README.md                        # this file -- the whole project
@@ -341,7 +343,7 @@ make website          # open http://localhost:8080 and press Start
 ├── CONTRIBUTING.md  SECURITY.md      # how to contribute, how to report issues
 ├── index.html  .nojekyll             # GitHub Pages redirect to website/
 ├── data/
-│   ├── fallback_recentchanges.json   # 50 000 real saved API records (anonymised)
+│   ├── fallback_recentchanges.json   # 100 000 real saved API records (anonymised)
 │   ├── sample_known_records.json     # 20 hand-checked filter cases
 │   └── expected_counts.json         # expected aggregation of the fallback
 ├── nifi/
@@ -588,7 +590,7 @@ python3 -m pytest tests -q      # the offline suite
 |---|---|---|
 | Rules | Parsing, thresholds, priority, boundary cases (-5000 keeps, -4999 drops) | `tests/test_rules.py` |
 | Known sample | 20 hand-checked records route to the expected branch | `data/sample_known_records.json` |
-| Fallback counts | 50 000 records → 82 kept / 49 918 dropped / 0 malformed | `data/expected_counts.json` |
+| Fallback counts | 100 000 records → 169 kept / 99 831 dropped / 0 malformed | `data/expected_counts.json` |
 | NiFi template | Valid XML, processors, EL rules, topic, source URL, fallback wiring | `tests/test_flow_template.py` |
 | Spark contracts | Kafka readStream, explicit schema, watermark + window, checkpoint, append mode, privacy hashing, multiLine replay | `tests/test_spark_contract.py` |
 | Website | No external assets, themes, hidden scrollbars, responsive drawer, icons defined, JS rules == Python rules on every case | `tests/test_website.py` |
@@ -596,7 +598,7 @@ python3 -m pytest tests -q      # the offline suite
 ### Really executed (JDK 21 · NiFi 1.28.1 · Kafka 3.9.1 · Spark 3.5.1)
 
 > The captured runs below used an earlier 1 522-record fallback; the current
-> 50 000-record file produces 82 alerts across 50 windows (pinned by
+> 100 000-record file produces 169 alerts across 106 windows (pinned by
 > `data/expected_counts.json`). The pipeline behaviour is identical.
 
 | Run | Result | Evidence |
@@ -630,7 +632,16 @@ server, no network.
   ocean, paper, sunset), five accents plus a custom colour, corner styles,
   interface or monospace font, density and font scale.
 - **Mobile ready**: the sidebar becomes a drawer below 960 px and a bottom
-  navigation appears.
+  navigation appears; tables turn into stacked cards below 640 px, every
+  control keeps a 44 px touch target, the layout honours notches with
+  `env(safe-area-inset-*)`, and inputs use 16 px text so iOS never zooms on
+  focus.
+- **Installable PWA**: web manifest, 192/512 PNG icons, a maskable icon, an
+  apple-touch icon, theme colour and an offline service worker -- "Add to
+  Home screen" opens the full app without a browser chrome.
+- **Every view works on a phone**: overview, live pipeline, alerts, data
+  explorer, rules builder, features, account and docs, including the dialogs
+  and the command palette.
 - **No scrollbars** anywhere (content still scrolls).
 - **Silent reload**: updates happen in place, with no entrance animations.
 - **Live simulator** replaying the fallback through the same rules, with
@@ -680,6 +691,8 @@ Public data is still personal data. This project shows **aggregates only**:
 
 [`docs/ETHICS.md`](docs/ETHICS.md) has the full table of what is stored vs
 printed, and what the project deliberately does not do.
+
+<img src="docs/diagrams/privacy-flow.svg" alt="Privacy flow: the handle is hashed in NiFi, never published, and only distinct counts are printed" width="100%">
 
 ---
 
@@ -792,6 +805,27 @@ No. It counts distinct editors per window; it never names or groups anyone.
   rules file shared by all three implementations, Grafana/JSON console sink.
 - **Ideas**: multi-broker Kafka profile, cluster-mode Spark, a replayable
   historical dataset, page-ranking history.
+
+---
+
+## The repository on GitHub
+
+The project lives at
+[`Ahmedbakr78/wikipedia-big-deletions-pipeline`](https://github.com/Ahmedbakr78/wikipedia-big-deletions-pipeline)
+(**private**) with the dashboard published on
+[GitHub Pages](https://ahmedbakr78.github.io/wikipedia-big-deletions-pipeline/).
+
+- **About**: a real-time NiFi -> Kafka -> Spark pipeline with a privacy-first
+  dashboard, offline tests and full docs.
+- **Topics** (tags): `apache-kafka`, `apache-nifi`, `apache-spark`,
+  `spark-structured-streaming`, `pyspark`, `data-engineering`, `data-pipeline`,
+  `streaming`, `watermark`, `windowed-aggregation`, `wikipedia`, `mediawiki`,
+  `dashboard`, `data-visualization`, `control-room`, `pwa`, `privacy`,
+  `python`, `real-time`, `vanilla-javascript`.
+- **Releases**: every milestone is tagged (`v1.x.y`) with notes; the latest is
+  the dashboard-and-diagrams release. See the [releases page](../../releases).
+- **CI**: `.github/workflows/ci.yml` runs the offline tests, the NiFi template
+  check and the Python compile on every push.
 
 ---
 
