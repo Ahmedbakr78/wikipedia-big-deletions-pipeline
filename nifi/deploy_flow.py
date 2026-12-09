@@ -83,6 +83,10 @@ class Nifi:
             # Anonymous access (the default for a local NiFi): the API must
             # answer without credentials.
             status, _ = self._request("GET", "/flow/process-groups/root")
+            if status == 404:
+                raise RuntimeError(
+                    f"{self.base} does not look like a NiFi API (HTTP 404) -- check NIFI_URL"
+                )
             if status >= 400:
                 raise RuntimeError(
                     "this NiFi requires a login -- set NIFI_PASSWORD (and NIFI_USER)"

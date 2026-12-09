@@ -79,13 +79,21 @@ RUN_DIR="$ROOT/.run"
 export PATH="${JAVA_HOME:+$JAVA_HOME/bin:}${SPARK_HOME:+$SPARK_HOME/bin:}${KAFKA_HOME:+$KAFKA_HOME/bin:}$PATH"
 
 kafka_up() { (exec 3<>"/dev/tcp/${KAFKA_BROKERS%%:*}/${KAFKA_BROKERS##*:}") 2>/dev/null; }
-nifi_up()  { curl -sk -o /dev/null -m 5 "$NIFI_URL/access/config"; }
+nifi_api_answers() {
+  # Only a real NiFi API answers /access/config with a JSON config object --
+  # a static server or any other process on a common port must not count.
+  local url="$1" body
+  body="$(curl -sk -m 5 "$url/access/config" 2>/dev/null)" || return 1
+  case "$body" in *supportsLogin*) return 0 ;; esac
+  return 1
+}
+nifi_up()  { nifi_api_answers "$NIFI_URL"; }
 detect_nifi_url() {
-  # Keep the configured URL if it answers; otherwise probe the common local ones.
-  curl -sk -o /dev/null -m 3 "$NIFI_URL/access/config" 2>/dev/null && return 0
+  # Keep the configured URL if it answers like NiFi; otherwise probe the common local ones.
+  nifi_up && return 0
   local candidate
   for candidate in "http://127.0.0.1:8081/nifi-api" "http://localhost:8080/nifi-api" "https://localhost:8443/nifi-api"; do
-    if curl -sk -o /dev/null -m 3 "$candidate/access/config" 2>/dev/null; then
+    if nifi_api_answers "$candidate"; then
       NIFI_URL="$candidate"
       return 0
     fi
