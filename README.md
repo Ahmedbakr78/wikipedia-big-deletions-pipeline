@@ -344,6 +344,7 @@ make website          # open http://localhost:8080 and press Start
 ├── tests/                           # the offline suite, no Java needed
 ├── docs/
 │   ├── ARCHITECTURE.md              # deeper architecture notes
+│   ├── APP_GUIDE.md                 # every dashboard feature and control
 │   ├── DATA_DICTIONARY.md           # every field and saved file shape
 │   ├── DIAGRAMS.md                  # index of every diagram
 │   ├── FAQ.md                       # questions asked in reviews
@@ -614,6 +615,9 @@ server, no network.
   including a settings search, default view, 24-hour clock and session memory.
 - **Remember last session**, console autoscroll, sound volume and a UTC clock.
 - **Command palette** (`Ctrl K`) and keyboard shortcuts.
+
+Every feature and control is documented in
+[`docs/APP_GUIDE.md`](docs/APP_GUIDE.md).
 
 ---
 
