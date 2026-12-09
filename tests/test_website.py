@@ -193,7 +193,7 @@ def test_sidebar_links_every_local_view(html):
         assert f'data-view="{view}"' in html
     # the local views (NiFi UI, Spark UI) and the files page are buttons too
     assert 'href="files.html"' in html
-    assert "localhost:8443/nifi" in html
+    assert "localhost:8081/nifi" in html
     assert "localhost:4040" in html
 
 
