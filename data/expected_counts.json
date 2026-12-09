@@ -1,72 +1,138 @@
 {
-  "total": 60,
-  "kept": 12,
-  "dropped": 48,
+  "total": 1522,
+  "kept": 22,
+  "dropped": 1500,
   "malformed": 0,
   "reasons": {
-    "big-deletion": 11,
-    "mass-removal": 1
+    "big-deletion": 20,
+    "mass-removal": 2
   },
   "alerts": [
     {
-      "window_start": "2026-12-08T21:40:00+00:00",
-      "title": "Frank Miller",
+      "window_start": "2026-12-09T02:15:00+00:00",
+      "title": "Farhad Atrushi",
       "deletions": 1,
-      "bytes_removed": 57876
+      "bytes_removed": 11907
     },
     {
-      "window_start": "2026-12-08T21:40:00+00:00",
-      "title": "Francesco Alarico della Scala",
+      "window_start": "2026-12-09T02:30:00+00:00",
+      "title": "Mikey Musumeci",
+      "deletions": 1,
+      "bytes_removed": 57052
+    },
+    {
+      "window_start": "2026-12-09T02:30:00+00:00",
+      "title": "X-Men: Phoenix \u2013 Warsong",
+      "deletions": 1,
+      "bytes_removed": 7775
+    },
+    {
+      "window_start": "2026-12-09T02:35:00+00:00",
+      "title": "Mikey Musumeci",
+      "deletions": 1,
+      "bytes_removed": 57052
+    },
+    {
+      "window_start": "2026-12-09T02:35:00+00:00",
+      "title": "Quillan Salkilld",
       "deletions": 2,
-      "bytes_removed": 50566
+      "bytes_removed": 10124
     },
     {
-      "window_start": "2026-12-08T21:50:00+00:00",
-      "title": "Unplanned extubation",
+      "window_start": "2026-12-09T02:40:00+00:00",
+      "title": "Mikey Musumeci",
       "deletions": 1,
-      "bytes_removed": 3417
+      "bytes_removed": 57052
     },
     {
-      "window_start": "2026-12-08T21:55:00+00:00",
-      "title": "Heart of Europe Debating Tournament",
+      "window_start": "2026-12-09T02:40:00+00:00",
+      "title": "2026\u201327 Aston Villa W.F.C. season",
       "deletions": 1,
-      "bytes_removed": 15772
+      "bytes_removed": 29651
     },
     {
-      "window_start": "2026-12-08T21:55:00+00:00",
-      "title": "Tamagawa Aqueduct",
+      "window_start": "2026-12-09T02:40:00+00:00",
+      "title": "Quillan Salkilld",
       "deletions": 1,
-      "bytes_removed": 9708
+      "bytes_removed": 5062
     },
     {
-      "window_start": "2026-12-08T21:55:00+00:00",
-      "title": "Soma Oil & Gas",
+      "window_start": "2026-12-09T02:50:00+00:00",
+      "title": "Sengzhao",
       "deletions": 1,
-      "bytes_removed": 6355
+      "bytes_removed": 7134
     },
     {
-      "window_start": "2026-12-08T22:00:00+00:00",
-      "title": "Georgian civil war of 1033-1058",
-      "deletions": 2,
-      "bytes_removed": 18218
-    },
-    {
-      "window_start": "2026-12-08T22:00:00+00:00",
-      "title": "David Cross",
+      "window_start": "2026-12-09T02:55:00+00:00",
+      "title": "Keith David Watenpaugh",
       "deletions": 1,
-      "bytes_removed": 7780
+      "bytes_removed": 8598
     },
     {
-      "window_start": "2026-12-08T22:10:00+00:00",
-      "title": "List of Supernatural and The Winchesters characters",
+      "window_start": "2026-12-09T03:00:00+00:00",
+      "title": "2009\u201310 Leeds United F.C. season",
       "deletions": 1,
-      "bytes_removed": 29665
+      "bytes_removed": 23831
     },
     {
-      "window_start": "2026-12-08T22:10:00+00:00",
-      "title": "Booba",
+      "window_start": "2026-12-09T03:00:00+00:00",
+      "title": "China University of Geosciences (Beijing)",
       "deletions": 1,
-      "bytes_removed": 7331
+      "bytes_removed": 10836
+    },
+    {
+      "window_start": "2026-12-09T03:05:00+00:00",
+      "title": "Moscow Orphanage",
+      "deletions": 1,
+      "bytes_removed": 30124
+    },
+    {
+      "window_start": "2026-12-09T03:05:00+00:00",
+      "title": "Kulla Kulli",
+      "deletions": 1,
+      "bytes_removed": 15918
+    },
+    {
+      "window_start": "2026-12-09T03:10:00+00:00",
+      "title": "Princess Amalie of Hesse-Darmstadt",
+      "deletions": 1,
+      "bytes_removed": 9053
+    },
+    {
+      "window_start": "2026-12-09T03:20:00+00:00",
+      "title": "Sign language",
+      "deletions": 1,
+      "bytes_removed": 8099
+    },
+    {
+      "window_start": "2026-12-09T03:25:00+00:00",
+      "title": "Netradyne",
+      "deletions": 1,
+      "bytes_removed": 6473
+    },
+    {
+      "window_start": "2026-12-09T03:40:00+00:00",
+      "title": "Iris lacustris",
+      "deletions": 1,
+      "bytes_removed": 5775
+    },
+    {
+      "window_start": "2026-12-09T03:45:00+00:00",
+      "title": "Nickelodeon (Scandinavia)",
+      "deletions": 1,
+      "bytes_removed": 5327
+    },
+    {
+      "window_start": "2026-12-09T03:50:00+00:00",
+      "title": "Look Alive (Incubus album)",
+      "deletions": 1,
+      "bytes_removed": 3853
+    },
+    {
+      "window_start": "2026-12-09T03:50:00+00:00",
+      "title": "Tom Prince (bodybuilder)",
+      "deletions": 1,
+      "bytes_removed": 2239
     }
   ]
 }

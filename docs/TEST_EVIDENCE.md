@@ -21,10 +21,10 @@ live services; their captured output is in [`evidence/`](evidence/).
 
 | Run | Command | Result | Evidence |
 |---|---|---|---|
-| Source | NiFi `GetFile` -> `SplitJson` | 60 records per fallback pass, queue counts visible | queue stats (below) |
-| Filter | NiFi `RouteOnAttribute` | 120 in -> **24 alerts + 96 normal** (2 passes) | queue stats |
-| Kafka | `kafka/consume.sh` | exactly **12 messages** from one pass: 11 big-deletion + 1 mass-removal | `nifi-to-kafka-messages.jsonl` |
-| End-to-end (Spark replay) | `spark-submit ... --replay data/fallback_recentchanges.json --json` | exit 0, **12 alerts / 5 windows**, matches `expected_counts.json` | `spark-replay-console.txt` |
+| Source | NiFi `GetFile` -> `SplitJson` | 1 522 records per fallback pass, queue counts visible | queue stats (below) |
+| Filter | NiFi `RouteOnAttribute` | 1 522 in -> **22 alerts + 1 500 normal** | queue stats |
+| Kafka | `kafka/consume.sh` | exactly **22 messages** from one pass: 20 big-deletion + 2 mass-removal | `nifi-to-kafka-messages.jsonl` |
+| End-to-end (Spark replay) | `spark-submit ... --replay data/fallback_recentchanges.json --json` | exit 0, **22 alerts / 14 windows**, matches `expected_counts.json` | `spark-replay-console.txt` |
 | Full chain | NiFi -> Kafka -> Spark streaming | Spark printed the window ranking for the NiFi messages | `spark-from-nifi-console.txt` |
 | Streaming | Spark streaming from Kafka, watermark | windows print **only after the watermark closes them** | `spark-streaming-run1.txt` |
 | Restart (Spark) | restart with the same `checkpoints/` | resumed at **batch 5** (not 0) | `spark-streaming-restart.txt` |
@@ -59,9 +59,9 @@ LogAttribute (normal)   in=  96
 
 - **Goal:** matching and non-matching records are routed correctly.
 - **Done:** the known sample (14 hand-checked records) routes correctly in
-  `tests/test_rules.py`; the real NiFi flow routed 120 records into 24 alerts
-  and 96 normal records -- exactly 12 alerts per fallback pass, matching
-  `data/expected_counts.json` (11 big-deletion + 1 mass-removal).
+  `tests/test_rules.py`; the real NiFi flow routed 1 522 records into 22 alerts
+  and 1 500 normal records, matching `data/expected_counts.json`
+  (20 big-deletion + 2 mass-removal).
 - **Bug found and fixed by this test:** helper attributes referenced in the
   same `UpdateAttribute` are invisible to EL -- the flow now uses two
   `UpdateAttribute` stages.
@@ -83,7 +83,7 @@ LogAttribute (normal)   in=  96
   counts.
 - **Done:** the real Spark 3.5.1 job on the saved response:
   `spark-submit --master 'local[4]' spark/wiki_deletions_stream.py --replay data/fallback_recentchanges.json --json`
-  -> **12 alerts, 5 windows**, identical to `data/expected_counts.json`.
+  -> **22 alerts, 14 windows**, identical to `data/expected_counts.json`.
 - **Bug found and fixed:** `spark.read.json` needed `multiLine=true` for the
   pretty-printed response.
 
@@ -123,7 +123,7 @@ $ python3 -m pytest tests -q
 |---|---|---|
 | Rules | parsing, thresholds, priority, boundary cases (exactly -5000 keeps, -4999 drops) | `tests/test_rules.py` |
 | Known sample | 14 hand-checked records route to the expected branch | `data/sample_known_records.json` |
-| Fallback counts | 60 records -> 12 kept / 48 dropped / 0 malformed | `data/expected_counts.json` |
+| Fallback counts | 1 522 records -> 22 kept / 1 500 dropped / 0 malformed | `data/expected_counts.json` |
 | NiFi template | valid XML, processors, EL rules, topic, source URL, fallback wiring | `tests/test_flow_template.py` |
 | Spark contracts | Kafka readStream, explicit schema, watermark + window, checkpoint, append mode, privacy hashing, multiLine replay | `tests/test_spark_contract.py` |
 | Website | no external assets, themes, hidden scrollbars, responsive drawer, icons defined, JS rules == Python rules on 86 cases | `tests/test_website.py` |

@@ -284,7 +284,7 @@ python3 -m pytest tests -q      # 93 passed
 |---|---|
 | Alert rules, priority, boundaries | `tests/test_rules.py` |
 | Known sample (keep/drop/malformed) | `data/sample_known_records.json` + tests |
-| Fallback counts (60 → 12 kept, 48 dropped) | `tests/test_rules.py` vs `data/expected_counts.json` |
+| Fallback counts (1 522 → 22 kept, 1 500 dropped) | `tests/test_rules.py` vs `data/expected_counts.json` |
 | NiFi template structure + EL | `tests/test_flow_template.py` |
 | Spark script contracts | `tests/test_spark_contract.py` |
 | Website structure + JS/Python rule parity | `tests/test_website.py` |
@@ -298,7 +298,7 @@ screenshot checklists in [`docs/TEST_EVIDENCE.md`](docs/TEST_EVIDENCE.md).
 ```
 spark-submit --master 'local[4]' spark/wiki_deletions_stream.py \
   --replay data/fallback_recentchanges.json --json
-  -> 12 alerts, 5 windows, matches data/expected_counts.json
+  -> 22 alerts, 14 windows, matches data/expected_counts.json
 
 kafka/create-topics.sh -> wiki-deletions created
 kafka/produce-sample.sh -> 12 messages; kafka/consume.sh -n 12 -> exactly those 12
@@ -307,7 +307,7 @@ spark-submit --packages ... wiki_deletions_stream.py --trigger "5 seconds"
 restart with the same checkpoints/ -> resumed at batch 5, only new windows
 
 NiFi 1.28.1 deployed via the REST API (11 processors, 10 connections)
-  fallback pass -> 120 records -> 24 alerts + 96 normal (2 x 12 alerts, matches the rules)
+  fallback pass -> 1 522 records -> 22 alerts + 1 500 normal (matches the rules)
   kafka console consumer -> exactly the 12 messages of one pass
   spark streaming on NiFi's topic -> window ranking printed
   back-pressure -> alerts queue capped at 10 with the downstream stopped

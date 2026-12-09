@@ -20,6 +20,10 @@ follows [Semantic Versioning](https://semver.org/).
 
 ### Changed
 - License switched from MIT to **AGPL-3.0**.
+- **Bigger, more real dataset**: the fallback is now 1 522 records curated from a
+  6 000-record live API sample (329 KB, 22 alerts across 14 windows, 1 500
+  normal edits kept). The website demo uses a 400-record subset. Salted
+  pseudonyms replace handles (the salt is not stored).
 - NiFi flow: two `UpdateAttribute` stages (EL cannot see attributes created in
   the same processor), corrected processor classes and Kafka property names,
   `unmatched` relationship terminated.
