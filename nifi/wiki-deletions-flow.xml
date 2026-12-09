@@ -37,7 +37,7 @@
                         <value>https://en.wikipedia.org/w/api.php?action=query&amp;list=recentchanges&amp;rcprop=title%7Cids%7Csizes%7Ctimestamp%7Cuser&amp;rclimit=500&amp;rcnamespace=0&amp;format=json</value>
                     </entry>
                     <entry>
-                        <key>Request Header User-Agent</key>
+                        <key>Useragent</key>
                         <value>WikiDeletionsPipeline/1.0 (course project; privacy-first)</value>
                     </entry>
                     <entry>

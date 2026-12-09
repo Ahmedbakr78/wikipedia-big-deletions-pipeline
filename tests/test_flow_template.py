@@ -127,7 +127,7 @@ def test_source_is_the_public_api_with_a_descriptive_user_agent():
     http = props(processor("InvokeHTTP"))
     assert "en.wikipedia.org/w/api.php" in http["Remote URL"]
     assert "recentchanges" in http["Remote URL"]
-    assert "WikiDeletionsPipeline" in http["Request Header User-Agent"]
+    assert "WikiDeletionsPipeline" in http["Useragent"]
 
 
 def test_backpressure_threshold_is_configurable_on_connections():

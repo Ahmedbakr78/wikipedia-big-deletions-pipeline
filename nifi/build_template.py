@@ -101,7 +101,7 @@ PROCESSORS: list[Processor] = [
         properties={
             "HTTP Method": "GET",
             "Remote URL": API_URL,
-            "Request Header User-Agent": USER_AGENT,
+            "Useragent": USER_AGENT,
             "Connection Timeout": "10 secs",
             "Read Timeout": "30 secs",
         },
