@@ -320,10 +320,15 @@ def main(argv: list[str] | None = None) -> int:
     nifi = Nifi(args.url)
     nifi.login(args.user, args.password)
     if args.status or args.stop:
-        group = nifi.find_group(nifi.root_group_id())
+        root = nifi.root_group_id()
+        group = nifi.find_group(root)
         if group is None:
-            print(f"no flow named {GROUP_NAME!r} is deployed")
-            return 1
+            # the flow may live flat on the root canvas instead of a child group
+            flat = nifi.json("GET", f"/flow/process-groups/{root}")["processGroupFlow"]["flow"]["processors"]
+            if not flat:
+                print(f"no flow named {GROUP_NAME!r} is deployed")
+                return 1
+            group = root
         if args.stop:
             nifi.set_state(group, "STOPPED")
         print(json.dumps(nifi.group_status(group), indent=2))
