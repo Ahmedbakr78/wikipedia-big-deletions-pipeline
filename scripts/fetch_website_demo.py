@@ -85,6 +85,8 @@ def fetch(pages: int, limit: int) -> list[dict]:
 def pseudonym(user: str | None, cache: dict[str, str]) -> str:
     if not user:
         return "anonymous"
+    if user == "anonymous" or user.startswith("editor-"):
+        return user  # already safe, keep it stable
     if user not in cache:
         cache[user] = "editor-" + hashlib.sha256(user.encode()).hexdigest()[:6]
     return cache[user]
@@ -119,6 +121,8 @@ def main() -> int:
     parser.add_argument("--pages", type=int, default=6, help="API pages to fetch (500 records each)")
     parser.add_argument("--limit", type=int, default=500, help="records per page (API maximum 500)")
     parser.add_argument("--from-fallback", action="store_true", help="use data/fallback_recentchanges.json instead of the live API")
+    parser.add_argument("--merge", action="append", default=[], metavar="JSON",
+                        help="merge records from an extra raw API response (repeatable)")
     args = parser.parse_args()
 
     if args.from_fallback:
@@ -126,6 +130,12 @@ def main() -> int:
         records = clean(json.loads(fallback.read_text())["query"]["recentchanges"])
     else:
         records = clean(fetch(args.pages, args.limit))
+    for extra in args.merge:
+        payload = json.loads(Path(extra).read_text())
+        extra_records = payload if isinstance(payload, list) else payload.get("query", {}).get("recentchanges", [])
+        records = clean(records + extra_records)
+        print(f"merged {len(extra_records)} records from {extra}", file=sys.stderr)
+    records.sort(key=lambda record: record.get("timestamp") or "", reverse=True)
     if not records:
         print("the API returned no records -- keeping the existing demo data", file=sys.stderr)
         return 1

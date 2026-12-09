@@ -14,7 +14,7 @@ website/
 ├── robots.txt            static-site crawler rules
 ├── icons/favicon.svg
 └── data/
-    ├── demo-records.json  all 5 011 real, privacy-safe fallback records
+    ├── demo-records.json  11 011 real, privacy-safe records (fallback + a second live sample)
     └── demo-records.js    the same data as a script (works from file://)
 ```
 

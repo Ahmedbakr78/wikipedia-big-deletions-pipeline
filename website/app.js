@@ -1297,7 +1297,7 @@ const FEATURES = [
       { icon: "#i-keyboard", title: "Command palette", desc: "Ctrl K or / to jump anywhere and run actions." },
       { icon: "#i-code", title: "Keyboard shortcuts", desc: "1-7 views, T theme, P pipeline, S step, [ sidebar, M motion." },
       { icon: "#i-play", title: "Live simulator", desc: "Start, pause, step and reset, replaying the fallback at six speeds." },
-      { icon: "#i-database", title: "Full real sample", desc: "All 5 011 saved real records are replayed, not a trimmed subset." },
+      { icon: "#i-database", title: "Full real sample", desc: "All 11 011 saved real records are replayed, not a trimmed subset." },
       { icon: "#i-gauge", title: "Measured throughput", desc: "The instant run prints how long it took and the records per second." },
       { icon: "#i-sliders", title: "Rules playground", desc: "Type oldlen and newlen and see instantly which rule fires and why." },
       { icon: "#i-clock", title: "Configurable window size", desc: "1, 5 or 15-minute tumbling windows for the demo tables." },
