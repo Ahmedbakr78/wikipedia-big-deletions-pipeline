@@ -8,6 +8,130 @@
  WIKI BIG-DELETIONS  |  page ranking  |  batch 0
 ==============================================================================
 
+ WINDOW 00:00–00:05 UTC
+------------------------------------------------------------------------------
+   #  PAGE                                         EDITS    REMOVED EDITORS
+------------------------------------------------------------------------------
+   1  ELMUS                                            1     7.7 KB       1
+
+ WINDOW 00:05–00:10 UTC
+------------------------------------------------------------------------------
+   #  PAGE                                         EDITS    REMOVED EDITORS
+------------------------------------------------------------------------------
+   1  Nasa Kiwe Corporation                            1     3.3 KB       1
+
+ WINDOW 00:10–00:15 UTC
+------------------------------------------------------------------------------
+   #  PAGE                                         EDITS    REMOVED EDITORS
+------------------------------------------------------------------------------
+   1  Om Katare                                        1    11.4 KB       1
+   2  Adesola Kazeem Adeduntan                         1     8.0 KB       1
+
+ WINDOW 00:15–00:20 UTC
+------------------------------------------------------------------------------
+   #  PAGE                                         EDITS    REMOVED EDITORS
+------------------------------------------------------------------------------
+   1  European Wax Center                              1    10.8 KB       1
+   2  Treaty of Chaguaramas                            1     5.5 KB       1
+   3  Tokyo Rose                                       1     5.2 KB       1
+
+ WINDOW 00:25–00:30 UTC
+------------------------------------------------------------------------------
+   #  PAGE                                         EDITS    REMOVED EDITORS
+------------------------------------------------------------------------------
+   1  Ex-Mormons                                       1     7.8 KB       1
+   2  Napkin ring cylinder                             1     2.1 KB       1
+
+ WINDOW 00:35–00:40 UTC
+------------------------------------------------------------------------------
+   #  PAGE                                         EDITS    REMOVED EDITORS
+------------------------------------------------------------------------------
+   1  Western Middle Anthracite Field                  1     8.7 KB       1
+
+ WINDOW 00:45–00:50 UTC
+------------------------------------------------------------------------------
+   #  PAGE                                         EDITS    REMOVED EDITORS
+------------------------------------------------------------------------------
+   1  1982 Barnard Conference on Sexuality             1    12.1 KB       1
+
+ WINDOW 00:50–00:55 UTC
+------------------------------------------------------------------------------
+   #  PAGE                                         EDITS    REMOVED EDITORS
+------------------------------------------------------------------------------
+   1  Will Smith                                       1   129.8 KB       1
+   2  Sodium                                           1    69.5 KB       1
+   3  2017 Kenyan presidential election petition       1     6.5 KB       1
+
+ WINDOW 00:55–01:00 UTC
+------------------------------------------------------------------------------
+   #  PAGE                                         EDITS    REMOVED EDITORS
+------------------------------------------------------------------------------
+   1  African Americans                                1   683.4 KB       1
+   2  Houston                                          1   250.7 KB       1
+   3  Buzz Aldrin                                      1   147.6 KB       1
+   4  Will Smith                                       1   129.8 KB       1
+   5  KFC                                              1   106.5 KB       1
+   6  Clothing                                         1     6.0 KB       1
+   7  What If (Reba McEntire song)                     1     3.5 KB       1
+
+ WINDOW 01:00–01:05 UTC
+------------------------------------------------------------------------------
+   #  PAGE                                         EDITS    REMOVED EDITORS
+------------------------------------------------------------------------------
+   1  African Americans                                1   683.8 KB       1
+   2  Howard the Duck                                  1     7.2 KB       1
+
+ WINDOW 01:05–01:10 UTC
+------------------------------------------------------------------------------
+   #  PAGE                                         EDITS    REMOVED EDITORS
+------------------------------------------------------------------------------
+   1  African Americans                                1   683.8 KB       1
+
+ WINDOW 01:10–01:15 UTC
+------------------------------------------------------------------------------
+   #  PAGE                                         EDITS    REMOVED EDITORS
+------------------------------------------------------------------------------
+   1  Peccatism                                        1    20.6 KB       1
+   2  Bernhard Roth                                    1     9.5 KB       1
+   3  Francium hydroxide                               1     2.0 KB       1
+
+ WINDOW 01:20–01:25 UTC
+------------------------------------------------------------------------------
+   #  PAGE                                         EDITS    REMOVED EDITORS
+------------------------------------------------------------------------------
+   1  Fingertips (band)                                1    14.1 KB       1
+
+ WINDOW 01:25–01:30 UTC
+------------------------------------------------------------------------------
+   #  PAGE                                         EDITS    REMOVED EDITORS
+------------------------------------------------------------------------------
+   1  Third Street Light Rail Project                  1    12.7 KB       1
+
+ WINDOW 01:30–01:35 UTC
+------------------------------------------------------------------------------
+   #  PAGE                                         EDITS    REMOVED EDITORS
+------------------------------------------------------------------------------
+   1  Central University of Finance and Economics      1    15.2 KB       1
+
+ WINDOW 01:35–01:40 UTC
+------------------------------------------------------------------------------
+   #  PAGE                                         EDITS    REMOVED EDITORS
+------------------------------------------------------------------------------
+   1  Jahangirabad Raj                                 1    17.9 KB       1
+
+ WINDOW 01:50–01:55 UTC
+------------------------------------------------------------------------------
+   #  PAGE                                         EDITS    REMOVED EDITORS
+------------------------------------------------------------------------------
+   1  Österland                                        1    11.1 KB       1
+   2  Lil Tecca                                        1     8.9 KB       1
+
+ WINDOW 01:55–02:00 UTC
+------------------------------------------------------------------------------
+   #  PAGE                                         EDITS    REMOVED EDITORS
+------------------------------------------------------------------------------
+   1  Christophe Poot                                  1     7.6 KB       1
+
  WINDOW 02:15–02:20 UTC
 ------------------------------------------------------------------------------
    #  PAGE                                         EDITS    REMOVED EDITORS
@@ -99,10 +223,144 @@
    1  Look Alive (Incubus album)                       1     3.8 KB       1
    2  Tom Prince (bodybuilder)                         1     2.2 KB       1
 
+ WINDOW 04:00–04:05 UTC
+------------------------------------------------------------------------------
+   #  PAGE                                         EDITS    REMOVED EDITORS
+------------------------------------------------------------------------------
+   1  2026 Reko Diq mine attack                        1     6.2 KB       1
+
+ WINDOW 04:05–04:10 UTC
+------------------------------------------------------------------------------
+   #  PAGE                                         EDITS    REMOVED EDITORS
+------------------------------------------------------------------------------
+   1  Mental illness in media                          1     9.4 KB       1
+
+ WINDOW 04:10–04:15 UTC
+------------------------------------------------------------------------------
+   #  PAGE                                         EDITS    REMOVED EDITORS
+------------------------------------------------------------------------------
+   1  Panče Naumov                                     1    10.0 KB       1
+
+ WINDOW 04:30–04:35 UTC
+------------------------------------------------------------------------------
+   #  PAGE                                         EDITS    REMOVED EDITORS
+------------------------------------------------------------------------------
+   1  Digital Trust Center                             1     3.3 KB       1
+
+ WINDOW 04:50–04:55 UTC
+------------------------------------------------------------------------------
+   #  PAGE                                         EDITS    REMOVED EDITORS
+------------------------------------------------------------------------------
+   1  Utah Sensitive Materials Law                     1    18.7 KB       1
+   2  2026–27 PWHL season                              1     5.0 KB       1
+
+ WINDOW 04:55–05:00 UTC
+------------------------------------------------------------------------------
+   #  PAGE                                         EDITS    REMOVED EDITORS
+------------------------------------------------------------------------------
+   1  1974 Orissa Legislative Assembly election        1     7.6 KB       1
+
+ WINDOW 05:10–05:15 UTC
+------------------------------------------------------------------------------
+   #  PAGE                                         EDITS    REMOVED EDITORS
+------------------------------------------------------------------------------
+   1  Zaijian Jaranilla                                1     7.0 KB       1
+
+ WINDOW 05:20–05:25 UTC
+------------------------------------------------------------------------------
+   #  PAGE                                         EDITS    REMOVED EDITORS
+------------------------------------------------------------------------------
+   1  Republic of Haiti (1806–1820)                    1     8.7 KB       1
+   2  1974 Orissa Legislative Assembly election        1     6.5 KB       1
+
+ WINDOW 05:40–05:45 UTC
+------------------------------------------------------------------------------
+   #  PAGE                                         EDITS    REMOVED EDITORS
+------------------------------------------------------------------------------
+   1  Jesse Watters                                    1    26.7 KB       1
+   2  South Side, Chicago                              1    16.1 KB       1
+   3  1974 Orissa Legislative Assembly election        1     5.0 KB       1
+
+ WINDOW 05:45–05:50 UTC
+------------------------------------------------------------------------------
+   #  PAGE                                         EDITS    REMOVED EDITORS
+------------------------------------------------------------------------------
+   1  Jesse Watters controversies                      1    26.6 KB       1
+   2  Rick O'Connell                                   1    10.6 KB       1
+
+ WINDOW 06:00–06:05 UTC
+------------------------------------------------------------------------------
+   #  PAGE                                         EDITS    REMOVED EDITORS
+------------------------------------------------------------------------------
+   1  W. Selvamurthy                                   1     7.7 KB       1
+   2  Ontario Liberal Party leadership elections       1     7.2 KB       1
+
+ WINDOW 06:05–06:10 UTC
+------------------------------------------------------------------------------
+   #  PAGE                                         EDITS    REMOVED EDITORS
+------------------------------------------------------------------------------
+   1  2020–21 Oklahoma City Thunder season             1     6.6 KB       1
+
+ WINDOW 06:10–06:15 UTC
+------------------------------------------------------------------------------
+   #  PAGE                                         EDITS    REMOVED EDITORS
+------------------------------------------------------------------------------
+   1  Age of Athleisure                                1     2.9 KB       1
+
+ WINDOW 06:40–06:45 UTC
+------------------------------------------------------------------------------
+   #  PAGE                                         EDITS    REMOVED EDITORS
+------------------------------------------------------------------------------
+   1  Russian Air Force                                1    27.1 KB       1
+
+ WINDOW 06:45–06:50 UTC
+------------------------------------------------------------------------------
+   #  PAGE                                         EDITS    REMOVED EDITORS
+------------------------------------------------------------------------------
+   1  MDPPP                                            1       62 B       1
+
+ WINDOW 06:55–07:00 UTC
+------------------------------------------------------------------------------
+   #  PAGE                                         EDITS    REMOVED EDITORS
+------------------------------------------------------------------------------
+   1  Backward compatibility                           1     8.8 KB       1
+
+ WINDOW 07:35–07:40 UTC
+------------------------------------------------------------------------------
+   #  PAGE                                         EDITS    REMOVED EDITORS
+------------------------------------------------------------------------------
+   1  FloydFest                                        1    26.0 KB       1
+   2  Boxing Day                                       1     7.7 KB       1
+   3  Rachid Karami International Fair                 1      154 B       1
+
+ WINDOW 07:40–07:45 UTC
+------------------------------------------------------------------------------
+   #  PAGE                                         EDITS    REMOVED EDITORS
+------------------------------------------------------------------------------
+   1  2026 Iran war                                    1    23.3 KB       1
+
 
 ==============================================================================
  WINDOW SUMMARY  |  batch 0
 ------------------------------------------------------------------------------
+ 00:00–00:05 UTC  |  alerts    1  |  removed    7.7 KB  |  pages   1  |  editors   1
+ 00:05–00:10 UTC  |  alerts    1  |  removed    3.3 KB  |  pages   1  |  editors   1
+ 00:10–00:15 UTC  |  alerts    2  |  removed   19.5 KB  |  pages   2  |  editors   1
+ 00:15–00:20 UTC  |  alerts    3  |  removed   21.4 KB  |  pages   3  |  editors   3
+ 00:25–00:30 UTC  |  alerts    2  |  removed    9.9 KB  |  pages   2  |  editors   2
+ 00:35–00:40 UTC  |  alerts    1  |  removed    8.7 KB  |  pages   1  |  editors   1
+ 00:45–00:50 UTC  |  alerts    1  |  removed   12.1 KB  |  pages   1  |  editors   1
+ 00:50–00:55 UTC  |  alerts    3  |  removed  205.7 KB  |  pages   3  |  editors   2
+ 00:55–01:00 UTC  |  alerts    7  |  removed    1.3 MB  |  pages   7  |  editors   4
+ 01:00–01:05 UTC  |  alerts    2  |  removed  691.0 KB  |  pages   2  |  editors   2
+ 01:05–01:10 UTC  |  alerts    1  |  removed  683.8 KB  |  pages   1  |  editors   1
+ 01:10–01:15 UTC  |  alerts    3  |  removed   32.1 KB  |  pages   3  |  editors   3
+ 01:20–01:25 UTC  |  alerts    1  |  removed   14.1 KB  |  pages   1  |  editors   1
+ 01:25–01:30 UTC  |  alerts    1  |  removed   12.7 KB  |  pages   1  |  editors   1
+ 01:30–01:35 UTC  |  alerts    1  |  removed   15.2 KB  |  pages   1  |  editors   1
+ 01:35–01:40 UTC  |  alerts    1  |  removed   17.9 KB  |  pages   1  |  editors   1
+ 01:50–01:55 UTC  |  alerts    2  |  removed   20.0 KB  |  pages   2  |  editors   2
+ 01:55–02:00 UTC  |  alerts    1  |  removed    7.6 KB  |  pages   1  |  editors   1
  02:15–02:20 UTC  |  alerts    1  |  removed   11.6 KB  |  pages   1  |  editors   1
  02:30–02:35 UTC  |  alerts    2  |  removed   63.3 KB  |  pages   2  |  editors   2
  02:35–02:40 UTC  |  alerts    3  |  removed   65.6 KB  |  pages   2  |  editors   1
@@ -117,257 +375,80 @@
  03:40–03:45 UTC  |  alerts    1  |  removed    5.6 KB  |  pages   1  |  editors   1
  03:45–03:50 UTC  |  alerts    1  |  removed    5.2 KB  |  pages   1  |  editors   1
  03:50–03:55 UTC  |  alerts    2  |  removed    5.9 KB  |  pages   2  |  editors   2
+ 04:00–04:05 UTC  |  alerts    1  |  removed    6.2 KB  |  pages   1  |  editors   1
+ 04:05–04:10 UTC  |  alerts    1  |  removed    9.4 KB  |  pages   1  |  editors   1
+ 04:10–04:15 UTC  |  alerts    1  |  removed   10.0 KB  |  pages   1  |  editors   1
+ 04:30–04:35 UTC  |  alerts    1  |  removed    3.3 KB  |  pages   1  |  editors   1
+ 04:50–04:55 UTC  |  alerts    2  |  removed   23.7 KB  |  pages   2  |  editors   2
+ 04:55–05:00 UTC  |  alerts    1  |  removed    7.6 KB  |  pages   1  |  editors   1
+ 05:10–05:15 UTC  |  alerts    1  |  removed    7.0 KB  |  pages   1  |  editors   1
+ 05:20–05:25 UTC  |  alerts    2  |  removed   15.2 KB  |  pages   2  |  editors   2
+ 05:40–05:45 UTC  |  alerts    3  |  removed   47.8 KB  |  pages   3  |  editors   3
+ 05:45–05:50 UTC  |  alerts    2  |  removed   37.2 KB  |  pages   2  |  editors   2
+ 06:00–06:05 UTC  |  alerts    2  |  removed   14.8 KB  |  pages   2  |  editors   2
+ 06:05–06:10 UTC  |  alerts    1  |  removed    6.6 KB  |  pages   1  |  editors   1
+ 06:10–06:15 UTC  |  alerts    1  |  removed    2.9 KB  |  pages   1  |  editors   1
+ 06:40–06:45 UTC  |  alerts    1  |  removed   27.1 KB  |  pages   1  |  editors   1
+ 06:45–06:50 UTC  |  alerts    1  |  removed      62 B  |  pages   1  |  editors   1
+ 06:55–07:00 UTC  |  alerts    1  |  removed    8.8 KB  |  pages   1  |  editors   1
+ 07:35–07:40 UTC  |  alerts    3  |  removed   33.8 KB  |  pages   3  |  editors   3
+ 07:40–07:45 UTC  |  alerts    1  |  removed   23.3 KB  |  pages   1  |  editors   1
 ==============================================================================
 
-{
-  "alerts": 22,
-  "pages": [
-    {
-      "window_start": "2026-12-09T02:15:00+00:00",
-      "title": "Farhad Atrushi",
-      "deletions": 1,
-      "bytes_removed": 11907,
-      "editors": 1
-    },
-    {
-      "window_start": "2026-12-09T02:30:00+00:00",
-      "title": "Mikey Musumeci",
-      "deletions": 1,
-      "bytes_removed": 57052,
-      "editors": 1
-    },
-    {
-      "window_start": "2026-12-09T02:30:00+00:00",
-      "title": "X-Men: Phoenix \u2013 Warsong",
-      "deletions": 1,
-      "bytes_removed": 7775,
-      "editors": 1
-    },
-    {
-      "window_start": "2026-12-09T02:35:00+00:00",
-      "title": "Mikey Musumeci",
-      "deletions": 1,
-      "bytes_removed": 57052,
-      "editors": 1
-    },
-    {
-      "window_start": "2026-12-09T02:35:00+00:00",
-      "title": "Quillan Salkilld",
-      "deletions": 2,
-      "bytes_removed": 10124,
-      "editors": 1
-    },
-    {
-      "window_start": "2026-12-09T02:40:00+00:00",
-      "title": "Mikey Musumeci",
-      "deletions": 1,
-      "bytes_removed": 57052,
-      "editors": 1
-    },
-    {
-      "window_start": "2026-12-09T02:40:00+00:00",
-      "title": "2026\u201327 Aston Villa W.F.C. season",
-      "deletions": 1,
-      "bytes_removed": 29651,
-      "editors": 1
-    },
-    {
-      "window_start": "2026-12-09T02:40:00+00:00",
-      "title": "Quillan Salkilld",
-      "deletions": 1,
-      "bytes_removed": 5062,
-      "editors": 1
-    },
-    {
-      "window_start": "2026-12-09T02:50:00+00:00",
-      "title": "Sengzhao",
-      "deletions": 1,
-      "bytes_removed": 7134,
-      "editors": 1
-    },
-    {
-      "window_start": "2026-12-09T02:55:00+00:00",
-      "title": "Keith David Watenpaugh",
-      "deletions": 1,
-      "bytes_removed": 8598,
-      "editors": 1
-    },
-    {
-      "window_start": "2026-12-09T03:00:00+00:00",
-      "title": "2009\u201310 Leeds United F.C. season",
-      "deletions": 1,
-      "bytes_removed": 23831,
-      "editors": 1
-    },
-    {
-      "window_start": "2026-12-09T03:00:00+00:00",
-      "title": "China University of Geosciences (Beijing)",
-      "deletions": 1,
-      "bytes_removed": 10836,
-      "editors": 1
-    },
-    {
-      "window_start": "2026-12-09T03:05:00+00:00",
-      "title": "Moscow Orphanage",
-      "deletions": 1,
-      "bytes_removed": 30124,
-      "editors": 1
-    },
-    {
-      "window_start": "2026-12-09T03:05:00+00:00",
-      "title": "Kulla Kulli",
-      "deletions": 1,
-      "bytes_removed": 15918,
-      "editors": 1
-    },
-    {
-      "window_start": "2026-12-09T03:10:00+00:00",
-      "title": "Princess Amalie of Hesse-Darmstadt",
-      "deletions": 1,
-      "bytes_removed": 9053,
-      "editors": 1
-    },
-    {
-      "window_start": "2026-12-09T03:20:00+00:00",
-      "title": "Sign language",
-      "deletions": 1,
-      "bytes_removed": 8099,
-      "editors": 1
-    },
-    {
-      "window_start": "2026-12-09T03:25:00+00:00",
-      "title": "Netradyne",
-      "deletions": 1,
-      "bytes_removed": 6473,
-      "editors": 1
-    },
-    {
-      "window_start": "2026-12-09T03:40:00+00:00",
-      "title": "Iris lacustris",
-      "deletions": 1,
-      "bytes_removed": 5775,
-      "editors": 1
-    },
-    {
-      "window_start": "2026-12-09T03:45:00+00:00",
-      "title": "Nickelodeon (Scandinavia)",
-      "deletions": 1,
-      "bytes_removed": 5327,
-      "editors": 1
-    },
-    {
-      "window_start": "2026-12-09T03:50:00+00:00",
-      "title": "Look Alive (Incubus album)",
-      "deletions": 1,
-      "bytes_removed": 3853,
-      "editors": 1
-    },
-    {
-      "window_start": "2026-12-09T03:50:00+00:00",
-      "title": "Tom Prince (bodybuilder)",
-      "deletions": 1,
-      "bytes_removed": 2239,
-      "editors": 1
-    }
-  ],
-  "windows": [
-    {
-      "window_start": "2026-12-09T02:15:00+00:00",
-      "deletions": 1,
-      "bytes_removed": 11907,
-      "pages": 1,
-      "editors": 1
-    },
-    {
-      "window_start": "2026-12-09T02:30:00+00:00",
-      "deletions": 2,
-      "bytes_removed": 64827,
-      "pages": 2,
-      "editors": 2
-    },
-    {
-      "window_start": "2026-12-09T02:35:00+00:00",
-      "deletions": 3,
-      "bytes_removed": 67176,
-      "pages": 2,
-      "editors": 1
-    },
-    {
-      "window_start": "2026-12-09T02:40:00+00:00",
-      "deletions": 3,
-      "bytes_removed": 91765,
-      "pages": 3,
-      "editors": 2
-    },
-    {
-      "window_start": "2026-12-09T02:50:00+00:00",
-      "deletions": 1,
-      "bytes_removed": 7134,
-      "pages": 1,
-      "editors": 1
-    },
-    {
-      "window_start": "2026-12-09T02:55:00+00:00",
-      "deletions": 1,
-      "bytes_removed": 8598,
-      "pages": 1,
-      "editors": 1
-    },
-    {
-      "window_start": "2026-12-09T03:00:00+00:00",
-      "deletions": 2,
-      "bytes_removed": 34667,
-      "pages": 2,
-      "editors": 2
-    },
-    {
-      "window_start": "2026-12-09T03:05:00+00:00",
-      "deletions": 2,
-      "bytes_removed": 46042,
-      "pages": 2,
-      "editors": 2
-    },
-    {
-      "window_start": "2026-12-09T03:10:00+00:00",
-      "deletions": 1,
-      "bytes_removed": 9053,
-      "pages": 1,
-      "editors": 1
-    },
-    {
-      "window_start": "2026-12-09T03:20:00+00:00",
-      "deletions": 1,
-      "bytes_removed": 8099,
-      "pages": 1,
-      "editors": 1
-    },
-    {
-      "window_start": "2026-12-09T03:25:00+00:00",
-      "deletions": 1,
-      "bytes_removed": 6473,
-      "pages": 1,
-      "editors": 1
-    },
-    {
-      "window_start": "2026-12-09T03:40:00+00:00",
-      "deletions": 1,
-      "bytes_removed": 5775,
-      "pages": 1,
-      "editors": 1
-    },
-    {
-      "window_start": "2026-12-09T03:45:00+00:00",
-      "deletions": 1,
-      "bytes_removed": 5327,
-      "pages": 1,
-      "editors": 1
-    },
-    {
-      "window_start": "2026-12-09T03:50:00+00:00",
-      "deletions": 2,
-      "bytes_removed": 6092,
-      "pages": 2,
-      "editors": 2
-    }
-  ]
-}
+
+==============================================================================
+ EDITOR SUMMARY  |  batch 0  |  counts only, no handles
+------------------------------------------------------------------------------
+ WINDOW                EDITORS  ALERTS  MAX/EDITOR
+ 00:00–00:05 UTC             1       1           1
+ 00:05–00:10 UTC             1       1           1
+ 00:10–00:15 UTC             1       2           2
+ 00:15–00:20 UTC             3       3           1
+ 00:25–00:30 UTC             2       2           1
+ 00:35–00:40 UTC             1       1           1
+ 00:45–00:50 UTC             1       1           1
+ 00:50–00:55 UTC             2       3           2
+ 00:55–01:00 UTC             4       7           4
+ 01:00–01:05 UTC             2       2           1
+ 01:05–01:10 UTC             1       1           1
+ 01:10–01:15 UTC             3       3           1
+ 01:20–01:25 UTC             1       1           1
+ 01:25–01:30 UTC             1       1           1
+ 01:30–01:35 UTC             1       1           1
+ 01:35–01:40 UTC             1       1           1
+ 01:50–01:55 UTC             2       2           1
+ 01:55–02:00 UTC             1       1           1
+ 02:15–02:20 UTC             1       1           1
+ 02:30–02:35 UTC             2       2           1
+ 02:35–02:40 UTC             1       3           3
+ 02:40–02:45 UTC             2       3           2
+ 02:50–02:55 UTC             1       1           1
+ 02:55–03:00 UTC             1       1           1
+ 03:00–03:05 UTC             2       2           1
+ 03:05–03:10 UTC             2       2           1
+ 03:10–03:15 UTC             1       1           1
+ 03:20–03:25 UTC             1       1           1
+ 03:25–03:30 UTC             1       1           1
+ 03:40–03:45 UTC             1       1           1
+ 03:45–03:50 UTC             1       1           1
+ 03:50–03:55 UTC             2       2           1
+ 04:00–04:05 UTC             1       1           1
+ 04:05–04:10 UTC             1       1           1
+ 04:10–04:15 UTC             1       1           1
+ 04:30–04:35 UTC             1       1           1
+ 04:50–04:55 UTC             2       2           1
+ 04:55–05:00 UTC             1       1           1
+ 05:10–05:15 UTC             1       1           1
+ 05:20–05:25 UTC             2       2           1
+ 05:40–05:45 UTC             3       3           1
+ 05:45–05:50 UTC             2       2           1
+ 06:00–06:05 UTC             2       2           1
+ 06:05–06:10 UTC             1       1           1
+ 06:10–06:15 UTC             1       1           1
+ 06:40–06:45 UTC             1       1           1
+ 06:45–06:50 UTC             1       1           1
+ 06:55–07:00 UTC             1       1           1
+ 07:35–07:40 UTC             3       3           1
+ 07:40–07:45 UTC             1       1           1
+==============================================================================
+

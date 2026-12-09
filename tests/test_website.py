@@ -351,3 +351,16 @@ def test_live_bridge_streams_kafka():
     for needle in ("text/event-stream", "Access-Control-Allow-Origin",
                    "kafka-console-consumer.sh", "def _stream", "def _pump"):
         assert needle in bridge, needle
+
+
+def test_live_flow_diagram_is_wired(html, js):
+    for needle in ('id="flow-seen"', 'id="flow-kept"', 'id="flow-dropped"',
+                   'id="flow-windows"', 'id="flow-pages"', 'id="flow-rate"', 'id="flow-mode"'):
+        assert needle in html, needle
+    assert '"flow-seen": demo.seen' in js
+
+
+def test_docs_has_inline_diagrams(html):
+    assert html.count('<svg class="diagram"') >= 3
+    for needle in ('id="dgm-pipe-t"', 'id="dgm-rules-t"', 'id="dgm-win-t"'):
+        assert needle in html

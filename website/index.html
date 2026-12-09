@@ -224,19 +224,19 @@
           <div class="stat-grid" id="overview-stats">
             <div class="stat-card">
               <div class="stat-top"><span class="stat-label">Records in fallback</span><span class="stat-icon"><svg class="icon"><use href="#i-database"/></svg></span></div>
-              <strong class="stat-value" data-stat="total">11,011</strong><span class="stat-note">saved API response</span>
+              <strong class="stat-value" data-stat="total">50,000</strong><span class="stat-note">saved API response</span>
             </div>
             <div class="stat-card">
               <div class="stat-top"><span class="stat-label">Alerts kept</span><span class="stat-icon"><svg class="icon"><use href="#i-check"/></svg></span></div>
-              <strong class="stat-value" data-stat="kept">33</strong><span class="stat-note">big deletions &amp; own rules</span>
+              <strong class="stat-value" data-stat="kept">82</strong><span class="stat-note">big deletions &amp; own rules</span>
             </div>
             <div class="stat-card">
               <div class="stat-top"><span class="stat-label">Records dropped</span><span class="stat-icon"><svg class="icon"><use href="#i-filter"/></svg></span></div>
-              <strong class="stat-value" data-stat="dropped">10,978</strong><span class="stat-note">normal edits filtered in NiFi</span>
+              <strong class="stat-value" data-stat="dropped">49,918</strong><span class="stat-note">normal edits filtered in NiFi</span>
             </div>
             <div class="stat-card">
               <div class="stat-top"><span class="stat-label">Bytes removed</span><span class="stat-icon"><svg class="icon"><use href="#i-activity"/></svg></span></div>
-              <strong class="stat-value" data-stat="bytes">488.7 KB</strong><span class="stat-note">kept alerts only</span>
+              <strong class="stat-value" data-stat="bytes">3.7 MB</strong><span class="stat-note">kept alerts only</span>
             </div>
           </div>
 
@@ -330,7 +330,7 @@
                 </div>
               </div>
               <span class="progress" title="Records processed"><span class="progress-bar" id="progress-bar"></span></span>
-              <span class="progress-label" id="progress-label">0 / 11,011</span>
+              <span class="progress-label" id="progress-label">0 / 50,000</span>
             </div>
           </div>
 
@@ -360,6 +360,25 @@
               <strong class="stat-value" id="live-editors">0</strong>
             </div>
           </div>
+
+          <article class="card flow-card">
+            <div class="card-head">
+              <h2><svg class="icon"><use href="#i-activity"/></svg>Live flow</h2>
+              <span class="chip" id="flow-mode">Saved sample</span>
+            </div>
+            <div class="pipe" role="img" aria-label="Live flow: records in, rules, windows, pages, keep rate">
+              <div class="pipe-node"><span class="pipe-icon"><svg class="icon"><use href="#i-database"/></svg></span><strong id="flow-seen">0</strong><small>records in</small></div>
+              <span class="pipe-arrow"><svg class="icon"><use href="#i-chevron"/></svg></span>
+              <div class="pipe-node"><span class="pipe-icon"><svg class="icon"><use href="#i-filter"/></svg></span><strong id="flow-kept">0</strong><small>kept &middot; <span id="flow-dropped">0</span> dropped</small></div>
+              <span class="pipe-arrow"><svg class="icon"><use href="#i-chevron"/></svg></span>
+              <div class="pipe-node"><span class="pipe-icon"><svg class="icon"><use href="#i-window"/></svg></span><strong id="flow-windows">0</strong><small>windows</small></div>
+              <span class="pipe-arrow"><svg class="icon"><use href="#i-chevron"/></svg></span>
+              <div class="pipe-node"><span class="pipe-icon"><svg class="icon"><use href="#i-layers"/></svg></span><strong id="flow-pages">0</strong><small>pages hit</small></div>
+              <span class="pipe-arrow"><svg class="icon"><use href="#i-chevron"/></svg></span>
+              <div class="pipe-node"><span class="pipe-icon"><svg class="icon"><use href="#i-gauge"/></svg></span><strong id="flow-rate">0%</strong><small>keep rate</small></div>
+            </div>
+            <p class="card-sub">Every number is computed from the records flowing through the rules -- nothing is hard-coded.</p>
+          </article>
 
           <div class="two-col wide-left">
             <article class="card console-card">
@@ -635,7 +654,7 @@
               <h1 id="h-features">Features</h1>
               <p class="view-sub">Everything in the control room, plus what the pipeline itself does. Search to find one fast.</p>
             </div>
-            <span class="chip">v<span id="feature-version">1.11.0</span> &middot; <span id="feature-total">0</span> features</span>
+            <span class="chip">v<span id="feature-version">1.12.0</span> &middot; <span id="feature-total">0</span> features</span>
           </div>
 
           <div class="toolbar card">
@@ -928,10 +947,10 @@
               <div class="card-head"><h2><svg class="icon"><use href="#i-info"/></svg>About &amp; diagnostics</h2></div>
               <dl class="about-list">
                 <div><dt>App</dt><dd>Wiki Deletions Control Room</dd></div>
-                <div><dt>Version</dt><dd id="diag-version">1.11.0</dd></div>
+                <div><dt>Version</dt><dd id="diag-version">1.12.0</dd></div>
                 <div><dt>Pipeline</dt><dd>NiFi 1.28.1 &rarr; Kafka &rarr; Spark 3.5.1</dd></div>
                 <div><dt>Storage used</dt><dd id="diag-storage">0 B</dd></div>
-                <div><dt>Demo records</dt><dd id="diag-records">11,011</dd></div>
+                <div><dt>Demo records</dt><dd id="diag-records">50,000</dd></div>
                 <div><dt>Collected alerts</dt><dd id="diag-alerts">0</dd></div>
                 <div><dt>Theme</dt><dd id="diag-theme">dark</dd></div>
                 <div><dt>Speed</dt><dd id="diag-speed">600 ms</dd></div>
@@ -1000,6 +1019,111 @@ spark-submit spark/wiki_deletions_stream.py \
               <li><a href="https://github.com/Ahmedbakr78/wikipedia-big-deletions-pipeline/blob/main/docs/TEST_EVIDENCE.md" target="_blank" rel="noopener"><svg class="icon"><use href="#i-check"/></svg>Test evidence<svg class="icon"><use href="#i-external"/></svg></a></li>
               <li><a href="https://github.com/Ahmedbakr78/wikipedia-big-deletions-pipeline/blob/main/docs/PRESENTATION.md" target="_blank" rel="noopener"><svg class="icon"><use href="#i-monitor"/></svg>Presentation outline<svg class="icon"><use href="#i-external"/></svg></a></li>
             </ul>
+          </article>
+
+          <article class="card">
+            <div class="card-head"><h2><svg class="icon"><use href="#i-window"/></svg>Diagrams</h2><span class="chip">inline SVG &middot; no external assets</span></div>
+            <p class="card-sub">The pipeline, the rules and the windowing, drawn to match the code.</p>
+            <div class="diagram-grid">
+
+              <figure class="diagram-figure wide">
+                <svg class="diagram" viewBox="0 0 720 120" role="img" aria-labelledby="dgm-pipe-t">
+                  <title id="dgm-pipe-t">Pipeline stages: public source, NiFi, Kafka, Spark and the console</title>
+                  <defs><marker id="dgm-a1" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z"/></marker></defs>
+                  <rect class="box-accent" x="8" y="30" width="128" height="58" rx="10"/>
+                  <text class="t-title" x="72" y="54" text-anchor="middle">Public source</text>
+                  <text class="t-sub" x="72" y="70" text-anchor="middle">MediaWiki API</text>
+                  <path class="edge" d="M 138 59 H 150" marker-end="url(#dgm-a1)"/>
+                  <rect class="box" x="152" y="30" width="128" height="58" rx="10"/>
+                  <text class="t-title" x="216" y="54" text-anchor="middle">Apache NiFi</text>
+                  <text class="t-sub" x="216" y="70" text-anchor="middle">filter + route</text>
+                  <path class="edge" d="M 282 59 H 294" marker-end="url(#dgm-a1)"/>
+                  <rect class="box" x="296" y="30" width="128" height="58" rx="10"/>
+                  <text class="t-title" x="360" y="54" text-anchor="middle">Apache Kafka</text>
+                  <text class="t-sub" x="360" y="70" text-anchor="middle">wiki-deletions</text>
+                  <path class="edge" d="M 426 59 H 438" marker-end="url(#dgm-a1)"/>
+                  <rect class="box" x="440" y="30" width="128" height="58" rx="10"/>
+                  <text class="t-title" x="504" y="54" text-anchor="middle">Apache Spark</text>
+                  <text class="t-sub" x="504" y="70" text-anchor="middle">windows + watermark</text>
+                  <path class="edge" d="M 570 59 H 582" marker-end="url(#dgm-a1)"/>
+                  <rect class="box" x="584" y="30" width="128" height="58" rx="10"/>
+                  <text class="t-title" x="648" y="54" text-anchor="middle">Console</text>
+                  <text class="t-sub" x="648" y="70" text-anchor="middle">readable ranking</text>
+                  <text class="t-note" x="360" y="110" text-anchor="middle">NiFi filters before Kafka -- the topic carries only alerts, never the raw feed.</text>
+                </svg>
+                <figcaption><strong>Pipeline.</strong> Every stage has one job: ingest, filter, carry, aggregate, print.</figcaption>
+              </figure>
+
+              <figure class="diagram-figure">
+                <svg class="diagram" viewBox="0 0 720 250" role="img" aria-labelledby="dgm-rules-t">
+                  <title id="dgm-rules-t">Rule priority: big deletion, then blanked page, then mass removal, else dropped</title>
+                  <defs><marker id="dgm-a2" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z"/></marker></defs>
+                  <text class="t-note" x="8" y="14">checked in this order -- first match wins</text>
+                  <rect class="box" x="8" y="26" width="330" height="42" rx="9"/>
+                  <text class="t-mono" x="20" y="44">1 · delta &lt;= -5 000 B</text>
+                  <text class="t-sub" x="20" y="59">the assignment rule: one edit removed 5 KB or more</text>
+                  <path class="edge" d="M 340 47 H 370" marker-end="url(#dgm-a2)"/>
+                  <rect class="box-ok" x="372" y="26" width="220" height="42" rx="9"/>
+                  <text class="t-title" x="482" y="44" text-anchor="middle">big-deletion</text>
+                  <text class="t-sub" x="482" y="59" text-anchor="middle">kept</text>
+
+                  <rect class="box" x="8" y="82" width="330" height="42" rx="9"/>
+                  <text class="t-mono" x="20" y="100">2 · newlen = 0</text>
+                  <text class="t-sub" x="20" y="115">own rule: the page was blanked</text>
+                  <path class="edge" d="M 340 103 H 370" marker-end="url(#dgm-a2)"/>
+                  <rect class="box-ok" x="372" y="82" width="220" height="42" rx="9"/>
+                  <text class="t-title" x="482" y="100" text-anchor="middle">page-blanked</text>
+                  <text class="t-sub" x="482" y="115" text-anchor="middle">kept</text>
+
+                  <rect class="box" x="8" y="138" width="330" height="42" rx="9"/>
+                  <text class="t-mono" x="20" y="156">3 · removed &gt;= 80 % and &gt;= 2 000 B</text>
+                  <text class="t-sub" x="20" y="171">own rule: most of the page was removed</text>
+                  <path class="edge" d="M 340 159 H 370" marker-end="url(#dgm-a2)"/>
+                  <rect class="box-ok" x="372" y="138" width="220" height="42" rx="9"/>
+                  <text class="t-title" x="482" y="156" text-anchor="middle">mass-removal</text>
+                  <text class="t-sub" x="482" y="171" text-anchor="middle">kept</text>
+
+                  <rect class="box" x="8" y="194" width="330" height="42" rx="9"/>
+                  <text class="t-mono" x="20" y="212">else</text>
+                  <text class="t-sub" x="20" y="227">ordinary edits and small changes</text>
+                  <path class="edge" d="M 340 215 H 370" marker-end="url(#dgm-a2)"/>
+                  <rect class="box-drop" x="372" y="194" width="220" height="42" rx="9"/>
+                  <text class="t-title" x="482" y="212" text-anchor="middle">dropped</text>
+                  <text class="t-sub" x="482" y="227" text-anchor="middle">normal path in NiFi</text>
+                </svg>
+                <figcaption><strong>Rules.</strong> The same priority in NiFi, Spark and this page.</figcaption>
+              </figure>
+
+              <figure class="diagram-figure">
+                <svg class="diagram" viewBox="0 0 720 190" role="img" aria-labelledby="dgm-win-t">
+                  <title id="dgm-win-t">Five-minute tumbling windows, a ten-minute watermark, and a late record being dropped</title>
+                  <defs><marker id="dgm-a3" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z"/></marker><marker id="dgm-a4" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="warn-head" d="M0,0 L8,4 L0,8 z"/></marker></defs>
+                  <text class="t-note" x="40" y="18">event time (minutes) -- 5-minute tumbling windows</text>
+                  <rect class="box" x="40" y="40" width="75" height="40" rx="6"/>
+                  <text class="t-mono" x="77" y="64" text-anchor="middle">0-5</text>
+                  <rect class="box" x="115" y="40" width="75" height="40" rx="6"/>
+                  <text class="t-mono" x="152" y="64" text-anchor="middle">5-10</text>
+                  <rect class="box" x="190" y="40" width="75" height="40" rx="6"/>
+                  <text class="t-mono" x="227" y="64" text-anchor="middle">10-15</text>
+                  <rect class="box" x="265" y="40" width="75" height="40" rx="6"/>
+                  <text class="t-mono" x="302" y="64" text-anchor="middle">15-20</text>
+                  <rect class="box" x="340" y="40" width="75" height="40" rx="6"/>
+                  <text class="t-mono" x="377" y="64" text-anchor="middle">20-25</text>
+                  <rect class="box-drop" x="415" y="40" width="75" height="40" rx="6"/>
+                  <text class="t-mono" x="452" y="64" text-anchor="middle">25-30</text>
+                  <text class="t-sub" x="452" y="94" text-anchor="middle">open</text>
+                  <path class="mark" d="M 415 30 V 120"/>
+                  <text class="t-sub" x="420" y="28">watermark = max event time - 10 min</text>
+                  <text class="t-sub" x="40" y="94">closed: printed once</text>
+                  <path class="axis" d="M 40 112 H 640"/>
+                  <path class="edge-warn" d="M 560 150 C 470 150, 320 140, 232 104" marker-end="url(#dgm-a4)"/>
+                  <text class="t-sub" x="40" y="160">late record for 10-15 arrives now: the window</text>
+                  <text class="t-sub" x="40" y="174">already printed, so it is dropped.</text>
+                </svg>
+                <figcaption><strong>Windows.</strong> In append mode a window prints exactly once, after the watermark passes its end.</figcaption>
+              </figure>
+
+            </div>
           </article>
         </section>
 

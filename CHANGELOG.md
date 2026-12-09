@@ -8,13 +8,15 @@ follows [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
-- **Maximum real dataset**: the dashboard now replays **30 002 real records**
-  (41 alerts, 26 windows, 36 pages) merged from the saved fallback and 48 live
-  API pages; `scripts/fetch_website_demo.py` grows the set additively and keeps
-  the provenance metadata (source, counts, anonymisation, SHA-256) shown in the
-  Data explorer.
+- **Maximum real dataset**: the dashboard now replays **50 000 real records**
+  (82 alerts, 50 windows, 73 pages) from the saved fallback, itself a 100-page
+  live API walk; `scripts/fetch_website_demo.py` keeps the provenance metadata
+  (source, counts, anonymisation, SHA-256) shown in the Data explorer.
+  `scripts/fetch_fallback.sh` pages the API with retries and salted pseudonyms,
+  and `scripts/build_expected_counts.py` validates the data and regenerates the
+  expected counts from the shared rules.
 - **Scale performance**: bulk runs materialize only the visible console tail
-  (3.4 M records/s at 30 002 records), threshold counts are cached, and the
+  (over 10 M records/s at 50 000 records), threshold counts are cached, and the
   Data explorer has page jump.
 - **PWA polish**: 192/512 and maskable PNG icons, an apple-touch icon and a
   network-first service worker that still works offline.
@@ -32,11 +34,6 @@ follows [Semantic Versioning](https://semver.org/).
   `--shuffle-partitions`, adaptive execution (AQE), a 10-second default trigger
   and a cached frame in the offline replay.
 - `docs/FEATURES.md`: the complete feature inventory, grouped and searchable.
-- **Bigger real sample**: the fallback is now 11 011 records (3.4 MB) merged
-  from live API samples -- 33 alerts across 20 windows -- and the dashboard
-  replays the whole sample. `scripts/fetch_fallback.sh` pages the API with
-  retries and salted pseudonyms, and `scripts/build_expected_counts.py`
-  validates the data and regenerates the expected counts from the shared rules.
 - **Five more hand-checked rule cases** (20 total): exact mass-removal
   boundaries, priority ties and no-removal edits.
 - **Documentation overhaul**: the README is now the full project story --

@@ -2,14 +2,15 @@
 # Test evidence
 
 One entry per item in the assignment's test checklist. Entries marked
-**automated** run in CI (`python3 -m pytest tests -q`, 110 tests, no Java
+**automated** run in CI (`python3 -m pytest tests -q`, 114 tests, no Java
 needed). Entries marked **executed** were really run on this machine against
 live services; their captured output is in [`evidence/`](evidence/).
 
-> **Dataset note:** the executed runs below were captured with an earlier
-> 1 522-record fallback. The current fallback has 11 011 records (33 alerts
-> across 20 windows, 10 978 dropped); `data/expected_counts.json` pins the
-> current numbers and the pipeline behaviour is unchanged.
+> **Dataset note:** the NiFi/Kafka captures below were recorded with an earlier
+> 1 522-record fallback. The current fallback has 50 000 records (82 alerts
+> across 50 windows, 49 918 dropped); `data/expected_counts.json` pins the
+> current numbers, and the Spark replay was re-run on it
+> (`spark-replay-console.txt`).
 
 ## Environment used for the real runs
 
@@ -30,7 +31,7 @@ live services; their captured output is in [`evidence/`](evidence/).
 | Source | NiFi `GetFile` -> `SplitJson` | 1 522 records per fallback pass, queue counts visible | queue stats (below) |
 | Filter | NiFi `RouteOnAttribute` | 1 522 in -> **22 alerts + 1 500 normal** | queue stats |
 | Kafka | `kafka/consume.sh` | exactly **22 messages** from one pass: 20 big-deletion + 2 mass-removal | `nifi-to-kafka-messages.jsonl` |
-| End-to-end (Spark replay) | `spark-submit ... --replay data/fallback_recentchanges.json --json` | exit 0, **22 alerts / 14 windows**, matches `expected_counts.json` | `spark-replay-console.txt` |
+| End-to-end (Spark replay) | `./run.sh replay` | exit 0, **82 alerts / 50 windows**, matches `expected_counts.json` | `spark-replay-console.txt` |
 | Full chain | NiFi -> Kafka -> Spark streaming | Spark printed the window ranking for the NiFi messages | `spark-from-nifi-console.txt` |
 | Streaming | Spark streaming from Kafka, watermark | windows print **only after the watermark closes them** | `spark-streaming-run1.txt` |
 | Restart (Spark) | restart with the same `checkpoints/` | resumed at **batch 5** (not 0) | `spark-streaming-restart.txt` |
@@ -133,14 +134,14 @@ LogAttribute (errors)   in=    0
 
 ```
 $ python3 -m pytest tests -q
-110 passed
+114 passed
 ```
 
 | Test area | What is proven | File |
 |---|---|---|
 | Rules | parsing, thresholds, priority, boundary cases (exactly -5000 keeps, -4999 drops) | `tests/test_rules.py` |
 | Known sample | 20 hand-checked records route to the expected branch | `data/sample_known_records.json` |
-| Fallback counts | 11 011 records -> 33 kept / 10 978 dropped / 0 malformed | `data/expected_counts.json` |
+| Fallback counts | 50 000 records -> 82 kept / 49 918 dropped / 0 malformed | `data/expected_counts.json` |
 | NiFi template | valid XML, processors, EL rules, topic, source URL, fallback wiring | `tests/test_flow_template.py` |
 | Spark contracts | Kafka readStream, explicit schema, watermark + window, checkpoint, append mode, privacy hashing, multiLine replay | `tests/test_spark_contract.py` |
 | Website | no external assets, themes, hidden scrollbars, responsive drawer, icons defined, JS rules == Python rules on 86 cases | `tests/test_website.py` |

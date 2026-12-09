@@ -9,7 +9,7 @@
 
 **Selected Topic 7** · Real-Time Data Pipeline Projects · **Provided by Ahmed Abobakr**
 
-[![Tests](https://img.shields.io/badge/tests-110%20passed-brightgreen)](#testing)
+[![Tests](https://img.shields.io/badge/tests-114%20passed-brightgreen)](#testing)
 [![Apache NiFi](https://img.shields.io/badge/Apache%20NiFi-1.28.1-728da3)](https://nifi.apache.org/)
 [![Apache Kafka](https://img.shields.io/badge/Apache%20Kafka-one%20local%20broker-231f20)](https://kafka.apache.org/)
 [![Apache Spark](https://img.shields.io/badge/Apache%20Spark-3.5.1-e25a1c)](https://spark.apache.org/)
@@ -69,7 +69,7 @@ Every course requirement, checked one by one:
 | **Process** | Apache Spark 3.5.1 Structured Streaming -- watermark 10 min, 5-minute tumbling windows |
 | **Present** | Console ranking + a dependency-free control-room dashboard |
 | **Rules** | `big-deletion` · `page-blanked` · `mass-removal` (priority order) |
-| **Saved data** | 11 011 anonymised real records → 33 alerts across 20 windows |
+| **Saved data** | 50 000 anonymised real records → 82 alerts across 50 windows |
 | **Tests** | The full offline suite -- no Java, Spark, NiFi or Kafka needed |
 | **Privacy** | Aggregates only: handles are hashed in NiFi before Kafka and dropped in Spark |
 | **License** | AGPL-3.0 |
@@ -203,10 +203,10 @@ The priority order guarantees **exactly one reason per record** -- a blanked
 page that also lost 9 000 bytes is reported once, as `big-deletion`.
 
 **Why 5 000 bytes?** It is the assignment's example, and the saved data supports
-it: of the 11 011 records, a 1 000 B cutoff keeps 96, 2 500 keeps 48, **5 000
-keeps 33**, 10 000 keeps 17 and 20 000 keeps 15. 5 000 is where routine
+it: of the 50 000 records, a 1 000 B cutoff keeps 308, 2 500 keeps 134, **5 000
+keeps 82**, 10 000 keeps 50 and 20 000 keeps 41. 5 000 is where routine
 copy-editing stops firing while a section wipe still does -- and the own rules
-catch what it misses (3 mass removals at this cutoff). The dashboard's
+catch what it misses (8 mass removals at this cutoff). The dashboard's
 threshold-sensitivity chart recomputes this live, so the choice is inspectable
 rather than arbitrary.
 
@@ -333,7 +333,7 @@ make website          # open http://localhost:8080 and press Start
 ├── CONTRIBUTING.md  SECURITY.md      # how to contribute, how to report issues
 ├── index.html  .nojekyll             # GitHub Pages redirect to website/
 ├── data/
-│   ├── fallback_recentchanges.json   # 11 011 real saved API records (anonymised)
+│   ├── fallback_recentchanges.json   # 50 000 real saved API records (anonymised)
 │   ├── sample_known_records.json     # 20 hand-checked filter cases
 │   └── expected_counts.json         # expected aggregation of the fallback
 ├── nifi/
@@ -580,7 +580,7 @@ python3 -m pytest tests -q      # the offline suite
 |---|---|---|
 | Rules | Parsing, thresholds, priority, boundary cases (-5000 keeps, -4999 drops) | `tests/test_rules.py` |
 | Known sample | 20 hand-checked records route to the expected branch | `data/sample_known_records.json` |
-| Fallback counts | 11 011 records → 33 kept / 10 978 dropped / 0 malformed | `data/expected_counts.json` |
+| Fallback counts | 50 000 records → 82 kept / 49 918 dropped / 0 malformed | `data/expected_counts.json` |
 | NiFi template | Valid XML, processors, EL rules, topic, source URL, fallback wiring | `tests/test_flow_template.py` |
 | Spark contracts | Kafka readStream, explicit schema, watermark + window, checkpoint, append mode, privacy hashing, multiLine replay | `tests/test_spark_contract.py` |
 | Website | No external assets, themes, hidden scrollbars, responsive drawer, icons defined, JS rules == Python rules on every case | `tests/test_website.py` |
@@ -588,7 +588,7 @@ python3 -m pytest tests -q      # the offline suite
 ### Really executed (JDK 21 · NiFi 1.28.1 · Kafka 3.9.1 · Spark 3.5.1)
 
 > The captured runs below used an earlier 1 522-record fallback; the current
-> 11 011-record file produces 33 alerts across 20 windows (pinned by
+> 50 000-record file produces 82 alerts across 50 windows (pinned by
 > `data/expected_counts.json`). The pipeline behaviour is identical.
 
 | Run | Result | Evidence |
