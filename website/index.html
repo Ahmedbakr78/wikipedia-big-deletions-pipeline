@@ -15,6 +15,31 @@
   <title>Wiki Deletions Control Room</title>
   <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
   <link rel="manifest" href="manifest.webmanifest">
+  <script>
+    /* Apply the saved look before the first paint -- no theme flash on reload. */
+    (function () {
+      try {
+        var saved = JSON.parse(localStorage.getItem("wiki-deletions.settings.v1") || "{}");
+        var root = document.documentElement;
+        var theme = saved.theme || "system";
+        if (theme === "system") theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        root.dataset.theme = theme;
+        if (saved.accent) root.dataset.accent = saved.accent;
+        if (saved.density) root.dataset.density = saved.density;
+        if (saved.contrast) root.dataset.contrast = saved.contrast;
+        if (saved.corners) root.dataset.corners = saved.corners;
+        if (saved.font) root.dataset.font = saved.font;
+        if (saved.transparency === false) root.dataset.transparency = "off";
+        if (saved.motion === false) root.dataset.motion = "reduced";
+        if (saved.sidebarCollapsed) root.dataset.sidebar = "collapsed";
+        if (saved.fontScale) root.style.setProperty("--font-scale", String(saved.fontScale / 100));
+        if (saved.accent === "custom" && saved.accentCustom) {
+          root.style.setProperty("--accent", saved.accentCustom);
+          root.style.setProperty("--accent-strong", "color-mix(in srgb, " + saved.accentCustom + " 84%, black)");
+        }
+      } catch (error) { /* first visit or private mode */ }
+    })();
+  </script>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>

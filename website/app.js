@@ -758,6 +758,9 @@ function completeDemo() {
 function resetDemo() {
   pauseDemo();
   clearSession();
+  windowFilter = null;
+  const consoleSearch = $("#console-search");
+  if (consoleSearch) consoleSearch.value = "";
   demo.index = 0;
   demo.seen = 0;
   demo.kept = 0;
@@ -771,6 +774,7 @@ function resetDemo() {
   welcome.className = "console-line dim";
   welcome.textContent = "Pipeline reset. Press Start to stream the fallback records.";
   consoleEl.appendChild(welcome);
+  applyConsoleSearch();
   renderAll();
   updateDemoControls();
 }
@@ -1267,6 +1271,9 @@ const FEATURES = [
       { icon: "#i-check", title: "Mass removal", desc: ">= 80 % removed and >= 2 000 B catches targeted vandalism." },
       { icon: "#i-sliders", title: "Configurable", desc: "The threshold is a CLI option (--threshold) and a NiFi property, and a slider here." },
       { icon: "#i-clock", title: "Deterministic priority", desc: "big-deletion > page-blanked > mass-removal, in NiFi and Spark alike." },
+      { icon: "#i-plus", title: "Custom rules", desc: "Add your own minimum-bytes, minimum-percent or blank-page rule in the builder." },
+      { icon: "#i-code", title: "Rule test bench", desc: "See every rule checked in priority order for any oldlen/newlen pair." },
+      { icon: "#i-gauge", title: "Threshold presets", desc: "Compare 2 000 / 5 000 / 10 000 B with the records each would keep before choosing." },
     ],
   },
   {
@@ -1279,7 +1286,7 @@ const FEATURES = [
       { icon: "#i-layers", title: "Density and transparency", desc: "Comfortable or compact layout, frosted glass on or off." },
       { icon: "#i-zap", title: "Silent reload", desc: "Data updates in place -- no flicker, no entrance animations, no layout jump." },
       { icon: "#i-keyboard", title: "Command palette", desc: "Ctrl K or / to jump anywhere and run actions." },
-      { icon: "#i-code", title: "Keyboard shortcuts", desc: "1-6 views, T theme, P pipeline, S step, [ sidebar, M motion." },
+      { icon: "#i-code", title: "Keyboard shortcuts", desc: "1-7 views, T theme, P pipeline, S step, [ sidebar, M motion." },
       { icon: "#i-play", title: "Live simulator", desc: "Start, pause, step and reset, replaying the fallback at six speeds." },
       { icon: "#i-sliders", title: "Rules playground", desc: "Type oldlen and newlen and see instantly which rule fires and why." },
       { icon: "#i-clock", title: "Configurable window size", desc: "1, 5 or 15-minute tumbling windows for the demo tables." },
@@ -1293,7 +1300,14 @@ const FEATURES = [
       { icon: "#i-volume", title: "Sound with volume", desc: "A tiny click on kept alerts, with its own volume slider." },
       { icon: "#i-mobile", title: "Mobile ready", desc: "The sidebar becomes a drawer and a bottom nav appears below 960 px." },
       { icon: "#i-info", title: "Diagnostics", desc: "Version, storage used, demo records, alerts, theme and speed, one copy button." },
-      { icon: "#i-download", title: "Installable", desc: "Install the control room as an app from the browser (PWA manifest)." },
+      { icon: "#i-download", title: "Installable", desc: "Install the control room as an app from the browser (PWA manifest + offline cache)." },
+      { icon: "#i-star", title: "Pinned alerts", desc: "Star any alert to keep it, filter to pinned only, and it survives a reload." },
+      { icon: "#i-window", title: "Window drill-down", desc: "Click a window to open exactly its alerts, with a one-click clear." },
+      { icon: "#i-sort", title: "Top affected pages", desc: "A leaderboard across every window; click a page to search it in Alerts." },
+      { icon: "#i-search", title: "Console search", desc: "Find any line in the console and see the match count as it streams." },
+      { icon: "#i-search", title: "Settings search", desc: "Filter the Account controls by name in one keystroke." },
+      { icon: "#i-print", title: "Session report", desc: "Download a Markdown report of the run: config, summary, windows, pages and alerts." },
+      { icon: "#i-contrast", title: "High contrast", desc: "A stronger palette for both themes, with a contrast switch in Account." },
       { icon: "#i-shield", title: "No trackers", desc: "No external assets, fonts, analytics or network calls -- works offline." },
     ],
   },
@@ -1428,6 +1442,10 @@ const COMMANDS = [
   { label: "Start / pause the live pipeline", hint: "P", icon: "#i-play", run: () => { showView("pipeline"); toggleDemo(); } },
   { label: "Step one record", hint: "S", icon: "#i-step", run: () => { showView("pipeline"); stepDemo(); } },
   { label: "Reset the demo", hint: "Shift R", icon: "#i-reset", run: () => resetDemo() },
+  { label: "Finish the demo instantly", icon: "#i-zap", run: () => { showView("pipeline"); completeDemo(); } },
+  { label: "Toggle high contrast", icon: "#i-contrast", run: () => {
+    settings.contrast = settings.contrast === "high" ? "normal" : "high"; saveSettings(); applySettings(); syncControls();
+  } },
   { label: "Toggle animations", hint: "M", icon: "#i-zap", run: () => {
     settings.motion = !settings.motion; saveSettings(); applySettings(); syncControls();
   } },
@@ -1436,6 +1454,7 @@ const COMMANDS = [
   } },
   { label: "Export settings", icon: "#i-download", run: () => exportSettings() },
   { label: "Export alerts as JSON", icon: "#i-download", run: () => exportAlerts("json") },
+  { label: "Download session report", icon: "#i-print", run: () => sessionReport() },
   { label: "Copy diagnostics", icon: "#i-copy", run: () => copyDiagnostics() },
   { label: "Clear local data", icon: "#i-trash", run: () => clearLocalData() },
 ];
@@ -1562,7 +1581,7 @@ function exportBackup() {
 
 function mdCell(value) { return String(value).replace(/\|/g, "\\|"); }
 
-function sessionReport() {
+function buildSessionReport() {
   const stamp = `${new Date().toISOString().slice(0, 19).replace("T", " ")} UTC`;
   const lines = [];
   const push = (...rows) => lines.push(...rows);
@@ -1605,7 +1624,11 @@ function sessionReport() {
     push(`| ${timeLabel(alert.timestamp)} | ${mdCell(alert.title)} | ${mdCell(reason)} | ${humanBytes(alert.removed)} |`);
   }
   push("", "---", "", "Aggregates only -- no editor handles, names or IP addresses.", "");
-  download("wiki-deletions-session.md", lines.join("\n"), "text/markdown");
+  return lines.join("\n");
+}
+
+function sessionReport() {
+  download("wiki-deletions-session.md", buildSessionReport(), "text/markdown");
   toast("Session report downloaded");
 }
 
@@ -1936,12 +1959,15 @@ function bindEvents() {
       consoleEl.dataset.filter = seg.dataset.console;
     });
   }
+  $("#console-search").addEventListener("input", applyConsoleSearch);
 
   // alerts explorer
   $("#alert-search").addEventListener("input", renderAlerts);
   $("#alert-sort").addEventListener("change", renderAlerts);
   $("#alert-min-bytes").addEventListener("input", renderAlerts);
   $("#alert-page-size").addEventListener("change", renderAlerts);
+  $("#alert-pinned-filter").addEventListener("click", () => { pinnedOnly = !pinnedOnly; renderAlerts(); });
+  $("#alert-window-clear").addEventListener("click", () => { windowFilter = null; renderAlerts(); });
   $("#alert-dir").addEventListener("click", () => {
     alertDir = alertDir === "desc" ? "asc" : "desc";
     $("#alert-dir use").setAttribute("href", alertDir === "desc" ? "#i-arrow-down" : "#i-arrow-up");
@@ -1978,6 +2004,7 @@ function bindEvents() {
   $("#settings-import-btn").addEventListener("click", () => $("#settings-import").click());
   $("#settings-import").addEventListener("change", (event) => { const file = event.target.files[0]; if (file) importSettings(file); event.target.value = ""; });
   $("#backup-export").addEventListener("click", exportBackup);
+  $("#report-export").addEventListener("click", sessionReport);
   $("#reset-settings").addEventListener("click", resetSettings);
   $("#clear-data").addEventListener("click", clearLocalData);
   $("#copy-diagnostics").addEventListener("click", copyDiagnostics);
@@ -2065,6 +2092,11 @@ function init() {
   showView(location.hash ? location.hash.slice(1) : settings.defaultView, { push: false });
   renderAll();
   updateDemoControls();
+  if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("sw.js").catch(() => {});
+    });
+  }
 }
 
 if (typeof document !== "undefined") init();

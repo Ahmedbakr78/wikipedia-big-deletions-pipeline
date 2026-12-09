@@ -197,6 +197,29 @@ def test_sidebar_links_every_local_view(html):
     assert "localhost:4040" in html
 
 
+def test_power_tools_are_wired(html, css, js):
+    """Console search, window drill-down, leaderboard, pins and the session report."""
+    for needle in ('id="console-search"', 'id="console-search-count"',
+                   'id="page-leaderboard"', 'id="leaderboard-count"',
+                   'id="alert-window-filter"', 'id="alert-window-clear"',
+                   'id="alert-window-label"', 'id="alert-pinned-filter"',
+                   'id="pinned-count"', 'id="report-export"'):
+        assert needle in html, needle
+    for needle in (".leaderboard", ".leader-row", ".filter-banner", ".pin-btn.active", ".console-search"):
+        assert needle in css, needle
+    for needle in ("function renderPageLeaderboard", "function applyConsoleSearch",
+                   "function buildSessionReport", "function togglePin", "PINS_KEY"):
+        assert needle in js, needle
+    # offline install support
+    assert (SITE / "sw.js").is_file()
+    assert "serviceWorker" in js
+    assert "navigator.serviceWorker.register" in js
+    # the catalogue advertises them too
+    for needle in ("Pinned alerts", "Window drill-down", "Top affected pages",
+                   "Console search", "Session report"):
+        assert needle in js, needle
+
+
 NODE = shutil.which("node")
 needs_node = pytest.mark.skipif(NODE is None, reason="Node.js is not installed")
 
