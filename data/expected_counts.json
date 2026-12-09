@@ -1,12 +1,12 @@
 {
-  "total": 50000,
-  "kept": 82,
-  "dropped": 49918,
+  "total": 100000,
+  "kept": 169,
+  "dropped": 99831,
   "malformed": 0,
   "reasons": {
-    "big-deletion": 72,
-    "page-blanked": 2,
-    "mass-removal": 8
+    "big-deletion": 150,
+    "mass-removal": 16,
+    "page-blanked": 3
   },
   "alerts": [
     {
@@ -494,6 +494,522 @@
       "title": "2026 Iran war",
       "deletions": 1,
       "bytes_removed": 23846
+    },
+    {
+      "window_start": "2026-12-09T09:40:00+00:00",
+      "title": "Rowing at the 2025 Summer World University Games \u2013 Men's coxless four",
+      "deletions": 1,
+      "bytes_removed": 11641
+    },
+    {
+      "window_start": "2026-12-09T09:40:00+00:00",
+      "title": "2022\u201323 Oklahoma City Thunder season",
+      "deletions": 1,
+      "bytes_removed": 10073
+    },
+    {
+      "window_start": "2026-12-09T09:45:00+00:00",
+      "title": "Rowing at the 2025 Summer World University Games \u2013 Men's single sculls",
+      "deletions": 1,
+      "bytes_removed": 15580
+    },
+    {
+      "window_start": "2026-12-09T10:05:00+00:00",
+      "title": "Aesop's Fables (film series)",
+      "deletions": 1,
+      "bytes_removed": 5056
+    },
+    {
+      "window_start": "2026-12-09T10:10:00+00:00",
+      "title": "Rowing at the 2025 Summer World University Games",
+      "deletions": 1,
+      "bytes_removed": 21066
+    },
+    {
+      "window_start": "2026-12-09T10:20:00+00:00",
+      "title": "Defence Security Division",
+      "deletions": 1,
+      "bytes_removed": 5604
+    },
+    {
+      "window_start": "2026-12-09T10:30:00+00:00",
+      "title": "List of Indian representatives at international male beauty pageants",
+      "deletions": 1,
+      "bytes_removed": 10488
+    },
+    {
+      "window_start": "2026-12-09T10:35:00+00:00",
+      "title": "TWISTEX",
+      "deletions": 1,
+      "bytes_removed": 13125
+    },
+    {
+      "window_start": "2026-12-09T10:35:00+00:00",
+      "title": "Filipino language",
+      "deletions": 1,
+      "bytes_removed": 7261
+    },
+    {
+      "window_start": "2026-12-09T10:50:00+00:00",
+      "title": "Flock Safety",
+      "deletions": 1,
+      "bytes_removed": 73072
+    },
+    {
+      "window_start": "2026-12-09T11:00:00+00:00",
+      "title": "List of New Warriors issues",
+      "deletions": 1,
+      "bytes_removed": 3886
+    },
+    {
+      "window_start": "2026-12-09T11:15:00+00:00",
+      "title": "Gail Miller (businesswoman)",
+      "deletions": 1,
+      "bytes_removed": 31458
+    },
+    {
+      "window_start": "2026-12-09T11:15:00+00:00",
+      "title": "2026 Iran war",
+      "deletions": 1,
+      "bytes_removed": 27672
+    },
+    {
+      "window_start": "2026-12-09T11:20:00+00:00",
+      "title": "My Death, My Decision",
+      "deletions": 1,
+      "bytes_removed": 7924
+    },
+    {
+      "window_start": "2026-12-09T11:30:00+00:00",
+      "title": "List of LGBTQ characters in soap operas",
+      "deletions": 1,
+      "bytes_removed": 6416
+    },
+    {
+      "window_start": "2026-12-09T11:35:00+00:00",
+      "title": "2026 Iran war",
+      "deletions": 1,
+      "bytes_removed": 8961
+    },
+    {
+      "window_start": "2026-12-09T11:40:00+00:00",
+      "title": "List of Anseriformes",
+      "deletions": 1,
+      "bytes_removed": 15157
+    },
+    {
+      "window_start": "2026-12-09T11:45:00+00:00",
+      "title": "Eternal Sunshine Deluxe: Brighter Days Ahead",
+      "deletions": 1,
+      "bytes_removed": 34961
+    },
+    {
+      "window_start": "2026-12-09T12:00:00+00:00",
+      "title": "2026 Iran war",
+      "deletions": 1,
+      "bytes_removed": 11489
+    },
+    {
+      "window_start": "2026-12-09T12:15:00+00:00",
+      "title": "2026 Iran war",
+      "deletions": 1,
+      "bytes_removed": 8102
+    },
+    {
+      "window_start": "2026-12-09T12:25:00+00:00",
+      "title": "2026 Iran war",
+      "deletions": 1,
+      "bytes_removed": 6815
+    },
+    {
+      "window_start": "2026-12-09T12:25:00+00:00",
+      "title": "Hammer Smashed Face (song)",
+      "deletions": 1,
+      "bytes_removed": 4638
+    },
+    {
+      "window_start": "2026-12-09T12:30:00+00:00",
+      "title": "2026 Iran war",
+      "deletions": 1,
+      "bytes_removed": 7737
+    },
+    {
+      "window_start": "2026-12-09T12:35:00+00:00",
+      "title": "Pansk\u00e1 sk\u00e1la",
+      "deletions": 1,
+      "bytes_removed": 5001
+    },
+    {
+      "window_start": "2026-12-09T12:40:00+00:00",
+      "title": "Drew Pavlou",
+      "deletions": 1,
+      "bytes_removed": 9402
+    },
+    {
+      "window_start": "2026-12-09T12:40:00+00:00",
+      "title": "2026 Iran war",
+      "deletions": 1,
+      "bytes_removed": 9266
+    },
+    {
+      "window_start": "2026-12-09T12:40:00+00:00",
+      "title": "2009\u201310 Leeds United F.C. season",
+      "deletions": 1,
+      "bytes_removed": 6568
+    },
+    {
+      "window_start": "2026-12-09T12:45:00+00:00",
+      "title": "Syrian Ground Forces",
+      "deletions": 1,
+      "bytes_removed": 80996
+    },
+    {
+      "window_start": "2026-12-09T12:45:00+00:00",
+      "title": "Pansk\u00e1 sk\u00e1la",
+      "deletions": 1,
+      "bytes_removed": 5001
+    },
+    {
+      "window_start": "2026-12-09T12:55:00+00:00",
+      "title": "Icelandic Glacial",
+      "deletions": 1,
+      "bytes_removed": 7112
+    },
+    {
+      "window_start": "2026-12-09T13:05:00+00:00",
+      "title": "S5 (modal logic)",
+      "deletions": 1,
+      "bytes_removed": 6843
+    },
+    {
+      "window_start": "2026-12-09T13:35:00+00:00",
+      "title": "Cities and provinces of Vietnam",
+      "deletions": 1,
+      "bytes_removed": 7386
+    },
+    {
+      "window_start": "2026-12-09T13:40:00+00:00",
+      "title": "Farhad Atrushi",
+      "deletions": 1,
+      "bytes_removed": 31
+    },
+    {
+      "window_start": "2026-12-09T13:45:00+00:00",
+      "title": "2009\u201310 Leeds United F.C. season",
+      "deletions": 1,
+      "bytes_removed": 30561
+    },
+    {
+      "window_start": "2026-12-09T13:45:00+00:00",
+      "title": "Jackie Jackson",
+      "deletions": 1,
+      "bytes_removed": 24207
+    },
+    {
+      "window_start": "2026-12-09T13:45:00+00:00",
+      "title": "Jackson 5ive (TV series)",
+      "deletions": 1,
+      "bytes_removed": 24207
+    },
+    {
+      "window_start": "2026-12-09T13:45:00+00:00",
+      "title": "List of songs recorded by the Jackson 5",
+      "deletions": 1,
+      "bytes_removed": 24207
+    },
+    {
+      "window_start": "2026-12-09T13:45:00+00:00",
+      "title": "The Jackson 5 discography",
+      "deletions": 1,
+      "bytes_removed": 24207
+    },
+    {
+      "window_start": "2026-12-09T13:45:00+00:00",
+      "title": "The Jacksons: A Family Dynasty",
+      "deletions": 1,
+      "bytes_removed": 24207
+    },
+    {
+      "window_start": "2026-12-09T13:45:00+00:00",
+      "title": "The Jacksons: An American Dream",
+      "deletions": 1,
+      "bytes_removed": 24207
+    },
+    {
+      "window_start": "2026-12-09T13:45:00+00:00",
+      "title": "Lion and Sun",
+      "deletions": 1,
+      "bytes_removed": 11940
+    },
+    {
+      "window_start": "2026-12-09T13:50:00+00:00",
+      "title": "Sports governing body",
+      "deletions": 1,
+      "bytes_removed": 73274
+    },
+    {
+      "window_start": "2026-12-09T13:55:00+00:00",
+      "title": "Syrian Ground Forces",
+      "deletions": 1,
+      "bytes_removed": 121668
+    },
+    {
+      "window_start": "2026-12-09T13:55:00+00:00",
+      "title": "Jermaine Jackson",
+      "deletions": 1,
+      "bytes_removed": 24207
+    },
+    {
+      "window_start": "2026-12-09T13:55:00+00:00",
+      "title": "Marlon Jackson",
+      "deletions": 1,
+      "bytes_removed": 24207
+    },
+    {
+      "window_start": "2026-12-09T13:55:00+00:00",
+      "title": "Randy Jackson (Jacksons singer)",
+      "deletions": 1,
+      "bytes_removed": 24207
+    },
+    {
+      "window_start": "2026-12-09T13:55:00+00:00",
+      "title": "Tito Jackson",
+      "deletions": 1,
+      "bytes_removed": 24207
+    },
+    {
+      "window_start": "2026-12-09T13:55:00+00:00",
+      "title": "Zendaya",
+      "deletions": 1,
+      "bytes_removed": 8745
+    },
+    {
+      "window_start": "2026-12-09T14:00:00+00:00",
+      "title": "Syrian Ground Forces",
+      "deletions": 1,
+      "bytes_removed": 5398
+    },
+    {
+      "window_start": "2026-12-09T14:05:00+00:00",
+      "title": "Bankhandhi Mishra",
+      "deletions": 1,
+      "bytes_removed": 15354
+    },
+    {
+      "window_start": "2026-12-09T14:05:00+00:00",
+      "title": "One Direction",
+      "deletions": 1,
+      "bytes_removed": 6425
+    },
+    {
+      "window_start": "2026-12-09T14:05:00+00:00",
+      "title": "Ke\u015fkek",
+      "deletions": 1,
+      "bytes_removed": 5947
+    },
+    {
+      "window_start": "2026-12-09T14:10:00+00:00",
+      "title": "Barangay 143",
+      "deletions": 1,
+      "bytes_removed": 16227
+    },
+    {
+      "window_start": "2026-12-09T14:15:00+00:00",
+      "title": "Italian poetry",
+      "deletions": 1,
+      "bytes_removed": 9056
+    },
+    {
+      "window_start": "2026-12-09T14:20:00+00:00",
+      "title": "Death with Dignity National Center",
+      "deletions": 1,
+      "bytes_removed": 5125
+    },
+    {
+      "window_start": "2026-12-09T14:25:00+00:00",
+      "title": "Guanghua School of Management",
+      "deletions": 1,
+      "bytes_removed": 12436
+    },
+    {
+      "window_start": "2026-12-09T14:25:00+00:00",
+      "title": "Scorched earth",
+      "deletions": 1,
+      "bytes_removed": 6194
+    },
+    {
+      "window_start": "2026-12-09T14:25:00+00:00",
+      "title": "Niardo",
+      "deletions": 1,
+      "bytes_removed": 5484
+    },
+    {
+      "window_start": "2026-12-09T14:35:00+00:00",
+      "title": "Archery Australia",
+      "deletions": 1,
+      "bytes_removed": 5051
+    },
+    {
+      "window_start": "2026-12-09T14:50:00+00:00",
+      "title": "The Simpsons: The Movie",
+      "deletions": 1,
+      "bytes_removed": 4294
+    },
+    {
+      "window_start": "2026-12-09T15:00:00+00:00",
+      "title": "Pleccative number",
+      "deletions": 1,
+      "bytes_removed": 3696
+    },
+    {
+      "window_start": "2026-12-09T15:15:00+00:00",
+      "title": "Bapulapadu",
+      "deletions": 1,
+      "bytes_removed": 4183
+    },
+    {
+      "window_start": "2026-12-09T15:20:00+00:00",
+      "title": "Turkey\u2013United States relations",
+      "deletions": 1,
+      "bytes_removed": 19566
+    },
+    {
+      "window_start": "2026-12-09T15:20:00+00:00",
+      "title": "Mesenteric pseudocyst",
+      "deletions": 1,
+      "bytes_removed": 3580
+    },
+    {
+      "window_start": "2026-12-09T15:30:00+00:00",
+      "title": "Roger Gastman",
+      "deletions": 1,
+      "bytes_removed": 14471
+    },
+    {
+      "window_start": "2026-12-09T15:35:00+00:00",
+      "title": "Simone Deveaux",
+      "deletions": 1,
+      "bytes_removed": 8374
+    },
+    {
+      "window_start": "2026-12-09T15:40:00+00:00",
+      "title": "Lowndes High School",
+      "deletions": 2,
+      "bytes_removed": 13555
+    },
+    {
+      "window_start": "2026-12-09T15:45:00+00:00",
+      "title": "Chinese Taipei national football team results",
+      "deletions": 1,
+      "bytes_removed": 17038
+    },
+    {
+      "window_start": "2026-12-09T15:45:00+00:00",
+      "title": "Lowndes High School",
+      "deletions": 1,
+      "bytes_removed": 6815
+    },
+    {
+      "window_start": "2026-12-09T15:55:00+00:00",
+      "title": "Tallmadge, Ohio",
+      "deletions": 1,
+      "bytes_removed": 39905
+    },
+    {
+      "window_start": "2026-12-09T16:00:00+00:00",
+      "title": "Chinese Taipei national football team results",
+      "deletions": 1,
+      "bytes_removed": 46253
+    },
+    {
+      "window_start": "2026-12-09T16:00:00+00:00",
+      "title": "Lowndes High School",
+      "deletions": 1,
+      "bytes_removed": 6815
+    },
+    {
+      "window_start": "2026-12-09T16:05:00+00:00",
+      "title": "The Leith Agency",
+      "deletions": 1,
+      "bytes_removed": 15697
+    },
+    {
+      "window_start": "2026-12-09T16:05:00+00:00",
+      "title": "Lowndes High School",
+      "deletions": 1,
+      "bytes_removed": 6815
+    },
+    {
+      "window_start": "2026-12-09T16:15:00+00:00",
+      "title": "Blitz Wolf",
+      "deletions": 1,
+      "bytes_removed": 8793
+    },
+    {
+      "window_start": "2026-12-09T16:15:00+00:00",
+      "title": "The Simpsons: The Movie",
+      "deletions": 1,
+      "bytes_removed": 4550
+    },
+    {
+      "window_start": "2026-12-09T16:20:00+00:00",
+      "title": "Yenching Program",
+      "deletions": 1,
+      "bytes_removed": 5470
+    },
+    {
+      "window_start": "2026-12-09T16:25:00+00:00",
+      "title": "Yenching Academy",
+      "deletions": 1,
+      "bytes_removed": 28351
+    },
+    {
+      "window_start": "2026-12-09T16:30:00+00:00",
+      "title": "TeamCity",
+      "deletions": 1,
+      "bytes_removed": 5583
+    },
+    {
+      "window_start": "2026-12-09T16:30:00+00:00",
+      "title": "Real Valladolid",
+      "deletions": 1,
+      "bytes_removed": 5215
+    },
+    {
+      "window_start": "2026-12-09T16:50:00+00:00",
+      "title": "Who is a Jew?",
+      "deletions": 1,
+      "bytes_removed": 6245
+    },
+    {
+      "window_start": "2026-12-09T16:55:00+00:00",
+      "title": "Mostafizur Rahman (Major General)",
+      "deletions": 1,
+      "bytes_removed": 6430
+    },
+    {
+      "window_start": "2026-12-09T17:00:00+00:00",
+      "title": "The Hobbit (film series)",
+      "deletions": 1,
+      "bytes_removed": 5817
+    },
+    {
+      "window_start": "2026-12-09T17:00:00+00:00",
+      "title": "\u0391-D2PV",
+      "deletions": 1,
+      "bytes_removed": 3891
+    },
+    {
+      "window_start": "2026-12-09T17:15:00+00:00",
+      "title": "Gulzar Azmi",
+      "deletions": 1,
+      "bytes_removed": 8507
+    },
+    {
+      "window_start": "2026-12-09T17:20:00+00:00",
+      "title": "Toryn Green",
+      "deletions": 1,
+      "bytes_removed": 5762
     }
   ]
 }
