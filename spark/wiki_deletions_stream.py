@@ -45,6 +45,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import signal
 import sys
 from datetime import datetime, timezone
 
@@ -145,11 +146,21 @@ def build_spark(args: argparse.Namespace) -> SparkSession:
         # console labels match the timestamps in NiFi/Kafka.
         .config("spark.sql.session.timeZone", "UTC")
         .config("spark.sql.streaming.forceDeleteTempCheckpointLocation", "true")
+        # On Ctrl+C let the JVM shutdown hook close the open windows gracefully
+        # instead of killing a micro-batch halfway through.
+        .config("spark.sql.streaming.stopGracefullyOnShutdown", "true")
     )
     if args.master:
         builder = builder.master(args.master)
     spark = builder.getOrCreate()
     spark.sparkContext.setLogLevel("WARN")
+    # PySpark installs a SIGINT handler that calls cancelAllJobs() through
+    # py4j *from the signal handler*. During a Ctrl+C shutdown the JVM is
+    # already closing the gateway, so that call fails with a scary reentrant
+    # read traceback. Use the plain Python handler instead: it only raises
+    # KeyboardInterrupt, and run_streaming() stops the queries from the main
+    # thread.
+    signal.signal(signal.SIGINT, signal.default_int_handler)
     return spark
 
 
@@ -390,13 +401,43 @@ def run_streaming(spark: SparkSession, args: argparse.Namespace) -> None:
     print(f" Checkpoints: {args.checkpoint_root}/pages , {args.checkpoint_root}/totals")
     print(" Press Ctrl+C to stop.\n")
 
+    stop_requested: list[bool] = []
+
+    def request_stop(signum: int, frame: object) -> None:
+        # Never raise from the signal handler: the wait below blocks inside a
+        # py4j socket read, and a KeyboardInterrupt there prints a scary
+        # traceback while the JVM is shutting down. Just record the request;
+        # the one-second wait loop notices it and stops the queries from the
+        # main thread.
+        stop_requested.append(True)
+
+    previous = signal.signal(signal.SIGINT, request_stop)
     try:
-        spark.streams.awaitAnyTermination()
+        while not stop_requested:
+            if spark.streams.awaitAnyTermination(timeout=1):
+                break
     except KeyboardInterrupt:
-        print("\n Stopping queries ...")
+        pass
+    except Exception:
+        # The JVM can close the gateway during a normal Ctrl+C shutdown; only
+        # swallow that when we actually asked to stop.
+        if not stop_requested:
+            raise
     finally:
+        signal.signal(signal.SIGINT, previous)
+        # Stop from the main thread only; if the JVM is already shutting down
+        # the gateway can be gone, and a failed stop must not print a
+        # traceback on top of a normal Ctrl+C.
         for query in spark.streams.active:
-            query.stop()
+            try:
+                query.stop()
+            except Exception:
+                pass
+        try:
+            spark.stop()
+        except Exception:
+            pass
+        print(" Stopped.")
 
 
 # ---------------------------------------------------------------------------
