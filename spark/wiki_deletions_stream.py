@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# احمد ابوبكر حنفى عبدالخالق
 """
 Wikipedia Big Deletions Alert -- Spark Structured Streaming consumer.
 
@@ -13,10 +14,11 @@ What the job does
 2. Parses every message with an **explicit schema** (``from_json``).
 3. Re-applies the alert rules defensively (a producer bug must not flood the
    console) and derives a human-readable alert reason.
-4. Computes two **windowed aggregations** with a watermark:
+4. Computes three **windowed aggregations** with a watermark:
 
    * per page   -- deletions, bytes removed, distinct editors
    * per window -- totals for the whole window
+   * per editor -- counts per one-way editor key (never a handle)
 
 5. Prints the top-N most affected pages per window in ``append`` mode: a
    window is printed exactly once, after the watermark has closed it.
@@ -115,12 +117,20 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     )
     parser.add_argument("--top-n", type=int, default=rules.DEFAULT_TOP_N, help="pages per window")
     parser.add_argument(
-        "--trigger", default="20 seconds",
+        "--trigger", default="10 seconds",
         help="micro-batch interval (processingTime trigger)",
     )
     parser.add_argument(
+        "--max-offsets-per-trigger", type=int, default=10_000,
+        help="cap records per micro-batch (0 = no cap); keeps latency flat on a backlog",
+    )
+    parser.add_argument(
+        "--shuffle-partitions", type=int, default=4,
+        help="shuffle partitions for the windowed aggregations",
+    )
+    parser.add_argument(
         "--checkpoint-root", default="./checkpoints",
-        help="parent folder for the two checkpoint directories",
+        help="parent folder for the checkpoint directories",
     )
     parser.add_argument(
         "--replay", metavar="FALLBACK_JSON", default=None,
@@ -141,11 +151,14 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 def build_spark(args: argparse.Namespace) -> SparkSession:
     builder = (
         SparkSession.builder.appName("WikiBigDeletionsAlert")
-        .config("spark.sql.shuffle.partitions", "4")
+        .config("spark.sql.shuffle.partitions", str(max(1, args.shuffle_partitions)))
         # MediaWiki timestamps are UTC; make Spark's windows UTC too so the
         # console labels match the timestamps in NiFi/Kafka.
         .config("spark.sql.session.timeZone", "UTC")
         .config("spark.sql.streaming.forceDeleteTempCheckpointLocation", "true")
+        # AQE coalesces the small micro-batch shuffles -- less overhead per batch.
+        .config("spark.sql.adaptive.enabled", "true")
+        .config("spark.sql.adaptive.coalescePartitions.enabled", "true")
         # On Ctrl+C let the JVM shutdown hook close the open windows gracefully
         # instead of killing a micro-batch halfway through.
         .config("spark.sql.streaming.stopGracefullyOnShutdown", "true")
@@ -249,6 +262,24 @@ def window_aggregates(alerts: DataFrame, window: str) -> DataFrame:
     )
 
 
+def editor_aggregates(alerts: DataFrame, window: str) -> DataFrame:
+    """Big deletions per editor inside each tumbling window.
+
+    This is the assignment's "per user" count. It groups by the one-way
+    ``editor_key`` -- never by the handle -- so the console can report editor
+    aggregates (how many editors, how concentrated the deletions are) without
+    printing anything that identifies a person.
+    """
+    return (
+        alerts.groupBy(F.window("event_ts", window).alias("event_window"), "editor_key")
+        .agg(
+            F.count(F.lit(1)).alias("deletions"),
+            F.sum(-F.col("delta")).alias("bytes_removed"),
+            F.approx_count_distinct("title").alias("pages"),
+        )
+    )
+
+
 # ---------------------------------------------------------------------------
 # Console rendering
 # ---------------------------------------------------------------------------
@@ -339,20 +370,54 @@ def print_window_batch(batch_df: DataFrame, batch_id: int) -> None:
     print()
 
 
+def print_editor_batch(batch_df: DataFrame, batch_id: int) -> None:
+    """Per-window editor aggregates -- counts only, never a handle."""
+    if batch_df.isEmpty():
+        return
+
+    rows = (
+        batch_df.groupBy("event_window")
+        .agg(
+            F.count(F.lit(1)).alias("editors"),
+            F.sum("deletions").alias("alerts"),
+            F.max("deletions").alias("busiest"),
+        )
+        .orderBy(F.col("event_window").asc())
+        .collect()
+    )
+    if not rows:
+        return
+
+    print()
+    print(LINE)
+    print(f" EDITOR SUMMARY  |  batch {batch_id}  |  counts only, no handles")
+    print(THIN)
+    print(f" {'WINDOW':<20} {'EDITORS':>8} {'ALERTS':>7} {'MAX/EDITOR':>11}")
+    for row in rows:
+        print(
+            f" {window_label(row.event_window):<20} {row.editors:>8} "
+            f"{row.alerts:>7} {row.busiest:>11}"
+        )
+    print(LINE)
+    print()
+
+
 # ---------------------------------------------------------------------------
 # Streaming
 # ---------------------------------------------------------------------------
 
 
 def read_kafka(spark: SparkSession, args: argparse.Namespace) -> DataFrame:
-    return (
+    reader = (
         spark.readStream.format("kafka")
         .option("kafka.bootstrap.servers", args.brokers)
         .option("subscribe", args.topic)
         .option("startingOffsets", args.starting_offsets)
         .option("failOnDataLoss", "false")
-        .load()
     )
+    if args.max_offsets_per_trigger and args.max_offsets_per_trigger > 0:
+        reader = reader.option("maxOffsetsPerTrigger", str(args.max_offsets_per_trigger))
+    return reader.load()
 
 
 def run_streaming(spark: SparkSession, args: argparse.Namespace) -> None:
@@ -378,6 +443,7 @@ def run_streaming(spark: SparkSession, args: argparse.Namespace) -> None:
 
     pages = page_aggregates(alerts, args.window)
     totals = window_aggregates(alerts, args.window)
+    editors = editor_aggregates(alerts, args.window)
 
     pages_query = (
         pages.writeStream.outputMode("append")
@@ -397,8 +463,20 @@ def run_streaming(spark: SparkSession, args: argparse.Namespace) -> None:
         .start()
     )
 
-    print(f" Started: {pages_query.name} and {totals_query.name}")
-    print(f" Checkpoints: {args.checkpoint_root}/pages , {args.checkpoint_root}/totals")
+    editors_query = (
+        editors.writeStream.outputMode("append")
+        .foreachBatch(print_editor_batch)
+        .option("checkpointLocation", f"{args.checkpoint_root}/editors")
+        .trigger(processingTime=args.trigger)
+        .queryName("editor-summary")
+        .start()
+    )
+
+    print(f" Started: {pages_query.name}, {totals_query.name} and {editors_query.name}")
+    print(
+        f" Checkpoints: {args.checkpoint_root}/pages , {args.checkpoint_root}/totals"
+        f" , {args.checkpoint_root}/editors"
+    )
     print(" Press Ctrl+C to stop.\n")
 
     stop_requested: list[bool] = []
@@ -468,9 +546,10 @@ def run_replay(spark: SparkSession, args: argparse.Namespace) -> int:
         )
     )
 
-    alerts = clean_alerts(raw, args.threshold)
+    alerts = clean_alerts(raw, args.threshold).cache()
     pages = page_aggregates(alerts, args.window)
     totals = window_aggregates(alerts, args.window)
+    editors = editor_aggregates(alerts, args.window)
 
     print()
     print(LINE)
@@ -479,6 +558,7 @@ def run_replay(spark: SparkSession, args: argparse.Namespace) -> int:
 
     print_page_batch(pages, 0, args.top_n)
     print_window_batch(totals, 0)
+    print_editor_batch(editors, 0)
 
     if args.json:
         summary = {

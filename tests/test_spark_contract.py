@@ -1,3 +1,4 @@
+# احمد ابوبكر حنفى عبدالخالق
 """Contract tests for the Spark stage that run without Java.
 
 They assert the script keeps the shape the assignment requires (Kafka source,
@@ -58,6 +59,14 @@ def test_privacy_editor_handles_are_hashed_and_dropped():
     assert "sha2" in STREAM
     assert 'drop("user"' in STREAM
     assert "approx_count_distinct" in STREAM
+
+
+def test_counts_big_deletions_per_editor_without_naming_them():
+    # the assignment's "per user" count: an explicit groupBy on the one-way key
+    assert "def editor_aggregates" in STREAM
+    assert 'groupBy(F.window("event_ts", window).alias("event_window"), "editor_key")' in STREAM
+    # the console shows counts only, never a handle
+    assert "counts only, no handles" in STREAM
 
 
 def test_replay_reads_the_multiline_fallback():
