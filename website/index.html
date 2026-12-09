@@ -74,6 +74,7 @@
     <symbol id="i-arrow-down" viewBox="0 0 24 24"><path d="M12 4v16"/><path d="m5.5 13.5 6.5 6.5 6.5-6.5"/></symbol>
     <symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="M12 20V4"/><path d="M5.5 10.5 12 4l6.5 6.5"/></symbol>
     <symbol id="i-print" viewBox="0 0 24 24"><path d="M7 8V3.5h10V8"/><rect x="3.5" y="8" width="17" height="8" rx="2"/><path d="M7 14h10v6.5H7V14Z"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3.6 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.5 9.8l5.9-.9L12 3.6Z"/></symbol>
     <symbol id="i-sparkles" viewBox="0 0 24 24"><path d="M11 3.5 12.6 8.4 17.5 10l-4.9 1.6L11 16.5l-1.6-4.9L4.5 10l4.9-1.6L11 3.5Z"/><path d="m18 14 .9 2.6 2.6.9-2.6.9L18 21l-.9-2.6-2.6-.9 2.6-.9L18 14Z"/></symbol>
   </svg>
 
@@ -429,6 +430,11 @@
               <div class="console" id="console" role="log" aria-live="off" aria-label="Simulated pipeline console">
                 <p class="console-line dim">Press <strong>Start</strong> to stream the fallback records through the pipeline.</p>
               </div>
+              <label class="field search console-search">
+                <svg class="icon"><use href="#i-search"/></svg>
+                <input id="console-search" type="search" placeholder="Find in console&hellip;" autocomplete="off">
+                <span class="console-search-count" id="console-search-count"></span>
+              </label>
             </article>
 
             <article class="card">
@@ -445,7 +451,7 @@
           </div>
 
           <article class="card">
-            <div class="card-head"><h2><svg class="icon"><use href="#i-clock"/></svg>Windows</h2><span class="chip">5-minute tumbling &middot; watermark 10 min</span></div>
+            <div class="card-head"><h2><svg class="icon"><use href="#i-clock"/></svg>Windows</h2><span class="chip" id="window-chip">5-minute tumbling &middot; watermark 10 min</span></div>
             <div class="chart" id="window-chart"><p class="empty-row">Aggregates appear here as windows close.</p></div>
             <div class="table-wrap">
               <table class="table stack" id="window-table">
@@ -453,6 +459,12 @@
                 <tbody><tr class="empty-row"><td colspan="5">No windows closed yet.</td></tr></tbody>
               </table>
             </div>
+          </article>
+
+          <article class="card">
+            <div class="card-head"><h2><svg class="icon"><use href="#i-sort"/></svg>Top affected pages</h2><span class="chip" id="leaderboard-count">0 pages</span></div>
+            <p class="card-sub">Ranked across every closed window. Click a page to search it in Alerts.</p>
+            <div class="leaderboard" id="page-leaderboard"><p class="empty-row">No pages yet.</p></div>
           </article>
         </section>
 
@@ -464,6 +476,12 @@
               <p class="view-sub">Every record kept by the filter. Aggregates only &mdash; editor handles are never stored or shown.</p>
             </div>
             <span class="chip" id="alerts-count-chip">0 alerts</span>
+          </div>
+
+          <div class="filter-banner" id="alert-window-filter" hidden>
+            <svg class="icon"><use href="#i-window"/></svg>
+            <span>Only window <strong id="alert-window-label"></strong></span>
+            <button class="btn small" type="button" id="alert-window-clear"><svg class="icon"><use href="#i-close"/></svg>Clear</button>
           </div>
 
           <div class="toolbar card">
@@ -483,6 +501,7 @@
               <button type="button" class="seg" data-reason="custom">Custom</button>
             </div>
             <div class="toolbar-group">
+              <button class="btn" type="button" id="alert-pinned-filter" aria-pressed="false"><svg class="icon"><use href="#i-star"/></svg>Pinned<span class="nav-count" id="pinned-count">0</span></button>
               <label class="field inline"><span>Show</span>
                 <select id="alert-page-size">
                   <option value="10">10</option>
@@ -809,6 +828,14 @@
                 </select>
               </div>
               <div class="setting">
+                <div class="setting-label"><strong><svg class="icon"><use href="#i-clock"/></svg>Aggregation window</strong><small>Tumbling window for the demo tables (same as Spark <code>--window</code>). Changing it resets the demo.</small></div>
+                <div class="segmented" id="window-seg" role="group" aria-label="Aggregation window">
+                  <button type="button" class="seg" data-window="1">1 min</button>
+                  <button type="button" class="seg" data-window="5">5 min</button>
+                  <button type="button" class="seg" data-window="15">15 min</button>
+                </div>
+              </div>
+              <div class="setting">
                 <div class="setting-label"><strong><svg class="icon"><use href="#i-alert"/></svg>Alert threshold</strong><small>Big-deletion cutoff: <span id="threshold-label">5000</span> B (1 000 - 20 000). Changing it resets the demo.</small></div>
                 <div class="threshold-control"><input type="range" id="threshold-range" min="1000" max="20000" step="500" value="5000" aria-label="Alert threshold"></div>
               </div>
@@ -850,6 +877,7 @@
                 <button class="btn" type="button" id="settings-import-btn"><svg class="icon"><use href="#i-upload"/></svg>Import settings</button>
                 <input type="file" id="settings-import" accept="application/json" hidden>
                 <button class="btn" type="button" id="alerts-export"><svg class="icon"><use href="#i-download"/></svg>Export alerts</button>
+                <button class="btn" type="button" id="report-export"><svg class="icon"><use href="#i-print"/></svg>Session report</button>
                 <button class="btn" type="button" id="backup-export"><svg class="icon"><use href="#i-save"/></svg>Full backup</button>
               </div>
             </article>

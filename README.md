@@ -6,7 +6,7 @@
 
 **Selected Topic 7** · Real-Time Data Pipeline Projects · **Provided by Ahmed Abobakr**
 
-[![Tests](https://img.shields.io/badge/tests-94%20passed-brightgreen)](#testing)
+[![Tests](https://img.shields.io/badge/tests-97%20passed-brightgreen)](#testing)
 [![Apache NiFi](https://img.shields.io/badge/Apache%20NiFi-1.28.1-728da3)](https://nifi.apache.org/)
 [![Apache Kafka](https://img.shields.io/badge/Apache%20Kafka-one%20local%20broker-231f20)](https://kafka.apache.org/)
 [![Apache Spark](https://img.shields.io/badge/Apache%20Spark-3.5.1-e25a1c)](https://spark.apache.org/)
@@ -58,7 +58,7 @@ vandalism review -- and print a readable, windowed ranking in real time.
 |---|---|
 | **What** | A real-time pipeline that finds Wikipedia edits which delete large amounts of text and aggregates them per page and per 5-minute window |
 | **Source** | MediaWiki recent-changes API -- public, no account, no API key |
-| **Ingest & filter** | Apache NiFi 1.28.1 -- 12 processors, 18 connections |
+| **Ingest & filter** | Apache NiFi 1.28.1 -- 11 processors, 10 connections |
 | **Transport** | Apache Kafka -- topic `wiki-deletions`, 3 partitions, 1 broker |
 | **Process** | Apache Spark 3.5.1 Structured Streaming -- watermark 10 min, 5-minute tumbling windows |
 | **Present** | Console ranking + a dependency-free control-room dashboard |
@@ -247,14 +247,26 @@ record and the hand-checked sample.
 | `replay` | The real Spark job offline on the saved fallback response |
 | `kafka` | Start a local Kafka broker (KRaft) if it is not already running |
 | `topic` | Create the `wiki-deletions` topic |
+| `topics` | List the Kafka topics |
+| `reset-topic` | Delete and recreate `wiki-deletions` (empty) |
 | `produce` | Send the 12 sample alert messages |
 | `consume` | Print the Kafka topic from the beginning |
 | `stream` | Run Spark Structured Streaming against Kafka |
-| `nifi` | Deploy the NiFi template to a running NiFi and start it |
-| `website` | Serve the dashboard on `http://localhost:8080` |
+| `spark-reset` | Remove Spark checkpoints (start from scratch) |
+| `demo [s]` | Unattended run: produce samples, stream for `s` seconds, show output |
+| `logs [x]` | Show the last demo console (or another `.run` log file) |
+| `nifi` | Deploy the NiFi flow (reuses it; `--reset` recreates it) |
+| `nifi-status` | Show the deployed NiFi flow status |
+| `nifi-stop` | Stop the deployed NiFi flow |
+| `website [port]` | Serve the dashboard (default `http://localhost:8080`) |
+| `open [x]` | Open a local link: `files`, `app`, `nifi`, `spark`, `github` |
 | `all` | `test` + `replay` -- everything that needs no services |
 | `full` | `kafka` + `topic` + `nifi` + `stream` -- the whole pipeline |
+| `links` | Print every local URL (dashboard, files, NiFi, Spark, Kafka) |
+| `version` | Print the tool versions |
+| `doctor` | Check the local setup |
 | `status` | Which tools were found and what is running |
+| `stop` | Stop Spark, NiFi and Kafka if they are running |
 | `clean` | Remove caches, checkpoints and temporary logs |
 
 ### Manual
@@ -357,7 +369,7 @@ make website          # open http://localhost:8080 and press Start
 
 **File:** [`nifi/build_template.py`](nifi/build_template.py) generates
 [`nifi/wiki-deletions-flow.xml`](nifi/wiki-deletions-flow.xml).
-**What runs:** 12 processors, 18 connections.
+**What runs:** 11 processors, 10 connections.
 
 <img src="docs/diagrams/nifi-flow.svg" alt="NiFi processor graph" width="100%">
 
@@ -579,21 +591,27 @@ server, no network.
 <img src="docs/screenshots/website-overview-light.jpeg" alt="Dashboard overview in light mode" width="49%">
 </p>
 
-- **Themes**: light / dark / system, quick presets (midnight, ocean, paper,
-  sunset), five accents plus a custom colour, corner styles, interface or
-  monospace font, density and font scale.
+- **Themes**: light / dark / system, high contrast, quick presets (midnight,
+  ocean, paper, sunset), five accents plus a custom colour, corner styles,
+  interface or monospace font, density and font scale.
 - **Mobile ready**: the sidebar becomes a drawer below 960 px and a bottom
   navigation appears.
 - **No scrollbars** anywhere (content still scrolls).
 - **Silent reload**: updates happen in place, with no entrance animations.
 - **Live simulator** replaying the fallback through the same rules, with
-  start/pause/step/reset and six speeds.
+  start/pause/step/finish/reset and six speeds.
 - **Rules playground** and a **configurable alert threshold** (1 000-20 000 B)
   that re-classifies the demo instantly, with a threshold-sensitivity chart.
-- **Alerts explorer** with search, reason filter, sort direction, details
-  dialog, and JSON/CSV export.
+- **Rules builder**: threshold presets with keep-counts, your own custom rules
+  (minimum bytes, minimum percentage, blanked pages) that can be disabled or
+  deleted, a rule test bench and the visible priority order.
+- **Console filters** (all / kept / dropped) with auto-scroll and
+  show-dropped controls.
+- **Alerts explorer** with search, reason filter, minimum removed bytes, page
+  size, sort direction, a details dialog, and JSON/CSV export.
 - **Account panel** with profile, appearance, notifications, behaviour,
-  backup/import, full backup, diagnostics, install and reset controls.
+  backup/import, full backup, diagnostics, install and reset controls --
+  including a settings search, default view, 24-hour clock and session memory.
 - **Remember last session**, console autoscroll, sound volume and a UTC clock.
 - **Command palette** (`Ctrl K`) and keyboard shortcuts.
 
@@ -631,7 +649,7 @@ printed, and what the project deliberately does not do.
 | Aspect | Today (local) | At scale |
 |---|---|---|
 | Source | Poll every 60 s, 500 changes | Event-stream subscription, more API shards |
-| NiFi | One node, 12 processors | Cluster + back-pressure thresholds per queue |
+| NiFi | One node, 11 processors | Cluster + back-pressure thresholds per queue |
 | Kafka | 1 broker, 3 partitions | 3+ brokers, replication 2-3, more partitions |
 | Spark | `local[*]` | Cluster mode, `--trigger` tuned to SLA |
 | Windows | 5 min tumble, 10 min watermark | Wider windows for a dashboard, narrower for paging |

@@ -100,6 +100,7 @@ const DEFAULTS = {
   speed: 600,
   consoleLimit: 300,
   threshold: 5000,            // big-deletion cutoff in bytes
+  windowMinutes: 5,           // tumbling window for the demo (1 | 5 | 15)
   sidebarCollapsed: false,
   contrast: "normal",        // normal | high
   showDropped: true,
@@ -836,6 +837,7 @@ function syncControls() {
   $("#remember-toggle").checked = settings.remember;
   $("#confirm-toggle").checked = settings.confirmActions;
   $("#threshold-range").value = String(settings.threshold);
+  for (const seg of $$("#window-seg .seg")) seg.classList.toggle("active", Number(seg.dataset.window) === RULES.windowMinutes);
   $("#threshold-label").textContent = fmtInt(settings.threshold);
   $("#alert-dir use").setAttribute("href", alertDir === "desc" ? "#i-arrow-down" : "#i-arrow-up");
   updateRuleLabels();
@@ -922,10 +924,29 @@ function setThreshold(value) {
   if (!Number.isFinite(next) || next <= 0) return;
   settings.threshold = next;
   applyThreshold();
+  applyWindowSize();
   saveSettings();
   syncControls();
   resetDemo();
   toast(`Alert threshold set to ${fmtInt(settings.threshold)} B`);
+}
+
+function applyWindowSize() {
+  const value = Number(settings.windowMinutes);
+  RULES.windowMinutes = [1, 5, 15].includes(value) ? value : 5;
+  const chip = $("#window-chip");
+  if (chip) chip.textContent = `${RULES.windowMinutes}-minute tumbling \u00b7 watermark 10 min`;
+}
+
+function setWindowSize(value) {
+  const next = Number(value);
+  if (![1, 5, 15].includes(next)) return;
+  settings.windowMinutes = next;
+  applyWindowSize();
+  saveSettings();
+  syncControls();
+  resetDemo();
+  toast(`Aggregation window set to ${next} minute${next === 1 ? "" : "s"}`);
 }
 
 function ruleCondition(rule) {
@@ -1139,6 +1160,7 @@ const FEATURES = [
       { icon: "#i-code", title: "Keyboard shortcuts", desc: "1-6 views, T theme, P pipeline, S step, [ sidebar, M motion." },
       { icon: "#i-play", title: "Live simulator", desc: "Start, pause, step and reset, replaying the fallback at six speeds." },
       { icon: "#i-sliders", title: "Rules playground", desc: "Type oldlen and newlen and see instantly which rule fires and why." },
+      { icon: "#i-clock", title: "Configurable window size", desc: "1, 5 or 15-minute tumbling windows for the demo tables." },
       { icon: "#i-filter", title: "Configurable threshold", desc: "Move the big-deletion cutoff from 1 000 to 20 000 B and watch the demo re-classify." },
       { icon: "#i-sort", title: "Threshold sensitivity", desc: "See how many records each threshold would keep, to justify the choice." },
       { icon: "#i-clock", title: "UTC clock", desc: "A 24-hour or 12-hour UTC clock in the topbar." },
@@ -1429,6 +1451,7 @@ function importSettings(file) {
       saveSettings();
       applySettings();
       applyThreshold();
+      applyWindowSize();
       syncControls();
       resetDemo();
       toast(Array.isArray(data.alerts) && data.alerts.length
@@ -1451,6 +1474,7 @@ function resetSettings() {
   saveSettings();
   applySettings();
   applyThreshold();
+  applyWindowSize();
   syncControls();
   resetDemo();
   toast("Settings reset to defaults");
@@ -1463,6 +1487,7 @@ function clearLocalData() {
   settings = { ...DEFAULTS };
   applySettings();
   applyThreshold();
+  applyWindowSize();
   syncControls();
   resetDemo();
   toast("Local data cleared");
@@ -1661,12 +1686,16 @@ function bindEvents() {
   $("#settings-search").addEventListener("input", (event) => filterSettings(event.target.value));
 
   // threshold + playground
+  for (const seg of $$("#window-seg .seg")) {
+    seg.addEventListener("click", () => setWindowSize(seg.dataset.window));
+  }
   $("#threshold-range").addEventListener("input", (event) => {
     $("#threshold-label").textContent = fmtInt(Number(event.target.value));
   });
   $("#threshold-range").addEventListener("change", (event) => {
     settings.threshold = Number(event.target.value);
     applyThreshold();
+    applyWindowSize();
     saveSettings();
     syncControls();
     resetDemo();
@@ -1816,7 +1845,9 @@ function bindEvents() {
 
   // shortcuts
   document.addEventListener("keydown", (event) => {
-    const typing = event.target.matches("input, textarea, select") || event.target.isContentEditable;
+    const target = event.target;
+    const typing = (target instanceof Element && target.matches("input, textarea, select"))
+      || Boolean(target && target.isContentEditable);
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") { event.preventDefault(); openPalette(); return; }
     if (event.key === "Escape") { closePalette(); closeDrawer(); closeAlertDialog(); return; }
     if (typing) return;
@@ -1854,6 +1885,7 @@ function bindEvents() {
 function init() {
   applySettings();
   applyThreshold();
+  applyWindowSize();
   syncControls();
   bindEvents();
   renderFeatures();

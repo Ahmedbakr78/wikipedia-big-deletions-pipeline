@@ -104,8 +104,8 @@ option, so a demo can use 5 seconds.
 ## NiFi
 
 **How many processors are there?**
-12 processors, 18 connections. Three are `LogAttribute`: published, normal
-(dropped) and errors (dead letter).
+11 processors, 10 connections. Two are `LogAttribute`: normal (dropped) and
+errors (dead letter).
 
 **Why two `UpdateAttribute` processors?**
 Expression language cannot see attributes created by the same processor.

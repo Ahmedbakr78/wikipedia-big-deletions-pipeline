@@ -38,7 +38,7 @@
   <rect x="50" y="182" width="450" height="170" rx="14" class="card"/>
   <text x="66" y="206" class="boxTitle">Apache NiFi 1.28.1</text>
   <text x="66" y="224" class="mono">UI: https://localhost:8443/nifi</text>
-  <text x="66" y="240" class="boxSub">12 processors · 18 connections · template in nifi/</text>
+  <text x="66" y="240" class="boxSub">11 processors · 10 connections · template in nifi/</text>
   <text x="66" y="256" class="boxSub">InvokeHTTP live source + GetFile fallback</text>
   <text x="66" y="272" class="boxSub">RouteOnAttribute: the three alert rules</text>
   <text x="66" y="288" class="boxSub">PublishKafka_2_6 -&gt; localhost:9092</text>
