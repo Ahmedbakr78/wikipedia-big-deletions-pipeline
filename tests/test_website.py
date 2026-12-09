@@ -173,6 +173,30 @@ def test_demo_records_js_matches_json():
     assert json.loads(body) == payload
 
 
+def test_files_page_icons_are_defined():
+    collector = Collector()
+    collector.feed((SITE / "files.html").read_text())
+    missing = {ref.lstrip("#") for ref in collector.icon_refs} - collector.symbols
+    assert not missing, f"files.html uses undefined icons: {missing}"
+
+
+def test_files_page_local_links_resolve():
+    html = (SITE / "files.html").read_text()
+    hrefs = re.findall(r'href="([^"]+)"', html)
+    local = [h for h in hrefs if not h.startswith(("http://", "https://", "#"))]
+    missing = [h for h in local if not (SITE / h.split("#", 1)[0]).resolve().exists()]
+    assert not missing, f"broken local links in files.html: {missing}"
+
+
+def test_sidebar_links_every_local_view(html):
+    for view in ("overview", "pipeline", "alerts", "builder", "features", "account", "docs"):
+        assert f'data-view="{view}"' in html
+    # the local views (NiFi UI, Spark UI) and the files page are buttons too
+    assert 'href="files.html"' in html
+    assert "localhost:8443/nifi" in html
+    assert "localhost:4040" in html
+
+
 NODE = shutil.which("node")
 needs_node = pytest.mark.skipif(NODE is None, reason="Node.js is not installed")
 

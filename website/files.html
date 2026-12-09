@@ -8,11 +8,11 @@
   <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css">
   <style>
-    .files-page { max-width: 1000px; margin: 0 auto; padding: 42px 20px 70px; display: flex; flex-direction: column; gap: 22px; }
+    .files-page { max-width: 1040px; margin: 0 auto; padding: 42px 20px 70px; display: flex; flex-direction: column; gap: 22px; }
     .files-head { display: flex; flex-direction: column; gap: 10px; }
     .files-head h1 { font-size: clamp(1.7rem, 1.3rem + 1.6vw, 2.5rem); }
     .files-head .hero-actions { margin-top: 6px; }
-    .files-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)); gap: 10px; }
+    .files-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(225px, 1fr)); gap: 10px; }
     .file-link {
       display: flex; align-items: center; gap: 10px;
       padding: 12px 14px;
@@ -20,12 +20,13 @@
       background: var(--bg-inset); color: var(--ink);
       font-weight: 550; font-size: .86rem;
       text-decoration: none;
-      transition: border-color var(--t-fast), background var(--t-fast), transform var(--t-fast);
+      transition: border-color var(--t-fast), background var(--t-fast);
     }
     .file-link:hover { border-color: var(--accent); background: var(--bg-soft); text-decoration: none; }
     .file-link .icon { width: 16px; height: 16px; color: var(--accent); flex: none; }
     .file-link small { display: block; color: var(--ink-3); font-weight: 450; font-size: .72rem; }
     .file-link > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .file-link.service { border-color: color-mix(in srgb, var(--accent) 30%, var(--line)); }
     .back-link { display: inline-flex; align-items: center; gap: 6px; }
     .back-link .icon { width: 14px; height: 14px; transform: rotate(180deg); }
   </style>
@@ -33,9 +34,9 @@
 <body>
   <main class="files-page">
     <header class="files-head">
-      <p class="eyebrow"><span class="eyebrow-dot"></span> Project resources &middot; 21 files</p>
+      <p class="eyebrow"><span class="eyebrow-dot"></span> Project resources &middot; <span id="file-count">0</span> local links</p>
       <h1>All local files</h1>
-      <p class="hero-sub">Every document and diagram of the Wikipedia Big Deletions Alert project. Links open in this tab; use your browser's back button to come back here.</p>
+      <p class="hero-sub">Every local view, script, config, dataset, document and diagram of the Wikipedia Big Deletions Alert project. Nothing here leaves your machine.</p>
       <div class="hero-actions">
         <a class="btn back-link" href="index.html#overview">
           <svg class="icon"><use href="#i-chevron"/></svg>Back to the control room
@@ -47,7 +48,51 @@
     </header>
 
     <article class="card">
-      <div class="card-head"><h2><svg class="icon"><use href="#i-book"/></svg>Documents</h2><span class="chip">16</span></div>
+      <div class="card-head"><h2><svg class="icon"><use href="#i-window"/></svg>Local services</h2><span class="chip section-count">0</span></div>
+      <div class="files-grid">
+        <a class="file-link service" href="https://localhost:8443/nifi" target="_blank" rel="noopener"><svg class="icon"><use href="#i-window"/></svg><span>NiFi UI<small>https://localhost:8443/nifi</small></span></a>
+        <a class="file-link service" href="http://localhost:4040" target="_blank" rel="noopener"><svg class="icon"><use href="#i-activity"/></svg><span>Spark UI<small>http://localhost:4040 (while a job runs)</small></span></a>
+        <a class="file-link service" href="../kafka/README.md"><svg class="icon"><use href="#i-zap"/></svg><span>Kafka<small>broker commands (no web UI)</small></span></a>
+      </div>
+    </article>
+
+    <article class="card">
+      <div class="card-head"><h2><svg class="icon"><use href="#i-code"/></svg>Pipeline code</h2><span class="chip section-count">0</span></div>
+      <div class="files-grid">
+        <a class="file-link" href="../run.sh"><svg class="icon"><use href="#i-play"/></svg><span>run.sh<small>every stage, one command</small></span></a>
+        <a class="file-link" href="../nifi/build_template.py"><svg class="icon"><use href="#i-sliders"/></svg><span>NiFi flow spec<small>nifi/build_template.py</small></span></a>
+        <a class="file-link" href="../nifi/deploy_flow.py"><svg class="icon"><use href="#i-upload"/></svg><span>NiFi deploy<small>deploy_flow.py (REST)</small></span></a>
+        <a class="file-link" href="../nifi/wiki-deletions-flow.xml"><svg class="icon"><use href="#i-layers"/></svg><span>NiFi template<small>wiki-deletions-flow.xml</small></span></a>
+        <a class="file-link" href="../nifi/wiki-deletions-flow.json"><svg class="icon"><use href="#i-layers"/></svg><span>NiFi flow definition<small>exported JSON</small></span></a>
+        <a class="file-link" href="../nifi/README.md"><svg class="icon"><use href="#i-book"/></svg><span>NiFi guide<small>processors &amp; properties</small></span></a>
+        <a class="file-link" href="../spark/wiki_deletions_stream.py"><svg class="icon"><use href="#i-activity"/></svg><span>Spark job<small>wiki_deletions_stream.py</small></span></a>
+        <a class="file-link" href="../spark/wiki_deletions_lib.py"><svg class="icon"><use href="#i-code"/></svg><span>Rules library<small>wiki_deletions_lib.py</small></span></a>
+        <a class="file-link" href="../spark/run_stream.sh"><svg class="icon"><use href="#i-play"/></svg><span>Spark submit<small>run_stream.sh</small></span></a>
+        <a class="file-link" href="../spark/README.md"><svg class="icon"><use href="#i-book"/></svg><span>Spark guide<small>schema, windows, options</small></span></a>
+        <a class="file-link" href="../kafka/create-topics.sh"><svg class="icon"><use href="#i-database"/></svg><span>Create topic<small>create-topics.sh</small></span></a>
+        <a class="file-link" href="../kafka/consume.sh"><svg class="icon"><use href="#i-download"/></svg><span>Console consumer<small>consume.sh</small></span></a>
+        <a class="file-link" href="../kafka/produce-sample.sh"><svg class="icon"><use href="#i-upload"/></svg><span>Sample producer<small>produce-sample.sh</small></span></a>
+        <a class="file-link" href="../kafka/sample-messages.jsonl"><svg class="icon"><use href="#i-file"/></svg><span>Sample alerts<small>12 JSON messages</small></span></a>
+        <a class="file-link" href="../scripts/smoke_test_source.sh"><svg class="icon"><use href="#i-check"/></svg><span>Source smoke test<small>smoke_test_source.sh</small></span></a>
+        <a class="file-link" href="../scripts/fetch_fallback.sh"><svg class="icon"><use href="#i-download"/></svg><span>Save fallback<small>fetch_fallback.sh</small></span></a>
+        <a class="file-link" href="../scripts/verify_all.sh"><svg class="icon"><use href="#i-check"/></svg><span>Verify everything<small>verify_all.sh</small></span></a>
+        <a class="file-link" href="../Makefile"><svg class="icon"><use href="#i-terminal"/></svg><span>Makefile<small>test · verify · website</small></span></a>
+        <a class="file-link" href="../requirements-dev.txt"><svg class="icon"><use href="#i-code"/></svg><span>Dev requirements<small>pytest</small></span></a>
+      </div>
+    </article>
+
+    <article class="card">
+      <div class="card-head"><h2><svg class="icon"><use href="#i-database"/></svg>Data</h2><span class="chip section-count">0</span></div>
+      <div class="files-grid">
+        <a class="file-link" href="../data/fallback_recentchanges.json"><svg class="icon"><use href="#i-database"/></svg><span>Fallback response<small>1 522 anonymised records</small></span></a>
+        <a class="file-link" href="../data/sample_known_records.json"><svg class="icon"><use href="#i-filter"/></svg><span>Known sample<small>14 hand-checked cases</small></span></a>
+        <a class="file-link" href="../data/expected_counts.json"><svg class="icon"><use href="#i-gauge"/></svg><span>Expected counts<small>aggregation of the fallback</small></span></a>
+        <a class="file-link" href="data/demo-records.json"><svg class="icon"><use href="#i-window"/></svg><span>Demo records<small>400 records for the simulator</small></span></a>
+      </div>
+    </article>
+
+    <article class="card">
+      <div class="card-head"><h2><svg class="icon"><use href="#i-book"/></svg>Documents</h2><span class="chip section-count">0</span></div>
       <div class="files-grid">
         <a class="file-link" href="../README.md"><svg class="icon"><use href="#i-book"/></svg><span>README<small>project overview</small></span></a>
         <a class="file-link" href="../CHANGELOG.md"><svg class="icon"><use href="#i-book"/></svg><span>CHANGELOG<small>release history</small></span></a>
@@ -69,7 +114,7 @@
     </article>
 
     <article class="card">
-      <div class="card-head"><h2><svg class="icon"><use href="#i-layers"/></svg>Diagrams</h2><span class="chip">5</span></div>
+      <div class="card-head"><h2><svg class="icon"><use href="#i-layers"/></svg>Diagrams</h2><span class="chip section-count">0</span></div>
       <div class="files-grid">
         <a class="file-link" href="../docs/diagrams/architecture.svg"><svg class="icon"><use href="#i-grid"/></svg><span>Architecture<small>system overview</small></span></a>
         <a class="file-link" href="../docs/diagrams/data-flow.svg"><svg class="icon"><use href="#i-activity"/></svg><span>Data flow<small>one record end to end</small></span></a>
@@ -102,6 +147,11 @@
     <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 13 9 5 9-5"/><path d="m3 17 9 5 9-5"/></symbol>
     <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
     <symbol id="i-filter" viewBox="0 0 24 24"><path d="M3.5 5h17L14 12.5V19l-4 1.5v-8L3.5 5Z"/></symbol>
+    <symbol id="i-zap" viewBox="0 0 24 24"><path d="M13 2.5 4.5 13.5H11L10 21.5l8.5-11H12l1-8Z"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5"/><path d="M4.5 19.5h15"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5"/><path d="M4.5 19.5h15"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M6 3.5h7l5 5v12H6v-17Z"/><path d="M13 3.5v5h5"/></symbol>
+    <symbol id="i-terminal" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="2"/><path d="m7 9 3 3-3 3M12.5 15H17"/></symbol>
   </svg>
 
   <script>
@@ -121,6 +171,15 @@
         try { localStorage.setItem(KEY, JSON.stringify(settings)); } catch { /* private mode */ }
         apply(settings);
       });
+
+      // counts are derived from the page, so they never go stale
+      const total = document.querySelectorAll(".file-link").length;
+      document.getElementById("file-count").textContent = total;
+      for (const card of document.querySelectorAll(".card")) {
+        const count = card.querySelectorAll(".file-link").length;
+        const chip = card.querySelector(".section-count");
+        if (chip) chip.textContent = count;
+      }
     })();
   </script>
 </body>
