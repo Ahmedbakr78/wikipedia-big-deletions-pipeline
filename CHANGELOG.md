@@ -8,6 +8,16 @@ follows [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- **Maximum real dataset**: the dashboard now replays **30 002 real records**
+  (41 alerts, 26 windows, 36 pages) merged from the saved fallback and 48 live
+  API pages; `scripts/fetch_website_demo.py` grows the set additively and keeps
+  the provenance metadata (source, counts, anonymisation, SHA-256) shown in the
+  Data explorer.
+- **Scale performance**: bulk runs materialize only the visible console tail
+  (3.4 M records/s at 30 002 records), threshold counts are cached, and the
+  Data explorer has page jump.
+- **PWA polish**: 192/512 and maskable PNG icons, an apple-touch icon and a
+  network-first service worker that still works offline.
 - **Website v1.11.0**: a **Data explorer** view (search, verdict filter,
   sorting, paging, record details), **record import** in Account (MediaWiki JSON
   or an array; handles are replaced in memory), **distinct-editor aggregates**

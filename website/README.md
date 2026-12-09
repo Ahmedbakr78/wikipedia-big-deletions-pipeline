@@ -15,7 +15,11 @@ website/
 ├── sw.js                 offline cache (registered over http/https only)
 ├── manifest.webmanifest  installable "app" metadata
 ├── robots.txt            static-site crawler rules
-├── icons/favicon.svg
+├── icons/
+│   ├── favicon.svg
+│   ├── icon-192.png
+│   ├── icon-512.png
+│   └── icon-maskable-512.png
 └── data/
     ├── demo-records.json  26 002 real, privacy-safe records (merged live samples)
     └── demo-records.js    the same data as a script (works from file://)
@@ -119,11 +123,13 @@ website/
 - No external assets, fonts, analytics or network calls in the default mode;
   the optional live sources contact only the public Wikipedia API or your
   local bridge. Everything else runs from the local files and works offline.
-- A service worker caches the app for offline installs when served over
-  http/https (it is skipped on `file://`).
-- The bundled set is the 11 011-record fallback plus 15 000 fresh live records
-  (`scripts/fetch_website_demo.py --pages 40`), deduplicated and pseudonymised:
-  26 002 records, 40 alerts, 25 windows.
+- A service worker (network-first, cache fallback) keeps installs fresh and
+  still works offline; it is registered over http/https and skipped on `file://`.
+- A maskable 512 px icon plus 192/512 px PNG icons make the control room a
+  proper installable app on desktop and Android.
+- The bundled set is the 11 011-record fallback plus 19 000 fresh live records
+  (`scripts/fetch_website_demo.py --pages 48`), deduplicated and pseudonymised:
+  30 002 records, 41 alerts, 26 windows.
 - Aggregates only: editor handles are anonymous pseudonyms in the demo data and
   are never shown.
 - No scrollbars anywhere -- content still scrolls with wheel, touch and
