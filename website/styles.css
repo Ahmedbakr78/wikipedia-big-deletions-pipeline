@@ -759,7 +759,7 @@ input[type="range"]::-moz-range-thumb {
 .console-line .bytes { color: #fbbf24; }
 .console-line .title { color: var(--console-ink); }
 
-.donut-row { display: flex; align-items: center; gap: 18px; }
+.donut-row { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
 .donut {
   width: 140px; height: 140px; border-radius: 50%;
   background: conic-gradient(var(--ok) calc(var(--kept, 0) * 1%), var(--donut-rest) 0);
@@ -773,7 +773,7 @@ input[type="range"]::-moz-range-thumb {
 }
 .donut-hole strong { font-size: 1.3rem; line-height: 1; font-variant-numeric: tabular-nums; }
 .donut-hole small { font-size: .66rem; color: var(--ink-3); text-transform: uppercase; letter-spacing: .06em; }
-.legend { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 7px; font-size: .8rem; color: var(--ink-2); }
+.legend { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 7px; font-size: .8rem; color: var(--ink-2); min-width: 0; flex: 1 1 120px; }
 .legend li { display: flex; align-items: center; gap: 7px; }
 .legend strong { margin-left: auto; color: var(--ink); font-variant-numeric: tabular-nums; }
 .legend-dot { width: 9px; height: 9px; border-radius: 3px; }
