@@ -233,6 +233,7 @@ record and the hand-checked sample.
 ./run.sh nifi       # deploy + start the NiFi flow (NIFI_PASSWORD required)
 ./run.sh consume    # check what NiFi published
 ./run.sh stream     # Spark Structured Streaming
+./run.sh demo 60    # unattended: produce samples, stream 60 s, print the result
 ./run.sh website    # the dashboard on http://localhost:8080
 ```
 

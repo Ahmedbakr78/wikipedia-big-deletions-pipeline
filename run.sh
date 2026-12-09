@@ -77,6 +77,18 @@ export PATH="${JAVA_HOME:+$JAVA_HOME/bin:}${SPARK_HOME:+$SPARK_HOME/bin:}${KAFKA
 
 kafka_up() { (exec 3<>"/dev/tcp/${KAFKA_BROKERS%%:*}/${KAFKA_BROKERS##*:}") 2>/dev/null; }
 nifi_up()  { curl -sk -o /dev/null -m 5 "$NIFI_URL/access/config"; }
+detect_nifi_url() {
+  # Keep the configured URL if it answers; otherwise probe the common local ones.
+  curl -sk -o /dev/null -m 3 "$NIFI_URL/access/config" 2>/dev/null && return 0
+  local candidate
+  for candidate in "http://127.0.0.1:8081/nifi-api" "http://localhost:8080/nifi-api" "https://localhost:8443/nifi-api"; do
+    if curl -sk -o /dev/null -m 3 "$candidate/access/config" 2>/dev/null; then
+      NIFI_URL="$candidate"
+      return 0
+    fi
+  done
+  return 0
+}
 need_java()   { detect_java; [ -n "${JAVA_HOME:-}" ] || die "Java not found. Install JDK 21 and set JAVA_HOME."; }
 need_spark()  { [ -n "${SPARK_HOME:-}" ] || die "Spark not found. Set SPARK_HOME (Spark 3.5.x)."; }
 need_kafka()  { [ -n "${KAFKA_HOME:-}" ] || die "Kafka not found. Set KAFKA_HOME."; }
@@ -159,6 +171,7 @@ cmd_stream() {
 
 cmd_nifi() {
   need_java
+  detect_nifi_url
   if ! nifi_up; then
     need_nifi
     say "Starting NiFi (first start takes a few minutes)"
@@ -169,6 +182,30 @@ cmd_nifi() {
   : "${NIFI_PASSWORD:?set NIFI_PASSWORD (and optionally NIFI_USER, default admin)}"
   python3 nifi/deploy_flow.py --url "$NIFI_URL" --user "${NIFI_USER:-admin}" \
     --password "$NIFI_PASSWORD" --start --export nifi/wiki-deletions-flow.json "$@"
+}
+
+cmd_demo() {
+  need_spark; need_java
+  local seconds="${1:-60}"
+  kafka_up || cmd_kafka
+  cmd_topic >/dev/null
+  cmd_produce
+  say "Running Spark for ${seconds}s -- full output in $RUN_DIR/demo.out"
+  mkdir -p "$RUN_DIR"
+  rm -rf "$RUN_DIR/checkpoints"   # fresh checkpoint: replay the topic from earliest
+  timeout -s TERM "$seconds" ./spark/run_stream.sh --trigger "5 seconds" \
+    --checkpoint-root "$RUN_DIR/checkpoints" \
+    > "$RUN_DIR/demo.out" 2> "$RUN_DIR/demo.err" || true
+  for pid in $(pgrep -f "SparkSubmi[t]" 2>/dev/null || true); do kill -TERM "$pid" 2>/dev/null || true; done
+  echo
+  grep -E "WINDOW|UTC +\||WIKI BIG" "$RUN_DIR/demo.out" | tail -30 || true
+  ok "demo finished -- console: $RUN_DIR/demo.out | log: $RUN_DIR/demo.err"
+}
+
+cmd_logs() {
+  local file="${1:-demo}"
+  [ -f "$RUN_DIR/$file.out" ] || die "no log at $RUN_DIR/$file.out (run: ./run.sh demo)"
+  tail -n 60 "$RUN_DIR/$file.out"
 }
 
 cmd_stop() {
@@ -194,11 +231,12 @@ cmd_website() {
 
 cmd_status() {
   say "Tool status"
-  if [ -n "${JAVA_HOME:-}" ]; then ok "Java:  $JAVA_HOME"; else warn "Java:  not found"; fi
+  if [ -n "${JAVA_HOME:-}" ]; then ok "Java:  $JAVA_HOME ($("$JAVA_HOME/bin/java" -version 2>&1 | head -1))"; else warn "Java:  not found"; fi
   if [ -n "${SPARK_HOME:-}" ]; then ok "Spark: $SPARK_HOME"; else warn "Spark: not found"; fi
   if [ -n "${KAFKA_HOME:-}" ]; then ok "Kafka: $KAFKA_HOME"; else warn "Kafka: not found"; fi
   if [ -n "${NIFI_HOME:-}" ]; then ok "NiFi:  $NIFI_HOME"; else warn "NiFi:  not found"; fi
   if kafka_up; then ok "Kafka broker: running ($KAFKA_BROKERS)"; else warn "Kafka broker: not running"; fi
+  detect_nifi_url
   if nifi_up; then ok "NiFi API: running ($NIFI_URL)"; else warn "NiFi API: not running"; fi
   local python_version; python_version="$(python3 --version 2>&1)"
   ok "Python: $python_version"
@@ -214,10 +252,16 @@ cmd_clean() {
 cmd_all() { cmd_test; cmd_replay; }
 
 cmd_full() {
+  say "FULL PIPELINE: Kafka -> topic -> NiFi -> Spark"
   cmd_kafka
   cmd_topic
-  cmd_nifi
-  cmd_stream
+  if [ -n "${NIFI_PASSWORD:-}" ]; then
+    cmd_nifi
+  else
+    warn "NIFI_PASSWORD not set -- skipping the NiFi deploy (the flow may already be running)"
+  fi
+  say "Starting Spark Structured Streaming (Ctrl+C to stop)"
+  cmd_stream "$@"
 }
 
 usage() {
@@ -234,6 +278,8 @@ Commands
   produce    Send the 12 sample alert messages to Kafka
   consume    Print the Kafka topic from the beginning
   stream     Run Spark Structured Streaming against Kafka
+  demo [s]   Unattended run: produce samples, stream for s seconds, show output
+  logs [x]   Show the last demo console (or another .run log file)
   nifi       Deploy the NiFi flow (reuses it; --reset recreates it)
   website    Serve the dashboard on http://localhost:8080
   all        test + replay  (everything that needs no services)
@@ -260,9 +306,11 @@ case "${1:-help}" in
   stream)  shift; cmd_stream "$@" ;;
   nifi)    shift; cmd_nifi "$@" ;;
   consume) shift; cmd_consume "$@" ;;
+  demo)    shift; cmd_demo "$@" ;;
+  logs)    shift; cmd_logs "$@" ;;
   website) cmd_website ;;
   all)     cmd_all ;;
-  full)    cmd_full ;;
+  full)    shift; cmd_full "$@" ;;
   status)  cmd_status ;;
   stop)    cmd_stop ;;
   clean)   cmd_clean ;;

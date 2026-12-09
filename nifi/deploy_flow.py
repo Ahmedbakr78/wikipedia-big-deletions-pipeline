@@ -23,6 +23,7 @@ Environment: NIFI_PASSWORD, NIFI_USER, NIFI_URL are used as defaults.
 from __future__ import annotations
 
 import argparse
+import base64
 import json
 import os
 import ssl
@@ -46,6 +47,7 @@ class Nifi:
     def __init__(self, base: str, insecure: bool = True) -> None:
         self.base = base.rstrip("/")
         self.token: str | None = None
+        self._basic: str | None = None
         self._context = ssl.create_default_context()
         if insecure:
             self._context.check_hostname = False
@@ -57,6 +59,8 @@ class Nifi:
         request = Request(self.base + path, data=body, method=method)
         if self.token:
             request.add_header("Authorization", f"Bearer {self.token}")
+        elif self._basic:
+            request.add_header("Authorization", f"Basic {self._basic}")
         for key, value in (headers or {}).items():
             request.add_header(key, value)
         try:
@@ -77,10 +81,18 @@ class Nifi:
         body = urlencode({"username": user, "password": password}).encode()
         status, raw = self._request("POST", "/access/token", body,
                                     {"Content-Type": "application/x-www-form-urlencoded"})
-        if status != 201:
-            raise RuntimeError(f"login failed: HTTP {status}: {raw[:200]!r}")
-        self.token = raw.decode().strip()
-        print("logged in")
+        if status == 201:
+            self.token = raw.decode().strip()
+            print("logged in (token)")
+            return
+        # NiFi only issues tokens over HTTPS; over plain HTTP (local dev) the
+        # API still accepts Basic authentication.
+        self._basic = base64.b64encode(f"{user}:{password}".encode()).decode()
+        status, _ = self._request("GET", "/flow/process-groups/root")
+        if status >= 400:
+            self._basic = None
+            raise RuntimeError(f"login failed: HTTP {status}")
+        print("logged in (basic auth)")
 
     # -- flow --------------------------------------------------------------
     def root_group_id(self) -> str:
