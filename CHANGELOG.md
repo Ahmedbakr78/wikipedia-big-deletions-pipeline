@@ -7,11 +7,24 @@ follows [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
-- Website: rules playground, configurable alert threshold (1 000-20 000 B),
-  collapsible desktop sidebar.
-- Spark: real end-to-end run on JDK 21 + Spark 3.5.1; fixed `multiLine` JSON
-  reading for the pretty-printed fallback and UTC window labels.
-- Docs: real-run evidence in `docs/evidence/`.
+- `run.sh`: one command for every stage (test, replay, kafka, topic, nifi,
+  stream, consume, website, all, full, status, clean) with local tool
+  auto-detection.
+- NiFi deployment through the REST API (`nifi/deploy_flow.py`) with a real
+  exported flow definition (`nifi/wiki-deletions-flow.json`).
+- NiFi canvas screenshot (`docs/screenshots/nifi-canvas.jpeg`).
+- Website: rules playground, threshold sensitivity chart, configurable alert
+  threshold, collapsible sidebar, rounded sidebar and topbar.
+- Docs: real-run evidence in `docs/evidence/` (NiFi -> Kafka messages, Spark
+  console reading NiFi's topic, back-pressure, NiFi restart).
+
+### Changed
+- License switched from MIT to **AGPL-3.0**.
+- NiFi flow: two `UpdateAttribute` stages (EL cannot see attributes created in
+  the same processor), corrected processor classes and Kafka property names,
+  `unmatched` relationship terminated.
+- Spark: `multiLine` JSON reading for the pretty-printed fallback; window
+  labels converted back to UTC.
 
 ### Ideas
 - A dead-letter Kafka topic for malformed records.
