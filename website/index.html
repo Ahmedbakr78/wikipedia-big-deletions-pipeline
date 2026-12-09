@@ -413,11 +413,26 @@
                 </ul>
               </div>
               <div class="reason-list" id="reason-list"><p class="empty-row">No alerts yet.</p></div>
+              <div class="reason-bars" id="reason-bars" aria-label="Alerts per rule"></div>
             </article>
           </div>
 
+          <article class="card timeline-card">
+            <div class="card-head">
+              <h2><svg class="icon"><use href="#i-window"/></svg>Window timeline</h2>
+              <span class="chip" id="timeline-chip">event time</span>
+            </div>
+            <div class="timeline" id="window-timeline" role="img" aria-label="Closed windows over event time; the tallest column removed the most bytes"></div>
+            <div class="timeline-axis"><span id="timeline-start">--:--</span><span>event time (UTC) &rarr;</span><span id="timeline-end">--:--</span></div>
+            <p class="card-sub">Each column is one closed window: height = bytes removed, label = window start, <code>+Nm</code> marks a quiet gap in the sample. The 10-minute watermark is what closes a window in append mode.</p>
+          </article>
+
           <article class="card">
             <div class="card-head"><h2><svg class="icon"><use href="#i-clock"/></svg>Windows</h2><span class="chip" id="window-chip">5-minute tumbling &middot; watermark 10 min</span></div>
+            <div class="heatmap-wrap">
+              <div class="heatmap" id="window-heatmap" role="group" aria-label="Window intensity; click a cell to open its alerts"></div>
+              <div class="heatmap-legend"><span>low</span><span class="heat-scale"></span><span>high</span></div>
+            </div>
             <div class="chart" id="window-chart"><p class="empty-row">Aggregates appear here as windows close.</p></div>
             <div class="table-wrap">
               <table class="table stack" id="window-table">
@@ -431,6 +446,23 @@
             <div class="card-head"><h2><svg class="icon"><use href="#i-sort"/></svg>Top affected pages</h2><span class="chip" id="leaderboard-count">0 pages</span></div>
             <p class="card-sub">Ranked across every closed window. Click a page to search it in Alerts.</p>
             <div class="leaderboard" id="page-leaderboard"><p class="empty-row">No pages yet.</p></div>
+          </article>
+
+          <article class="card">
+            <div class="card-head"><h2><svg class="icon"><use href="#i-gauge"/></svg>Run insights</h2><span class="chip" id="insights-chip">from the saved sample</span></div>
+            <div class="insight-grid" id="insight-grid"><p class="empty-row">Run the pipeline to fill this in.</p></div>
+          </article>
+
+          <article class="card">
+            <div class="card-head"><h2><svg class="icon"><use href="#i-info"/></svg>Reading the live view</h2><span class="chip">under the hood</span></div>
+            <dl class="about-list">
+              <div><dt>Window</dt><dd>A tumbling window by <strong>event time</strong> -- the Wikipedia edit timestamp, not when the browser received it.</dd></div>
+              <div><dt>Watermark</dt><dd>10 minutes of late-data tolerance. A window is printed once, after the watermark passes its end (append mode) -- never as a partial result.</dd></div>
+              <div><dt>Keep rate</dt><dd>Kept &divide; seen. NiFi filters before Kafka, so only kept records ever become Kafka messages.</dd></div>
+              <div><dt>Editors</dt><dd>Distinct hashed editor keys. Handles are never stored, printed or grouped.</dd></div>
+              <div><dt>Checkpoint</dt><dd>Offsets and window state on disk: a restart resumes at the same batch instead of replaying the topic.</dd></div>
+              <div><dt>This simulator</dt><dd>Replays saved real records through the same rules as NiFi and Spark; the tests prove the three implementations agree.</dd></div>
+            </dl>
           </article>
         </section>
 

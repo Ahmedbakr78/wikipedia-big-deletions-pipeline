@@ -418,6 +418,8 @@ function renderStats() {
     }
   }
 
+  renderReasonBars();
+
   const progress = demo.records.length ? Math.round((demo.index / demo.records.length) * 100) : 0;
   $("#progress-bar").style.width = `${progress}%`;
   $("#progress-label").textContent = `${demo.index} / ${demo.records.length}`;
@@ -427,13 +429,99 @@ function renderStats() {
   renderDiagnostics();
 }
 
+function renderReasonBars() {
+  const host = $("#reason-bars");
+  if (!host) return;
+  host.replaceChildren();
+  const entries = Object.entries(REASON_LABEL);
+  const max = Math.max(1, ...entries.map(([key]) => demo.reasons[key] || 0));
+  for (const [key, label] of entries) {
+    const count = demo.reasons[key] || 0;
+    const row = document.createElement("div");
+    row.className = "reason-bar";
+    const name = document.createElement("span");
+    name.textContent = label;
+    const track = document.createElement("div");
+    track.className = "bar-track";
+    const fill = document.createElement("div");
+    fill.className = `bar-fill ${key}`;
+    fill.style.width = `${Math.round((count / max) * 100)}%`;
+    track.appendChild(fill);
+    const value = document.createElement("span");
+    value.className = "rb-value";
+    value.textContent = fmtInt(count);
+    row.append(name, track, value);
+    host.appendChild(row);
+  }
+}
+
+function renderTimeline() {
+  const host = $("#window-timeline");
+  if (!host) return;
+  host.replaceChildren();
+  const startLabel = $("#timeline-start");
+  const endLabel = $("#timeline-end");
+  const chip = $("#timeline-chip");
+  const windows = Array.from(demo.windows.values()).sort((a, b) => a.start.localeCompare(b.start));
+  if (!windows.length) {
+    const p = document.createElement("p");
+    p.className = "empty-row";
+    p.textContent = "The event-time timeline appears here as windows close.";
+    host.appendChild(p);
+    if (startLabel) startLabel.textContent = "--:--";
+    if (endLabel) endLabel.textContent = "--:--";
+    if (chip) chip.textContent = "event time";
+    return;
+  }
+  const shown = windows.slice(-40);
+  const max = Math.max(...shown.map((win) => win.bytes), 1);
+  const windowMs = RULES.windowMinutes * 60000;
+  let previous = null;
+  for (const win of shown) {
+    if (previous) {
+      const gap = new Date(win.start).getTime() - new Date(previous.start).getTime() - windowMs;
+      if (gap >= windowMs) {
+        const gapEl = document.createElement("span");
+        gapEl.className = "tl-gap";
+        gapEl.textContent = `+${Math.round(gap / 60000)}m`;
+        host.appendChild(gapEl);
+      }
+    }
+    const block = document.createElement("div");
+    block.className = "tl-block";
+    block.title = `${windowLabel(win.start)} · ${win.alerts} alerts · ${humanBytes(win.bytes)} · ${win.pages.size} pages`;
+    const bar = document.createElement("span");
+    bar.className = "tl-bar";
+    bar.style.height = `${Math.max(8, Math.round((win.bytes / max) * 100))}%`;
+    const label = document.createElement("small");
+    label.textContent = win.start.slice(11, 16);
+    block.append(bar, label);
+    host.appendChild(block);
+    previous = win;
+  }
+  const spanMinutes = Math.round(
+    (new Date(windows[windows.length - 1].start).getTime() - new Date(windows[0].start).getTime()) / 60000);
+  if (startLabel) startLabel.textContent = windows[0].start.slice(11, 16);
+  if (endLabel) endLabel.textContent = windows[windows.length - 1].start.slice(11, 16);
+  if (chip) chip.textContent = `${windows.length} windows · ${spanMinutes >= 60 ? `${Math.round(spanMinutes / 60)} h` : `${spanMinutes} min`} span`;
+}
+
+function drillIntoWindow(start) {
+  windowFilter = start;
+  showView("alerts");
+  renderAlerts();
+}
+
 function renderChartAndWindows() {
   const chart = $("#window-chart");
   const tbody = $("#window-table tbody");
   chart.replaceChildren();
   tbody.replaceChildren();
+  renderTimeline();
 
   const windows = Array.from(demo.windows.values()).sort((a, b) => a.start.localeCompare(b.start));
+  const heat = $("#window-heatmap");
+  if (heat) heat.replaceChildren();
   if (!windows.length) {
     const p = document.createElement("p");
     p.className = "empty-row";
@@ -450,6 +538,20 @@ function renderChartAndWindows() {
   }
 
   const max = Math.max(...windows.map((w) => w.bytes), 1);
+  if (heat) {
+    for (const win of windows) {
+      const cell = document.createElement("button");
+      cell.type = "button";
+      cell.className = "heat-cell";
+      const share = Math.round((win.bytes / max) * 100);
+      cell.style.background = `color-mix(in srgb, var(--accent) ${8 + Math.round(share * 0.92)}%, var(--bg-soft))`;
+      const label = `${windowLabel(win.start)} \u00b7 ${win.alerts} alerts \u00b7 ${humanBytes(win.bytes)}`;
+      cell.title = label;
+      cell.setAttribute("aria-label", `Open alerts for ${label}`);
+      cell.addEventListener("click", () => drillIntoWindow(win.start));
+      heat.appendChild(cell);
+    }
+  }
   for (const win of windows) {
     const row = document.createElement("div");
     row.className = "chart-row";
@@ -489,11 +591,7 @@ function renderChartAndWindows() {
         button.className = "link-btn";
         button.textContent = text;
         button.title = "Show only this window in Alerts";
-        button.addEventListener("click", () => {
-          windowFilter = win.start;
-          showView("alerts");
-          renderAlerts();
-        });
+        button.addEventListener("click", () => drillIntoWindow(win.start));
         td.appendChild(button);
       } else {
         td.textContent = text;
@@ -840,9 +938,25 @@ function renderMiniAlerts() {
 
 let overviewCache = null;
 let recordIndexCache = null;
+let datasetSpanCache = null;
 function invalidateOverview() {
   overviewCache = null;
   recordIndexCache = null;
+  datasetSpanCache = null;
+}
+
+function datasetSpan() {
+  if (datasetSpanCache) return datasetSpanCache;
+  let first = null;
+  let last = null;
+  for (const record of demo.records) {
+    const time = new Date(record.timestamp).getTime();
+    if (!Number.isFinite(time)) continue;
+    if (first === null || time < first) first = time;
+    if (last === null || time > last) last = time;
+  }
+  datasetSpanCache = first === null ? null : { first, last };
+  return datasetSpanCache;
 }
 
 function overviewStats() {
