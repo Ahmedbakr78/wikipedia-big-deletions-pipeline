@@ -69,6 +69,10 @@ website/
 - Per-window chart and table (5-minute tumbling windows, 10-minute watermark)
   aggregated the same way as the Spark job.
 - **Window drill-down**: click a window to open exactly its alerts.
+- **Live flow map**, **event-time window timeline**, **window heatmap** and
+  **reason bars** -- every number computed from the records, not hard-coded.
+- **Run insights**: biggest deletion, busiest window, most affected page,
+  average size, editors, pages and sample span at a glance.
 - **Top affected pages** leaderboard across the whole run; click a page to
   search it in Alerts.
 

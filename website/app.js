@@ -518,17 +518,19 @@ function renderHeatmap() {
   const host = $("#window-heatmap");
   if (!host) return;
   const windows = Array.from(demo.windows.values()).sort((a, b) => a.start.localeCompare(b.start));
-  const signature = `${windows.length}:${Math.round(demo.bytes)}`;
-  if (signature === heatmapSignature) return;
-  heatmapSignature = signature;
-  host.replaceChildren();
   if (!windows.length) {
+    heatmapSignature = "";
+    host.replaceChildren();
     const span = document.createElement("span");
     span.className = "empty-row";
     span.textContent = "No windows yet.";
     host.appendChild(span);
     return;
   }
+  const signature = windows.map((win) => `${win.start}:${win.bytes}:${win.alerts}:${win.pages.size}`).join("|");
+  if (signature === heatmapSignature) return;
+  heatmapSignature = signature;
+  host.replaceChildren();
   const max = Math.max(...windows.map((win) => win.bytes), 1);
   for (const win of windows) {
     const cell = document.createElement("button");
@@ -536,13 +538,9 @@ function renderHeatmap() {
     cell.className = "heat-cell";
     const intensity = win.bytes / max;
     cell.style.background = `color-mix(in srgb, var(--accent) ${Math.round(14 + intensity * 86)}%, var(--bg-soft))`;
-    cell.title = `${windowLabel(win.start)} \u00b7 ${win.alerts} alerts \u00b7 ${humanBytes(win.bytes)} \u00b7 ${win.pages.size} pages`;
+    cell.title = `${windowLabel(win.start)} \u00b7 ${win.alerts} alert${win.alerts === 1 ? "" : "s"} \u00b7 ${humanBytes(win.bytes)} \u00b7 ${win.pages.size} page${win.pages.size === 1 ? "" : "s"}`;
     cell.setAttribute("aria-label", cell.title);
-    cell.addEventListener("click", () => {
-      windowFilter = win.start;
-      showView("alerts");
-      renderAlerts();
-    });
+    cell.addEventListener("click", () => drillIntoWindow(win.start));
     host.appendChild(cell);
   }
 }
@@ -572,20 +570,6 @@ function renderChartAndWindows() {
   }
 
   const max = Math.max(...windows.map((w) => w.bytes), 1);
-  if (heat) {
-    for (const win of windows) {
-      const cell = document.createElement("button");
-      cell.type = "button";
-      cell.className = "heat-cell";
-      const share = Math.round((win.bytes / max) * 100);
-      cell.style.background = `color-mix(in srgb, var(--accent) ${8 + Math.round(share * 0.92)}%, var(--bg-soft))`;
-      const label = `${windowLabel(win.start)} \u00b7 ${win.alerts} alerts \u00b7 ${humanBytes(win.bytes)}`;
-      cell.title = label;
-      cell.setAttribute("aria-label", `Open alerts for ${label}`);
-      cell.addEventListener("click", () => drillIntoWindow(win.start));
-      heat.appendChild(cell);
-    }
-  }
   for (const win of windows) {
     const row = document.createElement("div");
     row.className = "chart-row";

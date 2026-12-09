@@ -87,6 +87,11 @@ network requests.
 - Console with All / Kept / Dropped filter, search, clear and configurable
   history.
 - Kept-vs-dropped donut and reason chips.
+- A live flow map with per-stage counters (records in, kept/dropped, windows,
+  pages hit, keep rate).
+- Event-time window timeline, window heatmap (click a cell to drill into its
+  alerts), reason bars and a run-insights panel (biggest deletion, busiest
+  window, top page, average size, editors, pages, sample span).
 - Windows bar chart and summary table (alerts, removed, pages, editors, top
   page), with drill-down into Alerts.
 - Top affected pages leaderboard across all windows.
@@ -181,4 +186,5 @@ network requests.
 | Stacked table cells now carry labels on phones | Alerts, windows, data |
 | One version number everywhere (`1.11.0`) | App, docs, diagnostics |
 | Batched rendering and cached overview stats (instant replay stays smooth) | Website |
+| Live flow map, window timeline, window heatmap, reason bars and run insights | Live pipeline |
 | Bounded Spark micro-batches and adaptive execution | Spark job |

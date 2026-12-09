@@ -68,6 +68,12 @@ Stats: **Seen**, **Kept**, **Dropped**, **Keep rate**, **Bytes removed**,
 **Clear**), the kept-vs-dropped donut with reason chips, and the **Windows** bar
 chart plus summary table (window, alerts, removed, pages, editors, top page).
 
+More visualisations in the same view: the **live flow map** (per-stage
+counters), the **event-time window timeline**, the **window heatmap** (one cell
+per window, click to drill into its alerts), the **reason bars**, and the
+**run insights** panel (biggest deletion, busiest window, top page, average
+size, editors, pages and sample span).
+
 ## Alerts
 
 | Control | Action |

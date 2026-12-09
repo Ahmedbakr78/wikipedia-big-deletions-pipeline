@@ -364,3 +364,15 @@ def test_docs_has_inline_diagrams(html):
     assert html.count('<svg class="diagram"') >= 3
     for needle in ('id="dgm-pipe-t"', 'id="dgm-rules-t"', 'id="dgm-win-t"'):
         assert needle in html
+
+
+def test_live_visualisations_are_wired(html, css, js):
+    """The live view has the flow map, window heatmap and run insights."""
+    for needle in ('id="window-heatmap"', 'id="insight-grid"', 'id="insights-chip"',
+                   'id="flow-seen"', 'id="flow-windows"'):
+        assert needle in html, needle
+    for needle in ("function renderInsights", "function drillIntoWindow",
+                   "window-heatmap", "heat-cell"):
+        assert needle in js, needle
+    for needle in (".heatmap", ".heat-cell", ".insight-grid", ".insight-value"):
+        assert needle in css, needle
