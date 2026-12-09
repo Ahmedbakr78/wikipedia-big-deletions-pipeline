@@ -9,7 +9,9 @@ website/
 ├── index.html            markup, inline SVG icon sprite, views and dialogs
 ├── styles.css            design tokens, light/dark/high-contrast, responsive layout
 ├── app.js                theme engine, settings, live simulator, explorer, builder
+├── sw.js                 offline cache (registered over http/https only)
 ├── manifest.webmanifest  installable "app" metadata
+├── robots.txt            static-site crawler rules
 ├── icons/favicon.svg
 └── data/
     ├── demo-records.json  privacy-safe records used by the simulator
@@ -21,8 +23,8 @@ website/
 | View | What it does |
 |---|---|
 | **Overview** | Hero, pipeline diagram, filter rules, live rules playground, latest alerts, stack |
-| **Live pipeline** | Replays the fallback records through the same rules as NiFi/Spark |
-| **Alerts** | Every kept record: search, filters, sort, details dialog, JSON/CSV export |
+| **Live pipeline** | Replays the fallback records through the same rules as NiFi/Spark, with console search, a page leaderboard and window drill-down |
+| **Alerts** | Every kept record: search, filters, sort, pins, details dialog, JSON/CSV export |
 | **Rules builder** | Threshold presets, custom rules, rule test bench and priority order |
 | **Features** | The full feature catalogue with search and keyboard shortcuts |
 | **Account** | Every preference, backup/import, diagnostics, install and danger zone |
@@ -45,17 +47,21 @@ website/
 ### Live pipeline
 - Start / pause / **step** / **finish instantly** / reset; six speeds including
   Instant.
-- Console with kept/dropped filter, configurable history and optional
-  auto-scroll.
+- Console with kept/dropped filter, **find-in-console** with a live match
+  count, configurable history and optional auto-scroll.
 - Stats for seen, kept, dropped, keep rate and bytes removed; kept/dropped
   donut and reason chips.
 - Per-window chart and table (5-minute tumbling windows, 10-minute watermark)
   aggregated the same way as the Spark job.
+- **Window drill-down**: click a window to open exactly its alerts.
+- **Top affected pages** leaderboard across the whole run; click a page to
+  search it in Alerts.
 
 ### Alerts explorer
 - Search page titles, reasons and custom rule names.
 - Reason filter (big deletion, blanked, mass removal, custom), minimum removed
   bytes, sort by time/bytes/page in either direction and a page-size selector.
+- **Pin alerts** (persisted across reloads) and filter to pinned only.
 - Row details dialog with copy-as-JSON, plus JSON and CSV export.
 - Mobile tables turn into readable cards instead of horizontal scrolling.
 
@@ -73,8 +79,9 @@ website/
   threshold, console history, auto-scroll, 24-hour clock, remember session,
   confirm destructive actions, show dropped records and sidebar mode.
 - Desktop notifications, alert sound with volume, and a local weekly digest.
-- Export/import settings, export alerts, full backup, copy diagnostics, install
-  as an app, reset settings and clear all local data.
+- Export/import settings, export alerts, full backup, **Markdown session
+  report**, copy diagnostics, install as an app, reset settings and clear all
+  local data.
 
 ### Mobile and accessibility
 - Bottom navigation for the five primary destinations, a drawer with a close
@@ -87,6 +94,8 @@ website/
 ### Privacy and performance
 - No external assets, fonts, analytics or network calls; everything runs from
   the local files and works offline.
+- A service worker caches the app for offline installs when served over
+  http/https (it is skipped on `file://`).
 - Aggregates only: editor handles are anonymous pseudonyms in the demo data and
   are never shown.
 - No scrollbars anywhere -- content still scrolls with wheel, touch and
@@ -98,8 +107,10 @@ website/
 
 `tests/test_website.py` checks the structure: no external resources, both
 themes defined, scrollbars hidden, responsive breakpoints present, no duplicate
-ids, every icon reference defined, and -- when Node is installed -- that the
-JavaScript rules agree with the Python rules on every demo record.
+ids, every icon reference defined, the power tools wired (console search,
+leaderboard, window drill-down, pins, session report, service worker), and --
+when Node is installed -- that the JavaScript rules agree with the Python rules
+on every demo record.
 
 ```bash
 python3 -m pytest tests/test_website.py -q
