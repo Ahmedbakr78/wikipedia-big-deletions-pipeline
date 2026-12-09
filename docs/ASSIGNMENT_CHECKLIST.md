@@ -15,10 +15,10 @@ one against this repository. Legend: **met** = delivered and verifiable here;
 | `RouteOnAttribute`: below -5000 B to alerts, everything else to normal | met | `RouteOnAttribute - filter`, single `alerts` expression |
 | **Choose and justify your own threshold** | met | 5 000 B default; justified in README (Alert rules). Change `THRESHOLD` in `nifi/build_template.py` and regenerate the template, or set `--threshold` in Spark / the dashboard slider |
 | **At least one rule of your own** | met (two) | `page-blanked` (newlen = 0) and `mass-removal` (>= 80 % and >= 2 000 B), justified in README and ARCHITECTURE |
-| Show how many records are kept vs dropped | met | NiFi queue stats and Spark summary; `data/expected_counts.json`: 100 000 total, 169 kept, 99 831 dropped |
+| Show how many records are kept vs dropped | met | NiFi queue stats and Spark summary; `data/expected_counts.json`: 159 998 total, 429 kept, 159 569 dropped |
 | Kafka topic `wiki-deletions` | met | `kafka/create-topics.sh`, `kafka/README.md` |
 | Spark counts big deletions per page and per editor per window, prints most affected pages | met | Three aggregations: per page, per window and per editor (grouped by a one-way key); editors are counted, never named, per the ethics rule |
-| Fallback: saved response with large deletions | met | `data/fallback_recentchanges.json` (169 alerts, 106 windows) |
+| Fallback: saved response with large deletions | met | `data/fallback_recentchanges.json` (429 alerts, 213 windows) |
 
 ## 2. General pipeline requirements
 
@@ -99,7 +99,7 @@ one against this repository. Legend: **met** = delivered and verifiable here;
 | Source test -- first processor shows data (queue counts + provenance) | met, executed | Queue stats in `docs/TEST_EVIDENCE.md`; provenance is a UI-only capture |
 | Filter test -- known sample, matching vs non-matching routed correctly | met | `data/sample_known_records.json` (20 cases) + `tests/test_rules.py`; the real flow routed every pass |
 | Kafka test -- console consumer shows exactly what NiFi published | met, executed | `docs/evidence/nifi-to-kafka-messages.jsonl` |
-| End-to-end test -- saved fallback with known counts produces the expected counts | met, executed | `--replay` matches `data/expected_counts.json` (169 alerts, 106 windows) |
+| End-to-end test -- saved fallback with known counts produces the expected counts | met, executed | `--replay` matches `data/expected_counts.json` (429 alerts, 213 windows) |
 | Restart test -- NiFi and Spark restarted, same checkpoint, explain duplicates | met, executed | `spark-streaming-restart.txt` (resumed at batch 5), `nifi-restart.json` |
 | Back-pressure test -- small threshold, downstream stopped, source started | met, executed | `docs/evidence/backpressure.json` (queue capped at exactly 10) |
 

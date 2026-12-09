@@ -1,14 +1,1526 @@
 {
-  "total": 100000,
-  "kept": 169,
-  "dropped": 99831,
+  "total": 159998,
+  "kept": 429,
+  "dropped": 159569,
   "malformed": 0,
   "reasons": {
-    "big-deletion": 150,
-    "mass-removal": 16,
-    "page-blanked": 3
+    "big-deletion": 397,
+    "mass-removal": 27,
+    "page-blanked": 5
   },
   "alerts": [
+    {
+      "window_start": "2026-12-08T12:10:00+00:00",
+      "title": "Accusation in a mirror",
+      "deletions": 1,
+      "bytes_removed": 6407
+    },
+    {
+      "window_start": "2026-12-08T12:20:00+00:00",
+      "title": "2027 Man of the World",
+      "deletions": 1,
+      "bytes_removed": 28
+    },
+    {
+      "window_start": "2026-12-08T12:25:00+00:00",
+      "title": "Chaenotheca",
+      "deletions": 1,
+      "bytes_removed": 16326
+    },
+    {
+      "window_start": "2026-12-08T12:35:00+00:00",
+      "title": "Annuity",
+      "deletions": 1,
+      "bytes_removed": 20684
+    },
+    {
+      "window_start": "2026-12-08T12:35:00+00:00",
+      "title": "Miss World Canada",
+      "deletions": 1,
+      "bytes_removed": 7575
+    },
+    {
+      "window_start": "2026-12-08T12:40:00+00:00",
+      "title": "Pension fund",
+      "deletions": 1,
+      "bytes_removed": 7201
+    },
+    {
+      "window_start": "2026-12-08T12:40:00+00:00",
+      "title": "Nickelodeon (Scandinavia)",
+      "deletions": 1,
+      "bytes_removed": 5289
+    },
+    {
+      "window_start": "2026-12-08T12:45:00+00:00",
+      "title": "Pension buyout",
+      "deletions": 1,
+      "bytes_removed": 28190
+    },
+    {
+      "window_start": "2026-12-08T12:45:00+00:00",
+      "title": "Employee funds",
+      "deletions": 1,
+      "bytes_removed": 24690
+    },
+    {
+      "window_start": "2026-12-08T12:45:00+00:00",
+      "title": "Equity release",
+      "deletions": 1,
+      "bytes_removed": 24230
+    },
+    {
+      "window_start": "2026-12-08T12:45:00+00:00",
+      "title": "TrueSkill",
+      "deletions": 1,
+      "bytes_removed": 17878
+    },
+    {
+      "window_start": "2026-12-08T12:45:00+00:00",
+      "title": "Nickelodeon (Scandinavia)",
+      "deletions": 1,
+      "bytes_removed": 5289
+    },
+    {
+      "window_start": "2026-12-08T12:45:00+00:00",
+      "title": "Repayment mortgage",
+      "deletions": 1,
+      "bytes_removed": 5239
+    },
+    {
+      "window_start": "2026-12-08T12:50:00+00:00",
+      "title": "Guaranteed Minimum Pension",
+      "deletions": 1,
+      "bytes_removed": 34547
+    },
+    {
+      "window_start": "2026-12-08T12:50:00+00:00",
+      "title": "November 2025 United Kingdom budget",
+      "deletions": 1,
+      "bytes_removed": 22808
+    },
+    {
+      "window_start": "2026-12-08T12:50:00+00:00",
+      "title": "United Kingdom national debt",
+      "deletions": 1,
+      "bytes_removed": 22268
+    },
+    {
+      "window_start": "2026-12-08T12:50:00+00:00",
+      "title": "Control rod",
+      "deletions": 1,
+      "bytes_removed": 18473
+    },
+    {
+      "window_start": "2026-12-08T12:50:00+00:00",
+      "title": "Rothesay (insurer)",
+      "deletions": 1,
+      "bytes_removed": 16053
+    },
+    {
+      "window_start": "2026-12-08T12:50:00+00:00",
+      "title": "Nickelodeon (Scandinavia)",
+      "deletions": 3,
+      "bytes_removed": 15867
+    },
+    {
+      "window_start": "2026-12-08T12:50:00+00:00",
+      "title": "History of science and technology in Africa",
+      "deletions": 1,
+      "bytes_removed": 6780
+    },
+    {
+      "window_start": "2026-12-08T12:55:00+00:00",
+      "title": "State-owned enterprises of the United Kingdom",
+      "deletions": 1,
+      "bytes_removed": 98575
+    },
+    {
+      "window_start": "2026-12-08T12:55:00+00:00",
+      "title": "Solvency ratio",
+      "deletions": 1,
+      "bytes_removed": 22231
+    },
+    {
+      "window_start": "2026-12-08T12:55:00+00:00",
+      "title": "Artificial intelligence in video games",
+      "deletions": 1,
+      "bytes_removed": 19984
+    },
+    {
+      "window_start": "2026-12-08T12:55:00+00:00",
+      "title": "Dividend yield",
+      "deletions": 1,
+      "bytes_removed": 11788
+    },
+    {
+      "window_start": "2026-12-08T12:55:00+00:00",
+      "title": "Lifestyling",
+      "deletions": 1,
+      "bytes_removed": 10404
+    },
+    {
+      "window_start": "2026-12-08T12:55:00+00:00",
+      "title": "List of high-voltage transmission links in the United Kingdom",
+      "deletions": 1,
+      "bytes_removed": 9600
+    },
+    {
+      "window_start": "2026-12-08T12:55:00+00:00",
+      "title": "Underwriting profit",
+      "deletions": 1,
+      "bytes_removed": 9569
+    },
+    {
+      "window_start": "2026-12-08T12:55:00+00:00",
+      "title": "Government Actuary's Department",
+      "deletions": 1,
+      "bytes_removed": 8230
+    },
+    {
+      "window_start": "2026-12-08T12:55:00+00:00",
+      "title": "Nickelodeon (Scandinavia)",
+      "deletions": 1,
+      "bytes_removed": 5289
+    },
+    {
+      "window_start": "2026-12-08T13:00:00+00:00",
+      "title": "Liability-driven investment strategy",
+      "deletions": 1,
+      "bytes_removed": 23845
+    },
+    {
+      "window_start": "2026-12-08T13:00:00+00:00",
+      "title": "Perpetuity",
+      "deletions": 1,
+      "bytes_removed": 8947
+    },
+    {
+      "window_start": "2026-12-08T13:00:00+00:00",
+      "title": "Do Not Track",
+      "deletions": 1,
+      "bytes_removed": 7833
+    },
+    {
+      "window_start": "2026-12-08T13:00:00+00:00",
+      "title": "Dell",
+      "deletions": 1,
+      "bytes_removed": 6124
+    },
+    {
+      "window_start": "2026-12-08T13:05:00+00:00",
+      "title": "Insurance in the United Kingdom",
+      "deletions": 1,
+      "bytes_removed": 63003
+    },
+    {
+      "window_start": "2026-12-08T13:05:00+00:00",
+      "title": "Local Government Pension Scheme",
+      "deletions": 1,
+      "bytes_removed": 58686
+    },
+    {
+      "window_start": "2026-12-08T13:05:00+00:00",
+      "title": "Financial services in the United Kingdom",
+      "deletions": 1,
+      "bytes_removed": 25625
+    },
+    {
+      "window_start": "2026-12-08T13:05:00+00:00",
+      "title": "Black model",
+      "deletions": 1,
+      "bytes_removed": 21829
+    },
+    {
+      "window_start": "2026-12-08T13:05:00+00:00",
+      "title": "Matching adjustment",
+      "deletions": 1,
+      "bytes_removed": 20786
+    },
+    {
+      "window_start": "2026-12-08T13:05:00+00:00",
+      "title": "Insurance cycle",
+      "deletions": 1,
+      "bytes_removed": 15431
+    },
+    {
+      "window_start": "2026-12-08T13:05:00+00:00",
+      "title": "Debt Management Office (United Kingdom)",
+      "deletions": 1,
+      "bytes_removed": 10256
+    },
+    {
+      "window_start": "2026-12-08T13:05:00+00:00",
+      "title": "Consumer price index in the United Kingdom",
+      "deletions": 1,
+      "bytes_removed": 8450
+    },
+    {
+      "window_start": "2026-12-08T13:05:00+00:00",
+      "title": "Future value",
+      "deletions": 1,
+      "bytes_removed": 5571
+    },
+    {
+      "window_start": "2026-12-08T13:15:00+00:00",
+      "title": "Willis Towers Watson",
+      "deletions": 1,
+      "bytes_removed": 23993
+    },
+    {
+      "window_start": "2026-12-08T13:15:00+00:00",
+      "title": "Cawood",
+      "deletions": 1,
+      "bytes_removed": 23455
+    },
+    {
+      "window_start": "2026-12-08T13:15:00+00:00",
+      "title": "Barlby",
+      "deletions": 1,
+      "bytes_removed": 22514
+    },
+    {
+      "window_start": "2026-12-08T13:20:00+00:00",
+      "title": "Teachers' Pension Scheme",
+      "deletions": 1,
+      "bytes_removed": 47530
+    },
+    {
+      "window_start": "2026-12-08T13:20:00+00:00",
+      "title": "NHS Pension Scheme",
+      "deletions": 1,
+      "bytes_removed": 43881
+    },
+    {
+      "window_start": "2026-12-08T13:20:00+00:00",
+      "title": "British Business Bank",
+      "deletions": 1,
+      "bytes_removed": 27466
+    },
+    {
+      "window_start": "2026-12-08T13:20:00+00:00",
+      "title": "Selby",
+      "deletions": 1,
+      "bytes_removed": 25423
+    },
+    {
+      "window_start": "2026-12-08T13:20:00+00:00",
+      "title": "West Cowick",
+      "deletions": 1,
+      "bytes_removed": 21961
+    },
+    {
+      "window_start": "2026-12-08T13:20:00+00:00",
+      "title": "Dirty price",
+      "deletions": 1,
+      "bytes_removed": 13210
+    },
+    {
+      "window_start": "2026-12-08T13:20:00+00:00",
+      "title": "Snaith",
+      "deletions": 1,
+      "bytes_removed": 9016
+    },
+    {
+      "window_start": "2026-12-08T13:20:00+00:00",
+      "title": "Clean price",
+      "deletions": 1,
+      "bytes_removed": 7318
+    },
+    {
+      "window_start": "2026-12-08T13:25:00+00:00",
+      "title": "Duration (finance)",
+      "deletions": 1,
+      "bytes_removed": 15000
+    },
+    {
+      "window_start": "2026-12-08T13:25:00+00:00",
+      "title": "National Wealth Fund (United Kingdom)",
+      "deletions": 1,
+      "bytes_removed": 14222
+    },
+    {
+      "window_start": "2026-12-08T13:25:00+00:00",
+      "title": "Edward Norton",
+      "deletions": 1,
+      "bytes_removed": 7412
+    },
+    {
+      "window_start": "2026-12-08T13:25:00+00:00",
+      "title": "History of science and technology in Africa",
+      "deletions": 1,
+      "bytes_removed": 6615
+    },
+    {
+      "window_start": "2026-12-08T13:30:00+00:00",
+      "title": "Inflation swap",
+      "deletions": 1,
+      "bytes_removed": 16747
+    },
+    {
+      "window_start": "2026-12-08T13:30:00+00:00",
+      "title": "Great British Energy",
+      "deletions": 1,
+      "bytes_removed": 14056
+    },
+    {
+      "window_start": "2026-12-08T13:30:00+00:00",
+      "title": "Inflation hedge",
+      "deletions": 1,
+      "bytes_removed": 12901
+    },
+    {
+      "window_start": "2026-12-08T13:30:00+00:00",
+      "title": "SONIA (interest rate)",
+      "deletions": 1,
+      "bytes_removed": 7629
+    },
+    {
+      "window_start": "2026-12-08T13:30:00+00:00",
+      "title": "Inflation-indexed bond",
+      "deletions": 1,
+      "bytes_removed": 5437
+    },
+    {
+      "window_start": "2026-12-08T13:35:00+00:00",
+      "title": "National Energy System Operator",
+      "deletions": 1,
+      "bytes_removed": 19207
+    },
+    {
+      "window_start": "2026-12-08T13:35:00+00:00",
+      "title": "Collective defined contribution",
+      "deletions": 1,
+      "bytes_removed": 17860
+    },
+    {
+      "window_start": "2026-12-08T13:35:00+00:00",
+      "title": "National Employment Savings Trust",
+      "deletions": 1,
+      "bytes_removed": 7789
+    },
+    {
+      "window_start": "2026-12-08T13:35:00+00:00",
+      "title": "Saxony-Anhalt",
+      "deletions": 1,
+      "bytes_removed": 6400
+    },
+    {
+      "window_start": "2026-12-08T13:40:00+00:00",
+      "title": "State Pension (United Kingdom)",
+      "deletions": 1,
+      "bytes_removed": 19357
+    },
+    {
+      "window_start": "2026-12-08T13:40:00+00:00",
+      "title": "Career average pension",
+      "deletions": 1,
+      "bytes_removed": 18843
+    },
+    {
+      "window_start": "2026-12-08T13:40:00+00:00",
+      "title": "Grand Sefton Steeplechase",
+      "deletions": 1,
+      "bytes_removed": 16660
+    },
+    {
+      "window_start": "2026-12-08T13:50:00+00:00",
+      "title": "Miss Dominion of Canada",
+      "deletions": 1,
+      "bytes_removed": 40074
+    },
+    {
+      "window_start": "2026-12-08T13:55:00+00:00",
+      "title": "Julia Fortmeyer",
+      "deletions": 1,
+      "bytes_removed": 6290
+    },
+    {
+      "window_start": "2026-12-08T13:55:00+00:00",
+      "title": "Miss Universe Canada",
+      "deletions": 1,
+      "bytes_removed": 6254
+    },
+    {
+      "window_start": "2026-12-08T13:55:00+00:00",
+      "title": "Miss Grand Canada",
+      "deletions": 1,
+      "bytes_removed": 6087
+    },
+    {
+      "window_start": "2026-12-08T14:00:00+00:00",
+      "title": "Race and ethnicity in Colombia",
+      "deletions": 1,
+      "bytes_removed": 6834
+    },
+    {
+      "window_start": "2026-12-08T14:05:00+00:00",
+      "title": "Caspian Airlines Flight 6936",
+      "deletions": 1,
+      "bytes_removed": 8194
+    },
+    {
+      "window_start": "2026-12-08T14:05:00+00:00",
+      "title": "German Colombians",
+      "deletions": 1,
+      "bytes_removed": 6849
+    },
+    {
+      "window_start": "2026-12-08T14:20:00+00:00",
+      "title": "Norddeutsche Landesbank",
+      "deletions": 1,
+      "bytes_removed": 8495
+    },
+    {
+      "window_start": "2026-12-08T14:25:00+00:00",
+      "title": "Maira Khan",
+      "deletions": 1,
+      "bytes_removed": 20179
+    },
+    {
+      "window_start": "2026-12-08T14:35:00+00:00",
+      "title": "Trams in Graz",
+      "deletions": 1,
+      "bytes_removed": 7376
+    },
+    {
+      "window_start": "2026-12-08T14:35:00+00:00",
+      "title": "Pleccative number",
+      "deletions": 1,
+      "bytes_removed": 3696
+    },
+    {
+      "window_start": "2026-12-08T14:40:00+00:00",
+      "title": "Naval history of Iran",
+      "deletions": 1,
+      "bytes_removed": 5165
+    },
+    {
+      "window_start": "2026-12-08T14:50:00+00:00",
+      "title": "Kerwhizz",
+      "deletions": 1,
+      "bytes_removed": 5013
+    },
+    {
+      "window_start": "2026-12-08T14:55:00+00:00",
+      "title": "Cottam power stations",
+      "deletions": 1,
+      "bytes_removed": 16194
+    },
+    {
+      "window_start": "2026-12-08T14:55:00+00:00",
+      "title": "List of Dallas Cowboys seasons",
+      "deletions": 1,
+      "bytes_removed": 11087
+    },
+    {
+      "window_start": "2026-12-08T14:55:00+00:00",
+      "title": "Stereum fasciatum",
+      "deletions": 1,
+      "bytes_removed": 10404
+    },
+    {
+      "window_start": "2026-12-08T14:55:00+00:00",
+      "title": "List of New England Patriots seasons",
+      "deletions": 1,
+      "bytes_removed": 10199
+    },
+    {
+      "window_start": "2026-12-08T14:55:00+00:00",
+      "title": "List of Green Bay Packers seasons",
+      "deletions": 1,
+      "bytes_removed": 9174
+    },
+    {
+      "window_start": "2026-12-08T14:55:00+00:00",
+      "title": "List of Minnesota Vikings seasons",
+      "deletions": 1,
+      "bytes_removed": 9143
+    },
+    {
+      "window_start": "2026-12-08T14:55:00+00:00",
+      "title": "Badr Al Din Abu Ghazi",
+      "deletions": 1,
+      "bytes_removed": 4773
+    },
+    {
+      "window_start": "2026-12-08T15:00:00+00:00",
+      "title": "List of Philadelphia Eagles seasons",
+      "deletions": 1,
+      "bytes_removed": 9412
+    },
+    {
+      "window_start": "2026-12-08T15:00:00+00:00",
+      "title": "List of Cleveland Browns seasons",
+      "deletions": 1,
+      "bytes_removed": 6959
+    },
+    {
+      "window_start": "2026-12-08T15:00:00+00:00",
+      "title": "Sandesh Kadur Filmography",
+      "deletions": 1,
+      "bytes_removed": 3614
+    },
+    {
+      "window_start": "2026-12-08T15:10:00+00:00",
+      "title": "Sushila Karki",
+      "deletions": 1,
+      "bytes_removed": 29509
+    },
+    {
+      "window_start": "2026-12-08T15:15:00+00:00",
+      "title": "Culture of Wales",
+      "deletions": 1,
+      "bytes_removed": 7102
+    },
+    {
+      "window_start": "2026-12-08T15:15:00+00:00",
+      "title": "Coming Up Close: A Retrospective",
+      "deletions": 1,
+      "bytes_removed": 3021
+    },
+    {
+      "window_start": "2026-12-08T15:20:00+00:00",
+      "title": "2028 United States presidential election",
+      "deletions": 1,
+      "bytes_removed": 25781
+    },
+    {
+      "window_start": "2026-12-08T15:25:00+00:00",
+      "title": "Dmitry Volkov (businessman)",
+      "deletions": 1,
+      "bytes_removed": 8753
+    },
+    {
+      "window_start": "2026-12-08T15:25:00+00:00",
+      "title": "Domestic military deployments by the second Trump administration",
+      "deletions": 1,
+      "bytes_removed": 5542
+    },
+    {
+      "window_start": "2026-12-08T15:30:00+00:00",
+      "title": "Bangaranga",
+      "deletions": 1,
+      "bytes_removed": 24462
+    },
+    {
+      "window_start": "2026-12-08T15:30:00+00:00",
+      "title": "Give or Take a Million",
+      "deletions": 1,
+      "bytes_removed": 10657
+    },
+    {
+      "window_start": "2026-12-08T15:30:00+00:00",
+      "title": "Daniel H. Wilson",
+      "deletions": 1,
+      "bytes_removed": 6812
+    },
+    {
+      "window_start": "2026-12-08T15:50:00+00:00",
+      "title": "Dar-e-Nijaat",
+      "deletions": 1,
+      "bytes_removed": 6361
+    },
+    {
+      "window_start": "2026-12-08T15:55:00+00:00",
+      "title": "Stella Lefty",
+      "deletions": 1,
+      "bytes_removed": 15846
+    },
+    {
+      "window_start": "2026-12-08T16:05:00+00:00",
+      "title": "SpaceGhostPurrp",
+      "deletions": 1,
+      "bytes_removed": 32469
+    },
+    {
+      "window_start": "2026-12-08T16:10:00+00:00",
+      "title": "Kerwhizz",
+      "deletions": 1,
+      "bytes_removed": 9267
+    },
+    {
+      "window_start": "2026-12-08T16:10:00+00:00",
+      "title": "Dimapur",
+      "deletions": 1,
+      "bytes_removed": 8167
+    },
+    {
+      "window_start": "2026-12-08T16:15:00+00:00",
+      "title": "Ralph Tamm",
+      "deletions": 1,
+      "bytes_removed": 6331
+    },
+    {
+      "window_start": "2026-12-08T16:25:00+00:00",
+      "title": "List of women elected to Canadian Parliament",
+      "deletions": 1,
+      "bytes_removed": 8246
+    },
+    {
+      "window_start": "2026-12-08T16:30:00+00:00",
+      "title": "2023 Mid Sussex District Council election",
+      "deletions": 1,
+      "bytes_removed": 14867
+    },
+    {
+      "window_start": "2026-12-08T16:30:00+00:00",
+      "title": "List of tallest buildings in Hong Kong",
+      "deletions": 1,
+      "bytes_removed": 8312
+    },
+    {
+      "window_start": "2026-12-08T16:30:00+00:00",
+      "title": "Platycentropus radiatus",
+      "deletions": 1,
+      "bytes_removed": 6234
+    },
+    {
+      "window_start": "2026-12-08T16:30:00+00:00",
+      "title": "Squishy",
+      "deletions": 1,
+      "bytes_removed": 5638
+    },
+    {
+      "window_start": "2026-12-08T16:35:00+00:00",
+      "title": "Sienna Spiro",
+      "deletions": 1,
+      "bytes_removed": 21981
+    },
+    {
+      "window_start": "2026-12-08T16:35:00+00:00",
+      "title": "Ten Commandments Monument (Nigeria)",
+      "deletions": 1,
+      "bytes_removed": 12730
+    },
+    {
+      "window_start": "2026-12-08T16:35:00+00:00",
+      "title": "Neocate",
+      "deletions": 1,
+      "bytes_removed": 3290
+    },
+    {
+      "window_start": "2026-12-08T16:40:00+00:00",
+      "title": "Sienna Spiro",
+      "deletions": 1,
+      "bytes_removed": 21981
+    },
+    {
+      "window_start": "2026-12-08T16:40:00+00:00",
+      "title": "Asia Artist Awards",
+      "deletions": 1,
+      "bytes_removed": 9878
+    },
+    {
+      "window_start": "2026-12-08T16:45:00+00:00",
+      "title": "De La Salle College Ballyshannon",
+      "deletions": 1,
+      "bytes_removed": 3545
+    },
+    {
+      "window_start": "2026-12-08T16:50:00+00:00",
+      "title": "1971 Orissa Legislative Assembly election",
+      "deletions": 1,
+      "bytes_removed": 6502
+    },
+    {
+      "window_start": "2026-12-08T16:55:00+00:00",
+      "title": "Betty Boop",
+      "deletions": 1,
+      "bytes_removed": 10404
+    },
+    {
+      "window_start": "2026-12-08T16:55:00+00:00",
+      "title": "Arizona Libertarian Party",
+      "deletions": 1,
+      "bytes_removed": 6905
+    },
+    {
+      "window_start": "2026-12-08T16:55:00+00:00",
+      "title": "Mamozai",
+      "deletions": 1,
+      "bytes_removed": 5793
+    },
+    {
+      "window_start": "2026-12-08T17:00:00+00:00",
+      "title": "2026 Ladakh local elections",
+      "deletions": 1,
+      "bytes_removed": 31346
+    },
+    {
+      "window_start": "2026-12-08T17:00:00+00:00",
+      "title": "Hunt the Truth",
+      "deletions": 1,
+      "bytes_removed": 11813
+    },
+    {
+      "window_start": "2026-12-08T17:05:00+00:00",
+      "title": "2026 North Indian Ocean cyclone season",
+      "deletions": 1,
+      "bytes_removed": 6252
+    },
+    {
+      "window_start": "2026-12-08T17:10:00+00:00",
+      "title": "Sports governing body",
+      "deletions": 1,
+      "bytes_removed": 9422
+    },
+    {
+      "window_start": "2026-12-08T17:15:00+00:00",
+      "title": "Sports governing body",
+      "deletions": 1,
+      "bytes_removed": 242981
+    },
+    {
+      "window_start": "2026-12-08T17:25:00+00:00",
+      "title": "The Voice (franchise)",
+      "deletions": 1,
+      "bytes_removed": 249329
+    },
+    {
+      "window_start": "2026-12-08T17:25:00+00:00",
+      "title": "Dell",
+      "deletions": 1,
+      "bytes_removed": 6124
+    },
+    {
+      "window_start": "2026-12-08T17:30:00+00:00",
+      "title": "Dell",
+      "deletions": 1,
+      "bytes_removed": 6124
+    },
+    {
+      "window_start": "2026-12-08T17:35:00+00:00",
+      "title": "Institute of Gerontology",
+      "deletions": 1,
+      "bytes_removed": 7057
+    },
+    {
+      "window_start": "2026-12-08T17:40:00+00:00",
+      "title": "Kakababu Title Song\u2013Vijaynagar'er Hirey",
+      "deletions": 1,
+      "bytes_removed": 16227
+    },
+    {
+      "window_start": "2026-12-08T17:45:00+00:00",
+      "title": "List of litigation involving the Electronic Frontier Foundation",
+      "deletions": 1,
+      "bytes_removed": 12343
+    },
+    {
+      "window_start": "2026-12-08T17:45:00+00:00",
+      "title": "Only Murders in the Building",
+      "deletions": 1,
+      "bytes_removed": 6234
+    },
+    {
+      "window_start": "2026-12-08T17:50:00+00:00",
+      "title": "National Extension College",
+      "deletions": 1,
+      "bytes_removed": 29398
+    },
+    {
+      "window_start": "2026-12-08T17:50:00+00:00",
+      "title": "Institute of Gerontology",
+      "deletions": 1,
+      "bytes_removed": 7057
+    },
+    {
+      "window_start": "2026-12-08T17:50:00+00:00",
+      "title": "FUNtasic Precure!",
+      "deletions": 1,
+      "bytes_removed": 25
+    },
+    {
+      "window_start": "2026-12-08T18:00:00+00:00",
+      "title": "2026 North Indian Ocean cyclone season",
+      "deletions": 1,
+      "bytes_removed": 9861
+    },
+    {
+      "window_start": "2026-12-08T18:00:00+00:00",
+      "title": "Pretty Cure",
+      "deletions": 1,
+      "bytes_removed": 5716
+    },
+    {
+      "window_start": "2026-12-08T18:05:00+00:00",
+      "title": "Gorgon (Tomi Shishido)",
+      "deletions": 1,
+      "bytes_removed": 13522
+    },
+    {
+      "window_start": "2026-12-08T18:20:00+00:00",
+      "title": "Governorship of Eduardo Riedel",
+      "deletions": 1,
+      "bytes_removed": 14627
+    },
+    {
+      "window_start": "2026-12-08T18:20:00+00:00",
+      "title": "Plan of Iguala",
+      "deletions": 1,
+      "bytes_removed": 7740
+    },
+    {
+      "window_start": "2026-12-08T18:20:00+00:00",
+      "title": "M\u00f4nica Riedel",
+      "deletions": 1,
+      "bytes_removed": 5464
+    },
+    {
+      "window_start": "2026-12-08T18:25:00+00:00",
+      "title": "Zuda Comics",
+      "deletions": 1,
+      "bytes_removed": 28139
+    },
+    {
+      "window_start": "2026-12-08T18:25:00+00:00",
+      "title": "Goddard College",
+      "deletions": 1,
+      "bytes_removed": 9662
+    },
+    {
+      "window_start": "2026-12-08T18:30:00+00:00",
+      "title": "Danylo Halytsky Lviv National Medical University",
+      "deletions": 1,
+      "bytes_removed": 29874
+    },
+    {
+      "window_start": "2026-12-08T18:30:00+00:00",
+      "title": "Marvel CyberComics",
+      "deletions": 1,
+      "bytes_removed": 18117
+    },
+    {
+      "window_start": "2026-12-08T18:30:00+00:00",
+      "title": "David Gallaher",
+      "deletions": 1,
+      "bytes_removed": 16013
+    },
+    {
+      "window_start": "2026-12-08T18:30:00+00:00",
+      "title": "Steve Ellis (comics)",
+      "deletions": 1,
+      "bytes_removed": 12757
+    },
+    {
+      "window_start": "2026-12-08T18:30:00+00:00",
+      "title": "University of Rzesz\u00f3w",
+      "deletions": 1,
+      "bytes_removed": 9246
+    },
+    {
+      "window_start": "2026-12-08T18:30:00+00:00",
+      "title": "Frank Tieri (writer)",
+      "deletions": 1,
+      "bytes_removed": 6458
+    },
+    {
+      "window_start": "2026-12-08T18:35:00+00:00",
+      "title": "United States Volunteers",
+      "deletions": 1,
+      "bytes_removed": 8215
+    },
+    {
+      "window_start": "2026-12-08T18:40:00+00:00",
+      "title": "Faraday Future",
+      "deletions": 1,
+      "bytes_removed": 12535
+    },
+    {
+      "window_start": "2026-12-08T18:40:00+00:00",
+      "title": "Waymo",
+      "deletions": 1,
+      "bytes_removed": 6855
+    },
+    {
+      "window_start": "2026-12-08T18:45:00+00:00",
+      "title": "Bookends (film)",
+      "deletions": 1,
+      "bytes_removed": 6392
+    },
+    {
+      "window_start": "2026-12-08T18:50:00+00:00",
+      "title": "Bby Wow",
+      "deletions": 1,
+      "bytes_removed": 7044
+    },
+    {
+      "window_start": "2026-12-08T18:55:00+00:00",
+      "title": "Trustmark Park",
+      "deletions": 1,
+      "bytes_removed": 33956
+    },
+    {
+      "window_start": "2026-12-08T18:55:00+00:00",
+      "title": "Hard Rock Hotel and Casino",
+      "deletions": 1,
+      "bytes_removed": 6448
+    },
+    {
+      "window_start": "2026-12-08T19:00:00+00:00",
+      "title": "Walhalla, South Carolina",
+      "deletions": 1,
+      "bytes_removed": 17671
+    },
+    {
+      "window_start": "2026-12-08T19:05:00+00:00",
+      "title": "Chesham",
+      "deletions": 1,
+      "bytes_removed": 28612
+    },
+    {
+      "window_start": "2026-12-08T19:05:00+00:00",
+      "title": "Walhalla, South Carolina",
+      "deletions": 1,
+      "bytes_removed": 17678
+    },
+    {
+      "window_start": "2026-12-08T19:05:00+00:00",
+      "title": "Pocklington School",
+      "deletions": 1,
+      "bytes_removed": 15206
+    },
+    {
+      "window_start": "2026-12-08T19:05:00+00:00",
+      "title": "Oconee County, South Carolina",
+      "deletions": 1,
+      "bytes_removed": 13677
+    },
+    {
+      "window_start": "2026-12-08T19:05:00+00:00",
+      "title": "Medical Services Plan of British Columbia",
+      "deletions": 1,
+      "bytes_removed": 9790
+    },
+    {
+      "window_start": "2026-12-08T19:05:00+00:00",
+      "title": "AI boom",
+      "deletions": 1,
+      "bytes_removed": 6286
+    },
+    {
+      "window_start": "2026-12-08T19:05:00+00:00",
+      "title": "Helen Greiner",
+      "deletions": 1,
+      "bytes_removed": 5894
+    },
+    {
+      "window_start": "2026-12-08T19:10:00+00:00",
+      "title": "Pennsylvania Coalition to Advance Respect",
+      "deletions": 1,
+      "bytes_removed": 16721
+    },
+    {
+      "window_start": "2026-12-08T19:10:00+00:00",
+      "title": "St. Bonaventure Indian School",
+      "deletions": 1,
+      "bytes_removed": 9806
+    },
+    {
+      "window_start": "2026-12-08T19:10:00+00:00",
+      "title": "Hard Rock Hotel and Casino",
+      "deletions": 1,
+      "bytes_removed": 6932
+    },
+    {
+      "window_start": "2026-12-08T19:15:00+00:00",
+      "title": "Hard Rock Hotel and Casino",
+      "deletions": 1,
+      "bytes_removed": 7876
+    },
+    {
+      "window_start": "2026-12-08T19:20:00+00:00",
+      "title": "AnastasiaDate",
+      "deletions": 1,
+      "bytes_removed": 23072
+    },
+    {
+      "window_start": "2026-12-08T19:25:00+00:00",
+      "title": "Epigenetics",
+      "deletions": 1,
+      "bytes_removed": 12351
+    },
+    {
+      "window_start": "2026-12-08T19:40:00+00:00",
+      "title": "Dell",
+      "deletions": 1,
+      "bytes_removed": 6227
+    },
+    {
+      "window_start": "2026-12-08T19:50:00+00:00",
+      "title": "Administrative state",
+      "deletions": 2,
+      "bytes_removed": 79777
+    },
+    {
+      "window_start": "2026-12-08T19:50:00+00:00",
+      "title": "Nancy Grace Roman Space Telescope",
+      "deletions": 1,
+      "bytes_removed": 36465
+    },
+    {
+      "window_start": "2026-12-08T19:50:00+00:00",
+      "title": "Mastodonsauridae",
+      "deletions": 1,
+      "bytes_removed": 12667
+    },
+    {
+      "window_start": "2026-12-08T19:55:00+00:00",
+      "title": "Administrative state",
+      "deletions": 1,
+      "bytes_removed": 39958
+    },
+    {
+      "window_start": "2026-12-08T20:05:00+00:00",
+      "title": "2028 United States presidential election",
+      "deletions": 1,
+      "bytes_removed": 25706
+    },
+    {
+      "window_start": "2026-12-08T20:05:00+00:00",
+      "title": "2026 Senate Democratic Caucus leadership election",
+      "deletions": 1,
+      "bytes_removed": 10156
+    },
+    {
+      "window_start": "2026-12-08T20:10:00+00:00",
+      "title": "2012 National Reconnaissance Office space telescope donation to NASA",
+      "deletions": 1,
+      "bytes_removed": 14993
+    },
+    {
+      "window_start": "2026-12-08T20:10:00+00:00",
+      "title": "2026 Senate Democratic Caucus leadership election",
+      "deletions": 1,
+      "bytes_removed": 11533
+    },
+    {
+      "window_start": "2026-12-08T20:20:00+00:00",
+      "title": "Mt. Lebanon High School",
+      "deletions": 1,
+      "bytes_removed": 8032
+    },
+    {
+      "window_start": "2026-12-08T20:25:00+00:00",
+      "title": "Elizabeth Alexeievna (Louise of Baden)",
+      "deletions": 1,
+      "bytes_removed": 50188
+    },
+    {
+      "window_start": "2026-12-08T20:25:00+00:00",
+      "title": "Maria Feodorovna (Sophie Dorothea of W\u00fcrttemberg)",
+      "deletions": 1,
+      "bytes_removed": 39250
+    },
+    {
+      "window_start": "2026-12-08T20:25:00+00:00",
+      "title": "Moscow Orphanage",
+      "deletions": 1,
+      "bytes_removed": 12433
+    },
+    {
+      "window_start": "2026-12-08T20:25:00+00:00",
+      "title": "Khvarenah",
+      "deletions": 1,
+      "bytes_removed": 10631
+    },
+    {
+      "window_start": "2026-12-08T20:25:00+00:00",
+      "title": "Catherine Pavlovna of Russia",
+      "deletions": 1,
+      "bytes_removed": 7813
+    },
+    {
+      "window_start": "2026-12-08T20:25:00+00:00",
+      "title": "Grand Duchess Alexandra Pavlovna of Russia",
+      "deletions": 1,
+      "bytes_removed": 7242
+    },
+    {
+      "window_start": "2026-12-08T20:25:00+00:00",
+      "title": "Jammu and Kashmir Legislative Assembly",
+      "deletions": 1,
+      "bytes_removed": 5008
+    },
+    {
+      "window_start": "2026-12-08T20:30:00+00:00",
+      "title": "Catherine the Great",
+      "deletions": 1,
+      "bytes_removed": 51955
+    },
+    {
+      "window_start": "2026-12-08T20:30:00+00:00",
+      "title": "Natalia Alexeievna (Wilhelmina of Hesse-Darmstadt)",
+      "deletions": 2,
+      "bytes_removed": 44351
+    },
+    {
+      "window_start": "2026-12-08T20:35:00+00:00",
+      "title": "Mt. Lebanon High School",
+      "deletions": 1,
+      "bytes_removed": 16584
+    },
+    {
+      "window_start": "2026-12-08T20:40:00+00:00",
+      "title": "Aziz Ibrahim",
+      "deletions": 1,
+      "bytes_removed": 5351
+    },
+    {
+      "window_start": "2026-12-08T20:45:00+00:00",
+      "title": "Lahore to Longsight",
+      "deletions": 1,
+      "bytes_removed": 2161
+    },
+    {
+      "window_start": "2026-12-08T20:50:00+00:00",
+      "title": "Mike Pinder",
+      "deletions": 1,
+      "bytes_removed": 23411
+    },
+    {
+      "window_start": "2026-12-08T20:50:00+00:00",
+      "title": "Samuel Chu",
+      "deletions": 1,
+      "bytes_removed": 17069
+    },
+    {
+      "window_start": "2026-12-08T20:50:00+00:00",
+      "title": "Mohammad-Hassan Malekmadani",
+      "deletions": 1,
+      "bytes_removed": 8368
+    },
+    {
+      "window_start": "2026-12-08T20:50:00+00:00",
+      "title": "San Crist\u00f3bal mine (Bolivia)",
+      "deletions": 1,
+      "bytes_removed": 8313
+    },
+    {
+      "window_start": "2026-12-08T20:50:00+00:00",
+      "title": "Texas Academy of Medicine, Engineering, Science and Technology",
+      "deletions": 1,
+      "bytes_removed": 7501
+    },
+    {
+      "window_start": "2026-12-08T20:50:00+00:00",
+      "title": "Wade MacLauchlan",
+      "deletions": 1,
+      "bytes_removed": 5870
+    },
+    {
+      "window_start": "2026-12-08T20:55:00+00:00",
+      "title": "The Hilltop (Columbus, Ohio)",
+      "deletions": 1,
+      "bytes_removed": 26814
+    },
+    {
+      "window_start": "2026-12-08T20:55:00+00:00",
+      "title": "Jacobs Music Center",
+      "deletions": 1,
+      "bytes_removed": 11307
+    },
+    {
+      "window_start": "2026-12-08T20:55:00+00:00",
+      "title": "Ke\u015fkek",
+      "deletions": 1,
+      "bytes_removed": 5947
+    },
+    {
+      "window_start": "2026-12-08T21:00:00+00:00",
+      "title": "Warren Tate",
+      "deletions": 1,
+      "bytes_removed": 18554
+    },
+    {
+      "window_start": "2026-12-08T21:00:00+00:00",
+      "title": "Koji Steven Sakai",
+      "deletions": 1,
+      "bytes_removed": 9376
+    },
+    {
+      "window_start": "2026-12-08T21:00:00+00:00",
+      "title": "William Clouston (politician)",
+      "deletions": 1,
+      "bytes_removed": 5652
+    },
+    {
+      "window_start": "2026-12-08T21:05:00+00:00",
+      "title": "Vauxhall Square",
+      "deletions": 1,
+      "bytes_removed": 32549
+    },
+    {
+      "window_start": "2026-12-08T21:10:00+00:00",
+      "title": "Khanom chak",
+      "deletions": 1,
+      "bytes_removed": 17649
+    },
+    {
+      "window_start": "2026-12-08T21:10:00+00:00",
+      "title": "Concatemer",
+      "deletions": 1,
+      "bytes_removed": 11379
+    },
+    {
+      "window_start": "2026-12-08T21:10:00+00:00",
+      "title": "Foton Xiangling Q",
+      "deletions": 1,
+      "bytes_removed": 7417
+    },
+    {
+      "window_start": "2026-12-08T21:15:00+00:00",
+      "title": "Woolly rhinoceros",
+      "deletions": 2,
+      "bytes_removed": 17063
+    },
+    {
+      "window_start": "2026-12-08T21:15:00+00:00",
+      "title": "Childhood nudity",
+      "deletions": 1,
+      "bytes_removed": 16939
+    },
+    {
+      "window_start": "2026-12-08T21:20:00+00:00",
+      "title": "Frank H\u00f6lzle",
+      "deletions": 1,
+      "bytes_removed": 8255
+    },
+    {
+      "window_start": "2026-12-08T21:20:00+00:00",
+      "title": "Thinking About You (Ivy song)",
+      "deletions": 1,
+      "bytes_removed": 2496
+    },
+    {
+      "window_start": "2026-12-08T21:30:00+00:00",
+      "title": "Vitamin C and Cancer",
+      "deletions": 1,
+      "bytes_removed": 3317
+    },
+    {
+      "window_start": "2026-12-08T21:40:00+00:00",
+      "title": "Frank Miller",
+      "deletions": 1,
+      "bytes_removed": 57876
+    },
+    {
+      "window_start": "2026-12-08T21:40:00+00:00",
+      "title": "Francesco Alarico della Scala",
+      "deletions": 1,
+      "bytes_removed": 25283
+    },
+    {
+      "window_start": "2026-12-08T21:50:00+00:00",
+      "title": "Unplanned extubation",
+      "deletions": 1,
+      "bytes_removed": 3417
+    },
+    {
+      "window_start": "2026-12-08T21:55:00+00:00",
+      "title": "Heart of Europe Debating Tournament",
+      "deletions": 1,
+      "bytes_removed": 15772
+    },
+    {
+      "window_start": "2026-12-08T21:55:00+00:00",
+      "title": "Tamagawa Aqueduct",
+      "deletions": 1,
+      "bytes_removed": 9708
+    },
+    {
+      "window_start": "2026-12-08T21:55:00+00:00",
+      "title": "Soma Oil & Gas",
+      "deletions": 1,
+      "bytes_removed": 6355
+    },
+    {
+      "window_start": "2026-12-08T22:00:00+00:00",
+      "title": "Georgian civil war of 1033-1058",
+      "deletions": 1,
+      "bytes_removed": 9109
+    },
+    {
+      "window_start": "2026-12-08T22:00:00+00:00",
+      "title": "David Cross",
+      "deletions": 1,
+      "bytes_removed": 7780
+    },
+    {
+      "window_start": "2026-12-08T22:10:00+00:00",
+      "title": "List of Supernatural and The Winchesters characters",
+      "deletions": 1,
+      "bytes_removed": 29665
+    },
+    {
+      "window_start": "2026-12-08T22:10:00+00:00",
+      "title": "Booba",
+      "deletions": 1,
+      "bytes_removed": 7331
+    },
+    {
+      "window_start": "2026-12-08T22:20:00+00:00",
+      "title": "2026\u201327 Mumbai Premier League",
+      "deletions": 1,
+      "bytes_removed": 7662
+    },
+    {
+      "window_start": "2026-12-08T22:30:00+00:00",
+      "title": "Volcanism on Mars",
+      "deletions": 2,
+      "bytes_removed": 12664
+    },
+    {
+      "window_start": "2026-12-08T22:45:00+00:00",
+      "title": "Maatrubhumi: May War Rest in Peace",
+      "deletions": 1,
+      "bytes_removed": 6302
+    },
+    {
+      "window_start": "2026-12-08T22:45:00+00:00",
+      "title": "List of U.S. statewide elected officials",
+      "deletions": 1,
+      "bytes_removed": 5267
+    },
+    {
+      "window_start": "2026-12-08T22:50:00+00:00",
+      "title": "Jensen Huang",
+      "deletions": 1,
+      "bytes_removed": 8045
+    },
+    {
+      "window_start": "2026-12-08T22:50:00+00:00",
+      "title": "Andi Syamsuddin Arsyad",
+      "deletions": 1,
+      "bytes_removed": 5180
+    },
+    {
+      "window_start": "2026-12-08T22:55:00+00:00",
+      "title": "Knickerbocker Club",
+      "deletions": 1,
+      "bytes_removed": 38209
+    },
+    {
+      "window_start": "2026-12-08T22:55:00+00:00",
+      "title": "List of U.S. statewide elected officials",
+      "deletions": 1,
+      "bytes_removed": 5733
+    },
+    {
+      "window_start": "2026-12-08T23:00:00+00:00",
+      "title": "List of U.S. statewide elected officials",
+      "deletions": 2,
+      "bytes_removed": 13734
+    },
+    {
+      "window_start": "2026-12-08T23:00:00+00:00",
+      "title": "Drew Pavlou",
+      "deletions": 1,
+      "bytes_removed": 9635
+    },
+    {
+      "window_start": "2026-12-08T23:00:00+00:00",
+      "title": "Hori7on",
+      "deletions": 1,
+      "bytes_removed": 5239
+    },
+    {
+      "window_start": "2026-12-08T23:15:00+00:00",
+      "title": "List of U.S. statewide elected officials",
+      "deletions": 2,
+      "bytes_removed": 12277
+    },
+    {
+      "window_start": "2026-12-08T23:20:00+00:00",
+      "title": "State of Brazil",
+      "deletions": 1,
+      "bytes_removed": 35598
+    },
+    {
+      "window_start": "2026-12-08T23:20:00+00:00",
+      "title": "Savani Ravindra",
+      "deletions": 1,
+      "bytes_removed": 12018
+    },
+    {
+      "window_start": "2026-12-08T23:20:00+00:00",
+      "title": "Empire Wrestling Federation",
+      "deletions": 1,
+      "bytes_removed": 7177
+    },
+    {
+      "window_start": "2026-12-08T23:20:00+00:00",
+      "title": "Wasatch Academy",
+      "deletions": 1,
+      "bytes_removed": 6117
+    },
+    {
+      "window_start": "2026-12-08T23:30:00+00:00",
+      "title": "Poverty",
+      "deletions": 1,
+      "bytes_removed": 55192
+    },
+    {
+      "window_start": "2026-12-08T23:35:00+00:00",
+      "title": "Jason Osborne (politician)",
+      "deletions": 1,
+      "bytes_removed": 12918
+    },
+    {
+      "window_start": "2026-12-08T23:35:00+00:00",
+      "title": "2q37 monosomy",
+      "deletions": 1,
+      "bytes_removed": 4311
+    },
+    {
+      "window_start": "2026-12-08T23:40:00+00:00",
+      "title": "Peace of Augsburg",
+      "deletions": 1,
+      "bytes_removed": 14734
+    },
+    {
+      "window_start": "2026-12-08T23:40:00+00:00",
+      "title": "Taoism",
+      "deletions": 1,
+      "bytes_removed": 9319
+    },
+    {
+      "window_start": "2026-12-08T23:50:00+00:00",
+      "title": "Square matrix",
+      "deletions": 1,
+      "bytes_removed": 26483
+    },
+    {
+      "window_start": "2026-12-08T23:50:00+00:00",
+      "title": "Negative and positive atheism",
+      "deletions": 1,
+      "bytes_removed": 11828
+    },
+    {
+      "window_start": "2026-12-08T23:55:00+00:00",
+      "title": "Automattic",
+      "deletions": 1,
+      "bytes_removed": 27933
+    },
+    {
+      "window_start": "2026-12-08T23:55:00+00:00",
+      "title": "Matt Mullenweg",
+      "deletions": 1,
+      "bytes_removed": 26760
+    },
+    {
+      "window_start": "2026-12-08T23:55:00+00:00",
+      "title": "2024 Washington Supreme Court election",
+      "deletions": 1,
+      "bytes_removed": 5493
+    },
+    {
+      "window_start": "2026-12-08T23:55:00+00:00",
+      "title": "Nandini Harinath",
+      "deletions": 1,
+      "bytes_removed": 5276
+    },
     {
       "window_start": "2026-12-09T00:00:00+00:00",
       "title": "ELMUS",

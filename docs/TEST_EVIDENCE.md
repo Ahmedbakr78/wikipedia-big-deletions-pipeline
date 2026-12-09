@@ -7,8 +7,8 @@ needed). Entries marked **executed** were really run on this machine against
 live services; their captured output is in [`evidence/`](evidence/).
 
 > **Dataset note:** the NiFi/Kafka captures below were recorded with an earlier
-> 1 522-record fallback. The current fallback has 100 000 records (169 alerts
-> across 106 windows, 99 831 dropped); `data/expected_counts.json` pins the
+> 1 522-record fallback. The current fallback has 159 998 records (429 alerts
+> across 213 windows, 159 569 dropped); `data/expected_counts.json` pins the
 > current numbers, and the Spark replay was re-run on it
 > (`spark-replay-console.txt`).
 
@@ -31,7 +31,7 @@ live services; their captured output is in [`evidence/`](evidence/).
 | Source | NiFi `GetFile` -> `SplitJson` | 1 522 records per fallback pass, queue counts visible | queue stats (below) |
 | Filter | NiFi `RouteOnAttribute` | 1 522 in -> **22 alerts + 1 500 normal** | queue stats |
 | Kafka | `kafka/consume.sh` | exactly **22 messages** from one pass: 20 big-deletion + 2 mass-removal | `nifi-to-kafka-messages.jsonl` |
-| End-to-end (Spark replay) | `./run.sh replay` | exit 0, **169 alerts / 106 windows**, matches `expected_counts.json` | `spark-replay-console.txt` |
+| End-to-end (Spark replay) | `./run.sh replay` | exit 0, **429 alerts / 213 windows**, matches `expected_counts.json` | `spark-replay-console.txt` |
 | Full chain | NiFi -> Kafka -> Spark streaming | Spark printed the window ranking for the NiFi messages | `spark-from-nifi-console.txt` |
 | Streaming | Spark streaming from Kafka, watermark | windows print **only after the watermark closes them** | `spark-streaming-run1.txt` |
 | Restart (Spark) | restart with the same `checkpoints/` | resumed at **batch 5** (not 0) | `spark-streaming-restart.txt` |
@@ -141,7 +141,7 @@ $ python3 -m pytest tests -q
 |---|---|---|
 | Rules | parsing, thresholds, priority, boundary cases (exactly -5000 keeps, -4999 drops) | `tests/test_rules.py` |
 | Known sample | 20 hand-checked records route to the expected branch | `data/sample_known_records.json` |
-| Fallback counts | 100 000 records -> 169 kept / 99 831 dropped / 0 malformed | `data/expected_counts.json` |
+| Fallback counts | 159 998 records -> 429 kept / 159 569 dropped / 0 malformed | `data/expected_counts.json` |
 | NiFi template | valid XML, processors, EL rules, topic, source URL, fallback wiring | `tests/test_flow_template.py` |
 | Spark contracts | Kafka readStream, explicit schema, watermark + window, checkpoint, append mode, privacy hashing, multiLine replay | `tests/test_spark_contract.py` |
 | Website | no external assets, themes, hidden scrollbars, responsive drawer, icons defined, JS rules == Python rules on 86 cases | `tests/test_website.py` |

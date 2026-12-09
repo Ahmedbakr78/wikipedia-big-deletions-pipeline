@@ -25,21 +25,21 @@ the only thing that grows with volume, and it is configurable.
 
 | Quantity | Value |
 |---|---|
-| Fallback records | 100 000 (two 100-page live API walks, 17 h 30 min of real edits) |
-| Kept alerts | 169 (150 big-deletion, 3 page-blanked, 16 mass-removal) |
-| Dropped | 99 831 |
-| Closed windows | 106 |
-| Fallback file | 31.6 MB |
-| Dashboard demo set | 100 000 records (the full fallback) |
-| Kafka topic | 3 partitions, 169 messages per fallback pass |
+| Fallback records | 159 998 (three merged live API walks, 29 h 33 min of real edits) |
+| Kept alerts | 429 (397 big-deletion, 5 page-blanked, 27 mass-removal) |
+| Dropped | 159 569 |
+| Closed windows | 213 |
+| Fallback file | 50.6 MB |
+| Dashboard demo set | 100 000 records (a subset of the fallback) |
+| Kafka topic | 3 partitions, 429 messages per fallback pass |
 
 These are small enough that every stage runs comfortably on a laptop with
 `local[*]`; the pipeline is I/O-light and CPU-light by design.
 
 ## Why it stays cheap
 
-- **Filtering happens before Kafka.** The topic carries 82 messages instead of
-  100 000 per pass -- a 99.8 % reduction.
+- **Filtering happens before Kafka.** The topic carries 429 messages instead of
+  159 998 per pass -- a 99.7 % reduction.
 - **No schema inference.** `from_json` with a declared schema is constant cost
   per record; inference would scan the data first.
 - **State is windowed.** The watermark discards old state, so a long-running

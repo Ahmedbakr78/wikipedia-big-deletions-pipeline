@@ -8,6 +8,11 @@ follows [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- **Third live walk merged**: the fallback is now **159 998 real records**
+  (50.6 MB, 429 alerts across 213 windows, 29 h 33 min of edits). The walk
+  starts at the oldest saved record, so it adds new history instead of
+  re-fetching what the repo already has, and it backs off politely on the
+  shared-IP rate limit. The dashboard keeps a 100 000-record subset.
 - **Maximum real dataset**: the dashboard now replays **50 000 real records**
   (82 alerts, 50 windows, 73 pages) from the saved fallback, itself a 100-page
   live API walk; `scripts/fetch_website_demo.py` keeps the provenance metadata
