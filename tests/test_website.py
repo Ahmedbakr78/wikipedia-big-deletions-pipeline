@@ -191,10 +191,11 @@ def test_files_page_local_links_resolve():
 def test_sidebar_links_every_local_view(html):
     for view in ("overview", "pipeline", "alerts", "builder", "features", "account", "docs"):
         assert f'data-view="{view}"' in html
-    # the local views (NiFi UI, Spark UI) and the files page are buttons too
-    assert 'href="files.html"' in html
+    # the two service UIs stay in the sidebar; the file links were removed on request
     assert "localhost:8081/nifi" in html
     assert "localhost:4040" in html
+    assert 'href="files.html"' not in html
+    assert "nav-details" not in html
 
 
 def test_power_tools_are_wired(html, css, js):
