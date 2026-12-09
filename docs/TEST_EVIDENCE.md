@@ -1,42 +1,118 @@
 # Test evidence
 
-One entry per item in the assignment's test checklist. Each entry says what to
-do, what must happen, and what to capture as evidence. Entries marked
-**automated** are already covered by `python3 -m pytest tests -q` (93 tests,
-no Java needed); entries marked **executed** were really run on this machine
-(JDK 21, Spark 3.5.1, Kafka 3.9.1); NiFi canvas items still need screenshots
-from the NiFi UI.
+One entry per item in the assignment's test checklist. Entries marked
+**automated** run in CI (`python3 -m pytest tests -q`, 93 tests, no Java
+needed). Entries marked **executed** were really run on this machine against
+live services; their captured output is in [`evidence/`](evidence/).
 
-## Real runs performed on this machine
+## Environment used for the real runs
 
-Environment: Temurin JDK 21.0.13, Apache Spark 3.5.1 (Hadoop 3, Scala 2.12),
-Apache Kafka 3.9.1 (KRaft, one broker), Python 3.14.
+| Component | Version |
+|---|---|
+| OS | Linux (x86_64) |
+| JDK | Temurin 21.0.13.1+2 LTS |
+| Apache NiFi | 1.28.1 (single-user, KRaft-free, HTTPS on 8443) |
+| Apache Kafka | 3.9.1 (one broker, KRaft) |
+| Apache Spark | 3.5.1 (Hadoop 3, Scala 2.12, `local[4]`) |
+| Spark Kafka connector | `org.apache.spark:spark-sql-kafka-0-10_2.12:3.5.1` |
+| Python | 3.14 |
 
-| Run | Command | Result |
-|---|---|---|
-| End-to-end replay | `spark-submit --master 'local[4]' spark/wiki_deletions_stream.py --replay data/fallback_recentchanges.json --json` | exit 0 · **12 alerts · 5 windows** · matches `data/expected_counts.json` |
-| Kafka produce | `kafka/produce-sample.sh` | 12 messages into `wiki-deletions` |
-| Kafka consume | `kafka/consume.sh -n 12` | exactly the 12 published JSON records |
-| Streaming | `spark-submit --packages ... spark/wiki_deletions_stream.py --trigger "5 seconds"` | windows printed **only after the watermark closed them** (batch 3) with the top-N ranking |
-| Restart | stop Spark, produce more records, restart with the same `checkpoints/` | resumed at **batch 5** (not 0); only new windows printed |
+## Executed runs (summary)
 
-Captured outputs are in [`evidence/`](evidence/):
+| Run | Command | Result | Evidence |
+|---|---|---|---|
+| Source | NiFi `GetFile` -> `SplitJson` | 60 records per fallback pass, queue counts visible | queue stats (below) |
+| Filter | NiFi `RouteOnAttribute` | 120 in -> **24 alerts + 96 normal** (2 passes) | queue stats |
+| Kafka | `kafka/consume.sh` | exactly **12 messages** from one pass: 11 big-deletion + 1 mass-removal | `nifi-to-kafka-messages.jsonl` |
+| End-to-end (Spark replay) | `spark-submit ... --replay data/fallback_recentchanges.json --json` | exit 0, **12 alerts / 5 windows**, matches `expected_counts.json` | `spark-replay-console.txt` |
+| Full chain | NiFi -> Kafka -> Spark streaming | Spark printed the window ranking for the NiFi messages | `spark-from-nifi-console.txt` |
+| Streaming | Spark streaming from Kafka, watermark | windows print **only after the watermark closes them** | `spark-streaming-run1.txt` |
+| Restart (Spark) | restart with the same `checkpoints/` | resumed at **batch 5** (not 0) | `spark-streaming-restart.txt` |
+| Restart (NiFi) | `nifi.sh restart` | flow restored: 11 processors, 9 running (2 intentionally stopped), 0 queued | `nifi-restart.json` |
+| Back-pressure | stop downstream, threshold 10, start source | alerts queue capped at exactly **10** | `backpressure.json` |
 
-- `spark-replay-console.txt` -- the offline replay with the JSON summary
-- `spark-streaming-run1.txt` -- first streaming run (watermark behaviour)
-- `spark-streaming-restart.txt` -- restart run (resume + new windows)
+NiFi queue snapshot after the fix (2 fallback passes):
 
-### The restart test explained
+```
+SplitJson               in=   2 out= 120
+EvaluateJsonPath        in= 120 out= 120
+UpdateAttribute x2      in= 120 out= 120
+RouteOnAttribute        in= 120 out= 120
+AttributesToJSON        in=  24 out=  24
+PublishKafka_2_6        in=  24 out=  24
+LogAttribute (normal)   in=  96
+```
 
-Spark's checkpoint stores the Kafka offsets and the streaming state. On
-restart with the same `checkpointLocation`, the query continues from the last
-committed offsets -- that is why the console shows `batch 5` and not `batch 0`.
-Duplicates can appear if a micro-batch was printed by `foreachBatch` but not
-yet committed when the process was killed: on restart Spark re-processes that
-batch ("at-least-once"). The window aggregate itself is recomputed from the
-checkpointed state, so its counts stay correct; only the printing can repeat.
+## The six checklist tests
 
-## Automated evidence (this repo, no Java needed)
+### 1. Source test -- executed
+
+- **Goal:** the first processor shows data.
+- **Done:** `GetFile` read `fallback_recentchanges.json`; `SplitJson` produced
+  60 flowfiles per pass (`split queue in=60`). The live `InvokeHTTP` source was
+  also smoke-tested: HTTP 200, 500 records, 4 big deletions
+  (`scripts/smoke_test_source.sh`).
+- **For the UI submission:** screenshot the source queue and a Data Provenance
+  entry (the REST run cannot screenshot provenance).
+
+### 2. Filter test -- executed
+
+- **Goal:** matching and non-matching records are routed correctly.
+- **Done:** the known sample (14 hand-checked records) routes correctly in
+  `tests/test_rules.py`; the real NiFi flow routed 120 records into 24 alerts
+  and 96 normal records -- exactly 12 alerts per fallback pass, matching
+  `data/expected_counts.json` (11 big-deletion + 1 mass-removal).
+- **Bug found and fixed by this test:** helper attributes referenced in the
+  same `UpdateAttribute` are invisible to EL -- the flow now uses two
+  `UpdateAttribute` stages.
+
+### 3. Kafka test -- executed
+
+- **Goal:** the console consumer shows exactly what NiFi published.
+- **Done:** after one fallback pass, `kafka-console-consumer.sh --from-beginning`
+  returned exactly 12 JSON records (saved in
+  `evidence/nifi-to-kafka-messages.jsonl`), one per message, and the same
+  records downstream in Spark. Each record contains `title`, sizes, `delta`,
+  `revid`, `eventtime`, `reason` and the (later hashed and dropped) `user`.
+- **Topic:** `wiki-deletions` -- `kafka-topics.sh --bootstrap-server localhost:9092
+  --create --topic wiki-deletions --partitions 3 --replication-factor 1`
+
+### 4. End-to-end test -- executed
+
+- **Goal:** a saved fallback response with known counts produces the expected
+  counts.
+- **Done:** the real Spark 3.5.1 job on the saved response:
+  `spark-submit --master 'local[4]' spark/wiki_deletions_stream.py --replay data/fallback_recentchanges.json --json`
+  -> **12 alerts, 5 windows**, identical to `data/expected_counts.json`.
+- **Bug found and fixed:** `spark.read.json` needed `multiLine=true` for the
+  pretty-printed response.
+
+### 5. Restart test -- executed
+
+- **Goal:** restart NiFi and the Spark query with the same checkpoint and show
+  how the pipeline resumes.
+- **Spark:** restarted with the same `checkpoints/`; the console continued at
+  **batch 5** instead of batch 0 and only new windows were printed.
+- **NiFi:** `nifi.sh restart`; afterwards the process group is intact
+  (11 processors, 10 connections, 0 queued) and the processors that were
+  running are running again.
+- **Duplicates explained:** `foreachBatch` printing is at-least-once: a
+  micro-batch that was printed but not committed before the kill is printed
+  again on restart. The window aggregate is recomputed from the checkpointed
+  state, so the counts remain correct -- only the print can repeat.
+
+### 6. Back-pressure test -- executed
+
+- **Goal:** small queue threshold, stop the downstream processor, start the
+  source, show NiFi's reaction.
+- **Done:** `PublishKafka_2_6` and `AttributesToJSON` stopped, the
+  `RouteOnAttribute -> AttributesToJSON` connection threshold set to **10**,
+  `GetFile` started. After 35 s the queue held exactly **10** flowfiles
+  (`back_pressured: true`) -- NiFi stops scheduling upstream processors instead
+  of dropping data or growing the queue. Everything was restored afterwards.
+- **Evidence:** `evidence/backpressure.json`.
+
+## Automated evidence (no Java needed)
 
 ```
 $ python3 -m pytest tests -q
@@ -46,89 +122,16 @@ $ python3 -m pytest tests -q
 | Test area | What is proven | File |
 |---|---|---|
 | Rules | parsing, thresholds, priority, boundary cases (exactly -5000 keeps, -4999 drops) | `tests/test_rules.py` |
-| Known sample | 14 hand-checked records route to the expected branch (keep/drop/malformed) | `data/sample_known_records.json` |
-| Fallback counts | the saved response aggregates to the documented counts (60 records, 12 kept, 48 dropped) | `data/expected_counts.json` |
-| NiFi template | valid XML, expected processors, EL rules, topic, source URL, fallback feeds the same SplitJson | `tests/test_flow_template.py` |
-| Spark contracts | readStream kafka, explicit schema, watermark+window, checkpoint, append mode, privacy hashing | `tests/test_spark_contract.py` |
-| Website | no external assets, both themes, hidden scrollbars, responsive drawer, icons defined, JS rules == Python rules on 86 cases | `tests/test_website.py` |
+| Known sample | 14 hand-checked records route to the expected branch | `data/sample_known_records.json` |
+| Fallback counts | 60 records -> 12 kept / 48 dropped / 0 malformed | `data/expected_counts.json` |
+| NiFi template | valid XML, processors, EL rules, topic, source URL, fallback wiring | `tests/test_flow_template.py` |
+| Spark contracts | Kafka readStream, explicit schema, watermark + window, checkpoint, append mode, privacy hashing, multiLine replay | `tests/test_spark_contract.py` |
+| Website | no external assets, themes, hidden scrollbars, responsive drawer, icons defined, JS rules == Python rules on 86 cases | `tests/test_website.py` |
 
-These stand in for the pipeline tests that need services: they test the exact
-rules and wiring, not a mock.
+## Still to capture from the NiFi UI (screenshots only)
 
-## 1. Source test -- manual
-
-- **Goal:** the first processor shows data.
-- **Do:** start `InvokeHTTP` (or `GetFile` with the fallback), open the queue
-  between the source and `SplitJson`.
-- **Expect:** queue count grows every 60 s; Data Provenance shows a `Response`
-  flowfile with the API JSON.
-- **Evidence:** screenshot of the queue count + provenance entry.
-- **Offline check:** `./scripts/smoke_test_source.sh` curls the real API and
-  prints records / kept / dropped.
-
-## 2. Filter test -- manual + automated
-
-- **Goal:** matching and non-matching records are routed correctly.
-- **Do:** feed `data/sample_known_records.json` (or the fallback) and inspect
-  the two queues after `RouteOnAttribute`.
-- **Expect:** the `alerts` queue holds exactly the kept records (12 of 60 for
-  the fallback), `unmatched` holds the normal edits.
-- **Evidence:** screenshot of both queue counts; the automated equivalent is
-  `tests/test_rules.py::test_known_sample_routes_correctly`.
-
-## 3. Kafka test -- manual
-
-- **Goal:** the topic contains exactly what NiFi published.
-- **Do:** `cd kafka && ./consume.sh` while the flow runs.
-- **Expect:** one pretty JSON object per alert, matching the NiFi alert queue
-  (same count, same titles).
-- **Evidence:** screenshot of the console consumer; keep the topic name and
-  the create command (`kafka/README.md`).
-
-## 4. End-to-end test -- fallback with known counts
-
-- **Goal:** a saved response with known counts produces the expected output.
-- **Do:**
-  ```bash
-  spark-submit spark/wiki_deletions_stream.py --replay data/fallback_recentchanges.json --json
-  ```
-  or, without Spark, `python3 -m pytest tests/test_rules.py -q`.
-- **Expect:** 60 records -> 12 alerts (11 big-deletion, 1 mass-removal),
-  48 dropped, 0 malformed -- exactly `data/expected_counts.json`.
-- **Evidence:** console screenshot + the JSON block printed by `--json`.
-
-## 5. Restart test -- manual
-
-- **Goal:** the pipeline resumes after a restart.
-- **Do:** with the same `--checkpoint-root`, stop the Spark query and NiFi,
-  wait, restart both.
-- **Expect:** Spark resumes from the committed offsets (no full replay), and
-  the console continues with new windows.
-- **Explain duplicates:** with `foreachBatch` and `append` mode, a micro-batch
-  that was printed but not committed to the checkpoint can be printed again
-  after a crash ("at-least-once"). The window aggregate itself is recomputed
-  from the checkpointed state, so counts stay correct.
-- **Evidence:** screenshots before/after + the `checkpoints/pages/offsets`
-  content.
-
-## 6. Back-pressure test -- manual
-
-- **Goal:** show what NiFi does when a queue is full.
-- **Do:** stop `PublishKafka_2_6`; set the `RouteOnAttribute -> AttributesToJSON`
-  connection's back-pressure object threshold to 10; start the source.
-- **Expect:** the queue reaches 10 flowfiles, turns red, upstream processors
-  stop scheduling (their status shows the queue is full), and the source keeps
-  producing only until its own queues fill.
-- **Evidence:** screenshot of the full (red) queue + processor states; then
-  reset the threshold to 10 000.
-
-## Evidence checklist for the deliverable
-
-- [ ] `01-source-queue.png`
-- [ ] `02-filter-queues.png`
-- [ ] `03-kafka-console.png`
-- [ ] `04-spark-console.png` (live + replay)
-- [ ] `05-restart-before-after.png`
-- [ ] `06-backpressure.png`
-- [ ] `07-nifi-canvas.png`
-- [ ] `08-tests.png` (`93 passed`)
+- [ ] Canvas with processors running
+- [ ] Source queue + Data Provenance entry
+- [ ] `RouteOnAttribute` properties panel
+- [ ] `PublishKafka_2_6` properties
+- [ ] Back-pressure queue (red)

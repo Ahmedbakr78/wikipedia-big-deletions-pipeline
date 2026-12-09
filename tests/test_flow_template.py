@@ -88,7 +88,7 @@ def test_live_and_fallback_feed_the_same_splitjson():
 def test_filter_uses_the_assignment_formula():
     compute = props(processor("UpdateAttribute"))
     assert compute["delta"] == "${newlen:minus(${oldlen})}"
-    assert "blanked" in compute and "massRemoval" in compute
+    assert "blanked" in compute and "massRatio" in compute
     route = props(processor("RouteOnAttribute"))
     assert "alerts" in route
     assert "delta:le(-5000)" in route["alerts"], "assignment rule must be the absolute threshold"
@@ -98,16 +98,20 @@ def test_own_rules_are_exclusive_via_helper_attributes():
     route = props(processor("RouteOnAttribute"))["alerts"]
     # one single expression: a matching record is routed exactly once
     assert route.count(":or(") == 2
-    compute = props(processor("UpdateAttribute"))
-    assert "newlen:equals(0)" in compute["blanked"]
-    assert "multiply(100)" in compute["massRatio"]
-    assert "massRatio" in compute["massRemoval"]
+    computes = [props(p) for p in PROCESSORS if p.findtext("class") == "org.apache.nifi.processors.attributes.UpdateAttribute"]
+    assert len(computes) == 2, "helpers need two UpdateAttribute stages (EL sees incoming attributes only)"
+    first, second = computes
+    assert "newlen:equals(0)" in first["blanked"]
+    assert "multiply(100)" in first["massRatio"]
+    assert "massRatio" in second["massRemoval"]
+    assert "blanked" in second["reason"]
 
 
 def test_kafka_processor_targets_the_project_topic():
     kafka = props(processor("PublishKafka_2_6"))
-    assert kafka["Topic Name"] == "wiki-deletions"
-    assert kafka["Kafka Brokers"] == "localhost:9092"
+    assert kafka["topic"] == "wiki-deletions"
+    assert kafka["bootstrap.servers"] == "localhost:9092"
+    assert kafka["use-transactions"] == "false"
 
 
 def test_one_json_record_per_message():

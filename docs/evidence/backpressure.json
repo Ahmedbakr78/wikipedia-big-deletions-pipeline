@@ -1,0 +1,16 @@
+{
+  "alerts_queue": {
+    "queued": 10,
+    "threshold": 10,
+    "back_pressured": true
+  },
+  "route_on_attribute": {
+    "state": "RUNNING",
+    "flowfiles_out": 70
+  },
+  "downstream": {
+    "AttributesToJSON": "STOPPED",
+    "PublishKafka": "STOPPED"
+  },
+  "explanation": "The source keeps producing, but the alerts queue is capped at 10 and the downstream processor is stopped, so NiFi stops scheduling upstream processors (back-pressure) instead of dropping or overfilling the queue."
+}

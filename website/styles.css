@@ -156,18 +156,19 @@ svg.icon { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-w
 /* --------------------------------------------------------------------------
    3. Layout
    -------------------------------------------------------------------------- */
-.app { display: flex; min-height: 100dvh; }
+.app { display: flex; gap: 10px; padding: 10px; min-height: 100dvh; }
 
 .sidebar {
-  position: sticky; top: 0;
-  height: 100dvh;
+  position: sticky; top: 10px;
+  height: calc(100dvh - 20px);
   width: 264px; flex: 0 0 264px;
   display: flex; flex-direction: column;
   background: var(--bg-elev);
-  border-right: 1px solid var(--line);
-  padding: 18px 14px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  padding: 16px 14px 14px;
   z-index: 40;
-  transition: background var(--t), border-color var(--t), transform var(--t);
+  transition: background var(--t), border-color var(--t), transform var(--t), width var(--t);
 }
 .brand { display: flex; align-items: center; gap: 10px; padding: 4px 8px 18px; }
 .brand-mark {
@@ -224,12 +225,14 @@ svg.icon { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-w
 .main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 
 .topbar {
-  position: sticky; top: 0; z-index: 30;
+  position: sticky; top: 10px; z-index: 30;
   display: flex; align-items: center; gap: 12px;
-  padding: 11px 28px;
+  padding: 11px 18px;
   background: color-mix(in srgb, var(--bg) 82%, transparent);
   backdrop-filter: blur(14px);
-  border-bottom: 1px solid var(--line);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  transition: background var(--t), border-color var(--t);
 }
 .crumb { display: flex; align-items: center; gap: 7px; font-size: .84rem; font-weight: 600; color: var(--ink-2); min-width: 0; }
 .crumb-root { color: var(--ink-3); font-weight: 500; }
@@ -237,7 +240,7 @@ svg.icon { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-w
 #crumb-current { color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .topbar-actions { margin-left: auto; display: flex; align-items: center; gap: 8px; }
 
-main { width: 100%; max-width: 1280px; margin: 0 auto; padding: 28px; flex: 1; }
+main { width: 100%; max-width: 1280px; margin: 0 auto; padding: 20px 18px 28px; flex: 1; }
 
 .view { display: flex; flex-direction: column; gap: var(--gap); }
 .view[hidden] { display: none; }
@@ -757,18 +760,21 @@ input[type="range"]::-moz-range-thumb {
 
 @media (max-width: 960px) {
   .only-mobile { display: grid; }
+  .app { padding: 8px; gap: 8px; }
   .sidebar {
     position: fixed; left: 0; top: 0; bottom: 0; height: 100dvh;
+    margin: 0;
     transform: translateX(-105%);
-    border-right: 1px solid var(--line);
+    border: 1px solid var(--line);
+    border-radius: 0 var(--radius-lg) var(--radius-lg) 0;
     box-shadow: var(--shadow-pop);
     width: min(300px, 86vw); flex-basis: auto;
   }
   .sidebar.open { transform: none; }
-  .topbar { padding: 10px 16px; }
+  .topbar { padding: 10px 14px; top: 8px; }
   .search-trigger span, .search-trigger kbd { display: none; }
   .search-trigger { padding: 7px; }
-  main { padding: 18px 16px; }
+  main { padding: 14px 10px 22px; }
   .pipe { flex-wrap: nowrap; }
   .pipe-arrow .icon { transform: rotate(90deg); }
 }

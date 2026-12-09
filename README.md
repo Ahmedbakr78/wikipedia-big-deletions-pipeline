@@ -12,7 +12,7 @@
 [![Apache Spark](https://img.shields.io/badge/Apache%20Spark-3.5.1-e25a1c)](https://spark.apache.org/)
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776ab)](https://www.python.org/)
 [![Privacy](https://img.shields.io/badge/privacy-aggregates%20only-7c5cff)](#privacy)
-[![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+[![License](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
 
 Detect edits that remove a large amount of text from Wikipedia -- candidates for
 vandalism review -- and print a readable, windowed ranking in real time.
@@ -113,6 +113,23 @@ order guarantees each record is reported with exactly one reason.
 
 Prerequisites: JDK 21, NiFi 1.28.1, one Kafka broker, Spark 3.5.1, Python 3.
 
+### One command (auto-detects local installs)
+
+```bash
+./run.sh status     # what was found: Java, Spark, Kafka, NiFi, broker, API
+./run.sh all        # tests + real Spark replay (needs no services)
+./run.sh kafka      # start a local broker if needed
+./run.sh topic      # create wiki-deletions
+./run.sh nifi       # deploy + start the NiFi flow (NIFI_PASSWORD required)
+./run.sh consume    # check what NiFi published
+./run.sh stream     # Spark Structured Streaming
+./run.sh website    # the dashboard on http://localhost:8080
+```
+
+`./run.sh --help` lists every command and the environment variables.
+
+### Manual
+
 ```bash
 # 0) tests -- no Java needed
 pip install -r requirements-dev.txt
@@ -123,7 +140,7 @@ cd kafka && ./create-topics.sh             # creates wiki-deletions
 
 # 2) NiFi flow
 python3 nifi/build_template.py             # regenerate the template
-# NiFi UI -> Upload Template -> nifi/wiki-deletions-flow.xml -> start
+NIFI_PASSWORD='...' ./run.sh nifi          # or import the template in the UI
 
 # 3) check what NiFi published
 cd kafka && ./consume.sh
@@ -142,6 +159,7 @@ Full details: [`docs/SETUP.md`](docs/SETUP.md) ·
 
 ```
 .
+├── run.sh                            # one command for every stage
 ├── data/
 │   ├── fallback_recentchanges.json   # real saved API response (anonymised)
 │   ├── sample_known_records.json     # 14 hand-checked filter cases
@@ -189,8 +207,8 @@ python3 nifi/build_template.py --check   # CI fails if the XML is stale
 
 ```
 InvokeHTTP (live) ──┐
-                    ├─► SplitJson ─► EvaluateJsonPath ─► UpdateAttribute ─► RouteOnAttribute ─alerts─► AttributesToJSON ─► PublishKafka_2_6 ─► LogAttribute
-GetFile (fallback) ─┘                                                              └─unmatched─► LogAttribute
+                    ├─► SplitJson ─► EvaluateJsonPath ─► UpdateAttribute x2 ─► RouteOnAttribute ─alerts─► AttributesToJSON ─► PublishKafka_2_6 ─► LogAttribute
+GetFile (fallback) ─┘                                                                          └─unmatched─► LogAttribute
 ```
 
 | Processor | Key properties |
@@ -199,10 +217,10 @@ GetFile (fallback) ─┘                                                       
 | `GetFile` | `./fallback`, `fallback_recentchanges\.json`, keep source |
 | `SplitJson` | `$.query.recentchanges[*]` |
 | `EvaluateJsonPath` | `title`, `oldlen`, `newlen`, `user`, `revid`, `eventtime` |
-| `UpdateAttribute` | `delta = ${newlen:minus(${oldlen})}` + helper booleans |
+| `UpdateAttribute` (2 stages) | `delta = ${newlen:minus(${oldlen})}`, helper booleans, `reason` |
 | `RouteOnAttribute` | `alerts = ${delta:le(-5000):or(${massRemoval}):or(${blanked})}` |
 | `AttributesToJSON` | one JSON object as flowfile content |
-| `PublishKafka_2_6` | `localhost:9092`, topic `wiki-deletions` |
+| `PublishKafka_2_6` | `bootstrap.servers=localhost:9092`, `topic=wiki-deletions` |
 
 **Controller services:** none needed for this project (no `DetectDuplicate`,
 no WebSocket). The fallback branch feeds the *same* `SplitJson`, so the saved
@@ -287,6 +305,13 @@ kafka/produce-sample.sh -> 12 messages; kafka/consume.sh -n 12 -> exactly those 
 spark-submit --packages ... wiki_deletions_stream.py --trigger "5 seconds"
   -> windows printed only after the watermark closed them
 restart with the same checkpoints/ -> resumed at batch 5, only new windows
+
+NiFi 1.28.1 deployed via the REST API (11 processors, 10 connections)
+  fallback pass -> 120 records -> 24 alerts + 96 normal (2 x 12 alerts, matches the rules)
+  kafka console consumer -> exactly the 12 messages of one pass
+  spark streaming on NiFi's topic -> window ranking printed
+  back-pressure -> alerts queue capped at 10 with the downstream stopped
+  nifi.sh restart -> flow restored and running
 ```
 
 Outputs are kept in [`docs/evidence/`](docs/evidence/).
@@ -364,6 +389,6 @@ See [`CHANGELOG.md`](CHANGELOG.md).
 
 **[Website](website/index.html)** · **[Architecture](docs/ARCHITECTURE.md)** · **[Test evidence](docs/TEST_EVIDENCE.md)** · **[Presentation](docs/PRESENTATION.md)**
 
-MIT licensed -- see [`LICENSE`](LICENSE).
+AGPL-3.0 licensed -- see [`LICENSE`](LICENSE).
 
 </div>

@@ -15,7 +15,27 @@ python3 build_template.py          # regenerate the XML
 python3 build_template.py --check  # CI: fail if the XML is stale
 ```
 
-## Import the flow
+## Deploy the flow
+
+### Option A -- REST API (tested, recommended)
+
+`deploy_flow.py` builds the same flow from the spec through NiFi's REST API,
+inside a dedicated process group, and exports the result as a real NiFi flow
+definition:
+
+```bash
+NIFI_PASSWORD='your-password' ./run.sh nifi
+# or directly:
+python3 nifi/deploy_flow.py --password '...' --start --export nifi/wiki-deletions-flow.json
+```
+
+It needs NiFi running with a user (default `admin`). `--reset` deletes and
+recreates the process group, `--mode template` uses the XML template instead.
+
+The exported `nifi/wiki-deletions-flow.json` is a genuine flow definition
+(downloadable from a running NiFi) and can be re-imported from the UI.
+
+### Option B -- NiFi UI template
 
 1. Open the NiFi UI (`https://localhost:8443/nifi` by default).
 2. **Upload Template** (top bar) -> select `wiki-deletions-flow.xml`.
@@ -41,10 +61,10 @@ GetFile (fallback)  ----+                                                       
 | `GetFile` | Fallback source | `./fallback`, filter `fallback_recentchanges\.json`, keep source file |
 | `SplitJson` | One flowfile per record | `$.query.recentchanges[*]` |
 | `EvaluateJsonPath` | Record fields as attributes | `title`, `oldlen`, `newlen`, `user`, `revid`, `eventtime` |
-| `UpdateAttribute` | Compute `delta` and `reason` | `delta = ${newlen:minus(${oldlen})}` |
+| `UpdateAttribute` (two stages) | Compute `delta`, helper booleans, `reason` | `delta = ${newlen:minus(${oldlen})}` then `massRemoval`, `reason` |
 | `RouteOnAttribute` | The filter | `alerts = ${delta:le(-5000):or(${massRemoval}):or(${blanked})}` |
 | `AttributesToJSON` | One JSON record per message | attributes list, destination `flowfile-content` |
-| `PublishKafka_2_6` | Publish to Kafka | brokers `localhost:9092`, topic `wiki-deletions` |
+| `PublishKafka_2_6` | Publish to Kafka | `bootstrap.servers=localhost:9092`, `topic=wiki-deletions`, `use-transactions=false` |
 | `LogAttribute` | End of the line | inspect via Data Provenance |
 
 ## Filtering rules (priority order)

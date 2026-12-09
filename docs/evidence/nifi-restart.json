@@ -1,0 +1,10 @@
+{
+  "after_restart": {
+    "group": "Wiki Big Deletions Alert",
+    "processors": 11,
+    "running": 9,
+    "connections": 10,
+    "queued_flowfiles": 0
+  },
+  "note": "The flow and its running state are persisted in flow.xml.gz and restored on startup."
+}

@@ -1,0 +1,250 @@
+#!/usr/bin/env bash
+# =============================================================================
+#  Wikipedia Big Deletions Alert -- one command to run the whole project
+# =============================================================================
+#  Usage:  ./run.sh [command]
+#
+#  test       Offline test suite (no Java, Kafka, Spark or NiFi needed)
+#  replay     Run the real Spark job offline on the saved fallback response
+#  kafka      Start a local Kafka broker (KRaft) if it is not already running
+#  topic      Create the wiki-deletions topic
+#  produce    Send the 12 sample alert messages to Kafka
+#  consume    Print the Kafka topic from the beginning
+#  stream     Run Spark Structured Streaming against Kafka
+#  nifi       Deploy the NiFi template to a running NiFi and start it
+#  website    Serve the dashboard on http://localhost:8080
+#  all        test + replay  (everything that needs no services)
+#  full       kafka + topic + nifi + stream  (the whole pipeline)
+#  status     Show which tools were found and what is running
+#  clean      Remove caches, checkpoints and temporary logs
+#
+#  Environment (all optional -- the script auto-detects local installs):
+#    JAVA_HOME, SPARK_HOME, KAFKA_HOME, NIFI_HOME
+#    KAFKA_BROKERS   (default localhost:9092)
+#    NIFI_URL        (default https://localhost:8443/nifi-api)
+#    NIFI_USER, NIFI_PASSWORD
+#    SPARK_PACKAGE  (default org.apache.spark:spark-sql-kafka-0-10_2.12:3.5.1)
+# =============================================================================
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "$ROOT"
+
+if [ -t 1 ]; then
+  BOLD=$'\e[1m'; DIM=$'\e[2m'; RED=$'\e[31m'; GREEN=$'\033[32m'; YELLOW=$'\e[33m'; BLUE=$'\e[34m'; RESET=$'\e[0m'
+else
+  BOLD=""; DIM=""; RED=""; GREEN=""; YELLOW=""; BLUE=""; RESET=""
+fi
+
+say()  { printf '%s\n' "${BLUE}==>${RESET} ${BOLD}$*${RESET}"; }
+ok()   { printf '%s\n' "  ${GREEN}ok${RESET}   $*"; }
+warn() { printf '%s\n' "  ${YELLOW}warn${RESET} $*"; }
+die()  { printf '%s\n' "  ${RED}fail${RESET} $*" >&2; exit 1; }
+have() { command -v "$1" >/dev/null 2>&1; }
+
+# ---------------------------------------------------------------------------
+# Tool detection
+# ---------------------------------------------------------------------------
+first_glob() { for candidate in "$@"; do [ -e "$candidate" ] && { printf '%s' "$candidate"; return 0; }; done; return 0; }
+
+detect_java() {
+  if [ -n "${JAVA_HOME:-}" ] && [ -x "$JAVA_HOME/bin/java" ]; then return; fi
+  if have java; then JAVA_HOME="$(dirname "$(dirname "$(readlink -f "$(command -v java)")")")"; export JAVA_HOME; return; fi
+  local found
+  found="$(first_glob "$HOME"/tools/jdk-*/bin/java /usr/lib/jvm/*/bin/java)"
+  [ -n "$found" ] && export JAVA_HOME="$(dirname "$(dirname "$found")")"
+}
+
+detect_home() { # $1 = env var name, $2 = glob(s)
+  local name="$1"; shift
+  if [ -n "${!name:-}" ] && [ -d "${!name}" ]; then return; fi
+  local found
+  found="$(first_glob "$@")"
+  [ -n "$found" ] && export "$name"="$(dirname "$(dirname "$found")")" 2>/dev/null || true
+}
+
+detect_java
+detect_home SPARK_HOME "$HOME"/tools/spark-*/bin/spark-submit /opt/spark/bin/spark-submit
+detect_home KAFKA_HOME "$HOME"/tools/kafka_*/bin/kafka-topics.sh /opt/kafka/bin/kafka-topics.sh
+detect_home NIFI_HOME "$HOME"/tools/nifi-*/bin/nifi.sh /opt/nifi/bin/nifi.sh
+
+KAFKA_BROKERS="${KAFKA_BROKERS:-localhost:9092}"
+NIFI_URL="${NIFI_URL:-https://localhost:8443/nifi-api}"
+SPARK_PACKAGE="${SPARK_PACKAGE:-org.apache.spark:spark-sql-kafka-0-10_2.12:3.5.1}"
+RUN_DIR="$ROOT/.run"
+
+export PATH="${JAVA_HOME:+$JAVA_HOME/bin:}${SPARK_HOME:+$SPARK_HOME/bin:}${KAFKA_HOME:+$KAFKA_HOME/bin:}$PATH"
+
+kafka_up() { (exec 3<>"/dev/tcp/${KAFKA_BROKERS%%:*}/${KAFKA_BROKERS##*:}") 2>/dev/null; }
+nifi_up()  { curl -sk -o /dev/null -m 5 "$NIFI_URL/access/config"; }
+need_java()   { detect_java; [ -n "${JAVA_HOME:-}" ] || die "Java not found. Install JDK 21 and set JAVA_HOME."; }
+need_spark()  { [ -n "${SPARK_HOME:-}" ] || die "Spark not found. Set SPARK_HOME (Spark 3.5.x)."; }
+need_kafka()  { [ -n "${KAFKA_HOME:-}" ] || die "Kafka not found. Set KAFKA_HOME."; }
+need_nifi()   { [ -n "${NIFI_HOME:-}" ] || die "NiFi not found. Set NIFI_HOME."; }
+
+wait_for() { # wait_for <seconds> <command...>
+  local seconds="$1"; shift
+  local i
+  for i in $(seq 1 "$seconds"); do "$@" && return 0; sleep 1; done
+  return 1
+}
+
+# ---------------------------------------------------------------------------
+# Commands
+# ---------------------------------------------------------------------------
+cmd_test() {
+  say "Offline test suite"
+  python3 -m pytest tests -q
+  (cd nifi && python3 build_template.py --check)
+  python3 -m py_compile spark/wiki_deletions_lib.py spark/wiki_deletions_stream.py
+  ok "tests, template freshness and compile checks passed"
+}
+
+cmd_replay() {
+  need_spark; need_java
+  say "Spark replay of the saved fallback response"
+  mkdir -p "$RUN_DIR"
+  spark-submit --master 'local[*]' --conf spark.ui.enabled=false \
+    spark/wiki_deletions_stream.py --replay data/fallback_recentchanges.json | tee "$RUN_DIR/replay.out"
+  ok "replay finished (expected: 12 alerts in 5 windows)"
+}
+
+cmd_kafka() {
+  need_kafka; need_java
+  if kafka_up; then ok "Kafka already running on $KAFKA_BROKERS"; return; fi
+  say "Starting a local Kafka broker (KRaft)"
+  local config="$KAFKA_HOME/config/kraft/server.properties"
+  [ -f "$config" ] || config="$KAFKA_HOME/config/server.properties"
+  [ -f "$config" ] || die "no server.properties under $KAFKA_HOME/config"
+  mkdir -p "$RUN_DIR/kafka-data"
+  local run_config="$RUN_DIR/kafka-server.properties"
+  sed "s#^log.dirs=.*#log.dirs=$RUN_DIR/kafka-data#" "$config" > "$run_config"
+  if [ ! -f "$RUN_DIR/kafka-data/meta.properties" ]; then
+    kafka-storage.sh format -t "$(kafka-storage.sh random-uuid)" -c "$run_config" >/dev/null
+  fi
+  kafka-server-start.sh -daemon "$run_config"
+  wait_for 45 kafka_up || die "Kafka did not start -- see $KAFKA_HOME/logs"
+  ok "Kafka running on $KAFKA_BROKERS"
+}
+
+cmd_topic() {
+  need_kafka
+  kafka_up || die "Kafka is not running -- run: ./run.sh kafka"
+  say "Creating the topic"
+  (cd kafka && BOOTSTRAP="$KAFKA_BROKERS" KAFKA_TOPICS=kafka-topics.sh ./create-topics.sh)
+}
+
+cmd_produce() {
+  need_kafka
+  kafka_up || die "Kafka is not running -- run: ./run.sh kafka"
+  say "Sending sample messages"
+  (cd kafka && BOOTSTRAP="$KAFKA_BROKERS" ./produce-sample.sh)
+}
+
+cmd_consume() {
+  need_kafka
+  kafka_up || die "Kafka is not running -- run: ./run.sh kafka"
+  say "Consuming wiki-deletions (Ctrl+C to stop)"
+  (cd kafka && BOOTSTRAP="$KAFKA_BROKERS" ./consume.sh)
+}
+
+cmd_stream() {
+  need_spark; need_java
+  kafka_up || die "Kafka is not running -- run: ./run.sh kafka"
+  say "Spark Structured Streaming from $KAFKA_BROKERS"
+  ./spark/run_stream.sh "$@"
+}
+
+cmd_nifi() {
+  need_java
+  if ! nifi_up; then
+    need_nifi
+    say "Starting NiFi (first start takes a few minutes)"
+    (cd "$NIFI_HOME" && ./bin/nifi.sh start)
+    wait_for 360 nifi_up || die "NiFi did not answer at $NIFI_URL"
+  fi
+  say "Deploying the flow to NiFi"
+  : "${NIFI_PASSWORD:?set NIFI_PASSWORD (and optionally NIFI_USER, default admin)}"
+  python3 nifi/deploy_flow.py --url "$NIFI_URL" --user "${NIFI_USER:-admin}" \
+    --password "$NIFI_PASSWORD" --start --export nifi/wiki-deletions-flow.json
+}
+
+cmd_website() {
+  say "Serving the dashboard on http://localhost:8080 (Ctrl+C to stop)"
+  python3 -m http.server 8080 --directory website
+}
+
+cmd_status() {
+  say "Tool status"
+  if [ -n "${JAVA_HOME:-}" ]; then ok "Java:  $JAVA_HOME"; else warn "Java:  not found"; fi
+  if [ -n "${SPARK_HOME:-}" ]; then ok "Spark: $SPARK_HOME"; else warn "Spark: not found"; fi
+  if [ -n "${KAFKA_HOME:-}" ]; then ok "Kafka: $KAFKA_HOME"; else warn "Kafka: not found"; fi
+  if [ -n "${NIFI_HOME:-}" ]; then ok "NiFi:  $NIFI_HOME"; else warn "NiFi:  not found"; fi
+  if kafka_up; then ok "Kafka broker: running ($KAFKA_BROKERS)"; else warn "Kafka broker: not running"; fi
+  if nifi_up; then ok "NiFi API: running ($NIFI_URL)"; else warn "NiFi API: not running"; fi
+  local python_version; python_version="$(python3 --version 2>&1)"
+  ok "Python: $python_version"
+}
+
+cmd_clean() {
+  say "Cleaning caches, checkpoints and run logs"
+  rm -rf .pytest_cache checkpoints "$RUN_DIR" spark/checkpoints
+  find . -name __pycache__ -type d -prune -exec rm -rf {} + 2>/dev/null || true
+  ok "clean"
+}
+
+cmd_all() { cmd_test; cmd_replay; }
+
+cmd_full() {
+  cmd_kafka
+  cmd_topic
+  cmd_nifi
+  cmd_stream
+}
+
+usage() {
+  cat <<'EOF'
+Wikipedia Big Deletions Alert -- run the whole project with one command
+
+Usage: ./run.sh [command]
+
+Commands
+  test       Offline test suite (no Java, Kafka, Spark or NiFi needed)
+  replay     Run the real Spark job offline on the saved fallback response
+  kafka      Start a local Kafka broker (KRaft) if it is not already running
+  topic      Create the wiki-deletions topic
+  produce    Send the 12 sample alert messages to Kafka
+  consume    Print the Kafka topic from the beginning
+  stream     Run Spark Structured Streaming against Kafka
+  nifi       Deploy the NiFi template to a running NiFi and start it
+  website    Serve the dashboard on http://localhost:8080
+  all        test + replay  (everything that needs no services)
+  full       kafka + topic + nifi + stream  (the whole pipeline)
+  status     Show which tools were found and what is running
+  clean      Remove caches, checkpoints and temporary logs
+
+Environment (all optional -- local installs are auto-detected)
+  JAVA_HOME, SPARK_HOME, KAFKA_HOME, NIFI_HOME
+  KAFKA_BROKERS   default localhost:9092
+  NIFI_URL        default https://localhost:8443/nifi-api
+  NIFI_USER / NIFI_PASSWORD   for: ./run.sh nifi
+EOF
+}
+
+case "${1:-help}" in
+  test)    cmd_test ;;
+  replay)  cmd_replay ;;
+  kafka)   cmd_kafka ;;
+  topic)   cmd_topic ;;
+  produce) cmd_produce ;;
+  consume) cmd_consume ;;
+  stream)  shift; cmd_stream "$@" ;;
+  nifi)    cmd_nifi ;;
+  website) cmd_website ;;
+  all)     cmd_all ;;
+  full)    cmd_full ;;
+  status)  cmd_status ;;
+  clean)   cmd_clean ;;
+  help|-h|--help) usage ;;
+  *) die "unknown command '$1' -- run ./run.sh --help" ;;
+esac

@@ -48,10 +48,6 @@
                         <key>Read Timeout</key>
                         <value>30 secs</value>
                     </entry>
-                    <entry>
-                        <key>Follow Redirects</key>
-                        <value>true</value>
-                    </entry>
                 </properties>
             </processor>
             <processor>
@@ -133,6 +129,7 @@
                 <concurrentlySchedulableTaskCount>1</concurrentlySchedulableTaskCount>
                 <autoTerminatedRelationships>
                     <relationship>failure</relationship>
+                    <relationship>unmatched</relationship>
                 </autoTerminatedRelationships>
                 <properties>
                     <entry>
@@ -171,11 +168,11 @@
             </processor>
             <processor>
                 <id>2888d19a-edd6-56e3-805b-5809933d2943</id>
-                <name>UpdateAttribute - delta &amp; reason</name>
+                <name>UpdateAttribute - delta &amp; helpers</name>
                 <position x="960" y="110"/>
                 <style/>
-                <comment><comment>delta = newlen - oldlen (the assignment formula). reason mirrors the priority order used by the Spark job.</comment></comment>
-                <class>org.apache.nifi.processors.standard.UpdateAttribute</class>
+                <comment><comment>delta = newlen - oldlen (the assignment formula). blanked and massRatio are helper booleans for the next stage. One processor cannot reference its own new attributes, hence two.</comment></comment>
+                <class>org.apache.nifi.processors.attributes.UpdateAttribute</class>
                 <maxConcurrentTasks>1</maxConcurrentTasks>
                 <schedulingPeriod>0 sec</schedulingPeriod>
                 <schedulingStrategy>EVENT_DRIVEN</schedulingStrategy>
@@ -199,6 +196,26 @@
                         <key>massRatio</key>
                         <value>${newlen:multiply(100):le(${oldlen:multiply(20)})}</value>
                     </entry>
+                </properties>
+            </processor>
+            <processor>
+                <id>d6901c8b-d11d-5e9f-9261-c7e61f085661</id>
+                <name>UpdateAttribute - classify</name>
+                <position x="1200" y="110"/>
+                <style/>
+                <comment><comment>Second stage: massRemoval and reason use the attributes created by the previous processor (EL only sees incoming attributes).</comment></comment>
+                <class>org.apache.nifi.processors.attributes.UpdateAttribute</class>
+                <maxConcurrentTasks>1</maxConcurrentTasks>
+                <schedulingPeriod>0 sec</schedulingPeriod>
+                <schedulingStrategy>EVENT_DRIVEN</schedulingStrategy>
+                <penaltyDuration>30 sec</penaltyDuration>
+                <yieldDuration>1 sec</yieldDuration>
+                <bulletinLevel>WARN</bulletinLevel>
+                <runDurationMillis>0</runDurationMillis>
+                <concurrentlySchedulableTaskCount>1</concurrentlySchedulableTaskCount>
+                <autoTerminatedRelationships>
+                </autoTerminatedRelationships>
+                <properties>
                     <entry>
                         <key>massRemoval</key>
                         <value>${massRatio:and(${delta:le(-2000)})}</value>
@@ -212,7 +229,7 @@
             <processor>
                 <id>02a029bd-aebe-578b-b3e5-93dfdd249cf6</id>
                 <name>RouteOnAttribute - filter</name>
-                <position x="1280" y="110"/>
+                <position x="1440" y="110"/>
                 <style/>
                 <comment><comment>alerts = delta &lt;= -5000 B (assignment rule) OR page blanked OR &gt;= 80% removed and &gt;= 2000 B (own rules). Unmatched records are the normal path.</comment></comment>
                 <class>org.apache.nifi.processors.standard.RouteOnAttribute</class>
@@ -240,7 +257,7 @@
             <processor>
                 <id>7c44a03b-574b-5821-89fe-1fd2b2ccfc2c</id>
                 <name>AttributesToJSON - one JSON record</name>
-                <position x="1600" y="0"/>
+                <position x="1680" y="0"/>
                 <style/>
                 <comment><comment>One JSON object per Kafka message -- exactly what Spark parses.</comment></comment>
                 <class>org.apache.nifi.processors.standard.AttributesToJSON</class>
@@ -276,7 +293,7 @@
                 <position x="1920" y="0"/>
                 <style/>
                 <comment><comment>Publishes the filtered alerts to the Kafka topic.</comment></comment>
-                <class>org.apache.nifi.kafka.processors.PublishKafka_2_6</class>
+                <class>org.apache.nifi.processors.kafka.pubsub.PublishKafka_2_6</class>
                 <maxConcurrentTasks>1</maxConcurrentTasks>
                 <schedulingPeriod>0 sec</schedulingPeriod>
                 <schedulingStrategy>EVENT_DRIVEN</schedulingStrategy>
@@ -290,24 +307,16 @@
                 </autoTerminatedRelationships>
                 <properties>
                     <entry>
-                        <key>Kafka Brokers</key>
+                        <key>bootstrap.servers</key>
                         <value>localhost:9092</value>
                     </entry>
                     <entry>
-                        <key>Topic Name</key>
+                        <key>topic</key>
                         <value>wiki-deletions</value>
                     </entry>
                     <entry>
-                        <key>Use Transactions</key>
+                        <key>use-transactions</key>
                         <value>false</value>
-                    </entry>
-                    <entry>
-                        <key>Delivery Guarantee</key>
-                        <value>1</value>
-                    </entry>
-                    <entry>
-                        <key>Client Name</key>
-                        <value>wiki-deletions-producer</value>
                     </entry>
                 </properties>
             </processor>
@@ -343,7 +352,7 @@
             <processor>
                 <id>85b412a8-d522-5849-857d-84943069c8d5</id>
                 <name>LogAttribute - normal (dropped)</name>
-                <position x="1600" y="260"/>
+                <position x="1680" y="260"/>
                 <style/>
                 <comment><comment>Records that did not match any alert rule. Count them to show kept vs dropped.</comment></comment>
                 <class>org.apache.nifi.processors.standard.LogAttribute</class>
@@ -436,9 +445,25 @@
                 <zIndex>0</zIndex>
             </connection>
             <connection>
-                <id>beb88ff7-f2ae-5e6d-b3d9-37811b6d281f</id>
+                <id>3e541bf7-e11f-5fc1-907b-dc31a237f30c</id>
                 <name></name>
                 <sourceId>2888d19a-edd6-56e3-805b-5809933d2943</sourceId>
+                <sourceRelationship>success</sourceRelationship>
+                <destinationId>d6901c8b-d11d-5e9f-9261-c7e61f085661</destinationId>
+                <maxQueueDataSize>1073741824</maxQueueDataSize>
+                <maxQueueCount>10000</maxQueueCount>
+                <backPressureDataSizeThreshold>1 GB</backPressureDataSizeThreshold>
+                <backPressureObjectThreshold>10000</backPressureObjectThreshold>
+                <flowFileExpiration>0 sec</flowFileExpiration>
+                <prioritizers/>
+                <bends/>
+                <labelIndex>4</labelIndex>
+                <zIndex>0</zIndex>
+            </connection>
+            <connection>
+                <id>0fad1729-b0a8-5755-ae2a-bc7f9a97398f</id>
+                <name></name>
+                <sourceId>d6901c8b-d11d-5e9f-9261-c7e61f085661</sourceId>
                 <sourceRelationship>success</sourceRelationship>
                 <destinationId>02a029bd-aebe-578b-b3e5-93dfdd249cf6</destinationId>
                 <maxQueueDataSize>1073741824</maxQueueDataSize>
@@ -448,7 +473,7 @@
                 <flowFileExpiration>0 sec</flowFileExpiration>
                 <prioritizers/>
                 <bends/>
-                <labelIndex>4</labelIndex>
+                <labelIndex>5</labelIndex>
                 <zIndex>0</zIndex>
             </connection>
             <connection>
@@ -464,7 +489,7 @@
                 <flowFileExpiration>0 sec</flowFileExpiration>
                 <prioritizers/>
                 <bends/>
-                <labelIndex>5</labelIndex>
+                <labelIndex>6</labelIndex>
                 <zIndex>0</zIndex>
             </connection>
             <connection>
@@ -480,7 +505,7 @@
                 <flowFileExpiration>0 sec</flowFileExpiration>
                 <prioritizers/>
                 <bends/>
-                <labelIndex>6</labelIndex>
+                <labelIndex>7</labelIndex>
                 <zIndex>0</zIndex>
             </connection>
             <connection>
@@ -496,7 +521,7 @@
                 <flowFileExpiration>0 sec</flowFileExpiration>
                 <prioritizers/>
                 <bends/>
-                <labelIndex>7</labelIndex>
+                <labelIndex>8</labelIndex>
                 <zIndex>0</zIndex>
             </connection>
             <connection>
@@ -512,7 +537,7 @@
                 <flowFileExpiration>0 sec</flowFileExpiration>
                 <prioritizers/>
                 <bends/>
-                <labelIndex>8</labelIndex>
+                <labelIndex>9</labelIndex>
                 <zIndex>0</zIndex>
             </connection>
         </connections>

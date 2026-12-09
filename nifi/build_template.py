@@ -104,7 +104,6 @@ PROCESSORS: list[Processor] = [
             "Request Header User-Agent": USER_AGENT,
             "Connection Timeout": "10 secs",
             "Read Timeout": "30 secs",
-            "Follow Redirects": "true",
         },
         auto_terminate=("Original", "Retry", "No Retry", "Failure"),
         comment=(
@@ -153,29 +152,41 @@ PROCESSORS: list[Processor] = [
             "revid": "$.revid",
             "eventtime": "$.timestamp",
         },
-        auto_terminate=("failure",),
+        auto_terminate=("failure", "unmatched"),
         comment="Extracts the public fields we need as flowfile attributes.",
     ),
     Processor(
-        key="compute", name="UpdateAttribute - delta & reason",
-        cls="org.apache.nifi.processors.standard.UpdateAttribute",
+        key="compute", name="UpdateAttribute - delta & helpers",
+        cls="org.apache.nifi.processors.attributes.UpdateAttribute",
         x=960, y=110,
         properties={
             "delta": "${newlen:minus(${oldlen})}",
             "blanked": BLANKED_EXPR,
             "massRatio": MASS_RATIO_EXPR,
+        },
+        comment=(
+            "delta = newlen - oldlen (the assignment formula). "
+            "blanked and massRatio are helper booleans for the next stage. "
+            "One processor cannot reference its own new attributes, hence two."
+        ),
+    ),
+    Processor(
+        key="classify", name="UpdateAttribute - classify",
+        cls="org.apache.nifi.processors.attributes.UpdateAttribute",
+        x=1200, y=110,
+        properties={
             "massRemoval": MASS_REMOVAL_EXPR,
             "reason": REASON_EXPR,
         },
         comment=(
-            "delta = newlen - oldlen (the assignment formula). "
-            "reason mirrors the priority order used by the Spark job."
+            "Second stage: massRemoval and reason use the attributes created "
+            "by the previous processor (EL only sees incoming attributes)."
         ),
     ),
     Processor(
         key="route", name="RouteOnAttribute - filter",
         cls="org.apache.nifi.processors.standard.RouteOnAttribute",
-        x=1280, y=110,
+        x=1440, y=110,
         properties={
             "Routing Strategy": "Route to Property name",
             "alerts": ALERTS_EXPR,
@@ -189,7 +200,7 @@ PROCESSORS: list[Processor] = [
     Processor(
         key="tojson", name="AttributesToJSON - one JSON record",
         cls="org.apache.nifi.processors.standard.AttributesToJSON",
-        x=1600, y=0,
+        x=1680, y=0,
         properties={
             "Attributes List": JSON_ATTRIBUTES,
             "Destination": "flowfile-content",
@@ -200,14 +211,14 @@ PROCESSORS: list[Processor] = [
     ),
     Processor(
         key="kafka", name="PublishKafka_2_6 - wiki-deletions",
-        cls="org.apache.nifi.kafka.processors.PublishKafka_2_6",
+        cls="org.apache.nifi.processors.kafka.pubsub.PublishKafka_2_6",
         x=1920, y=0,
         properties={
-            "Kafka Brokers": BROKERS,
-            "Topic Name": TOPIC,
-            "Use Transactions": "false",
-            "Delivery Guarantee": "1",
-            "Client Name": "wiki-deletions-producer",
+            # NiFi 1.28's Kafka processors take the native Kafka client
+            # property names, not the old "Kafka Brokers"/"Topic Name" labels.
+            "bootstrap.servers": BROKERS,
+            "topic": TOPIC,
+            "use-transactions": "false",
         },
         auto_terminate=("failure",),
         comment="Publishes the filtered alerts to the Kafka topic.",
@@ -223,7 +234,7 @@ PROCESSORS: list[Processor] = [
     Processor(
         key="log-normal", name="LogAttribute - normal (dropped)",
         cls="org.apache.nifi.processors.standard.LogAttribute",
-        x=1600, y=260,
+        x=1680, y=260,
         properties={"Log Level": "info", "Log Payload": "false"},
         auto_terminate=("success",),
         comment="Records that did not match any alert rule. Count them to show kept vs dropped.",
@@ -235,7 +246,8 @@ CONNECTIONS: list[Connection] = [
     Connection("fallback", "success", "split", "fallback response"),
     Connection("split", "split", "json"),
     Connection("json", "matched", "compute"),
-    Connection("compute", "success", "route"),
+    Connection("compute", "success", "classify"),
+    Connection("classify", "success", "route"),
     Connection("route", "alerts", "tojson"),
     Connection("route", "unmatched", "log-normal"),
     Connection("tojson", "success", "kafka"),

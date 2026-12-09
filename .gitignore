@@ -34,3 +34,6 @@ fallback/
 .idea/
 .vscode/
 *.swp
+
+# local run directory (broker data, logs)
+.run/
