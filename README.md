@@ -251,6 +251,7 @@ record and the hand-checked sample.
 ./run.sh stream     # Spark Structured Streaming
 ./run.sh demo 60    # unattended: produce samples, stream 60 s, print the result
 ./run.sh website    # the dashboard on http://localhost:8080
+./run.sh share      # the same dashboard + a public Cloudflare link
 ```
 
 `./run.sh --help` lists every command and the environment variables
@@ -275,6 +276,7 @@ record and the hand-checked sample.
 | `nifi-status` | Show the deployed NiFi flow status |
 | `nifi-stop` | Stop the deployed NiFi flow |
 | `website [port]` | Serve the dashboard (default `http://localhost:8080`) |
+| `share [port]` | Serve it and print a public Cloudflare link to send to friends |
 | `open [x]` | Open a local link: `files`, `app`, `nifi`, `spark`, `github` |
 | `all` | `test` + `replay` -- everything that needs no services |
 | `full` | `kafka` + `topic` + `nifi` + `stream` -- the whole pipeline |
@@ -284,6 +286,12 @@ record and the hand-checked sample.
 | `status` | Which tools were found and what is running |
 | `stop` | Stop Spark, NiFi and Kafka if they are running |
 | `clean` | Remove caches, checkpoints and temporary logs |
+
+To show the dashboard to someone else, `./run.sh share` serves it and opens
+a Cloudflare quick tunnel, printing a public
+`https://<random>.trycloudflare.com` link. The link lives only while the
+command runs (Ctrl+C closes the app and the tunnel). The live Wikipedia
+source works through it; the local Kafka bridge does not.
 
 ### Manual
 

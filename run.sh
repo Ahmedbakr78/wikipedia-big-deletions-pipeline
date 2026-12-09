@@ -14,6 +14,7 @@
 #  stream     Run Spark Structured Streaming against Kafka
 #  nifi       Deploy the NiFi template to a running NiFi and start it
 #  website    Serve the dashboard on http://localhost:8080
+#  share      Serve it and print a public Cloudflare link for friends
 #  bridge     Stream the Kafka topic to the dashboard (SSE, port 8765)
 #  all        test + replay  (everything that needs no services)
 #  full       kafka + topic + nifi + stream  (the whole pipeline)
@@ -315,6 +316,11 @@ cmd_website() {
   python3 -m http.server "$port" --directory website
 }
 
+cmd_share() {
+  say "Sharing the dashboard with friends through a Cloudflare tunnel"
+  exec ./scripts/share.sh "$@"
+}
+
 cmd_bridge() {
   need_java
   kafka_up || die "Kafka is not running -- run: ./run.sh kafka"
@@ -398,6 +404,7 @@ Commands
   nifi-status  Show the deployed NiFi flow status
   nifi-stop  Stop the deployed NiFi flow
   website [port]  Serve the dashboard (default http://localhost:8080)
+  share [port]   Share it with friends: Cloudflare tunnel + public link
   bridge     Stream the Kafka topic to the dashboard (SSE, port 8765)
   open [x]   Open a local link: files, app, nifi, spark, github
   all        test + replay  (everything that needs no services)
@@ -433,6 +440,7 @@ case "${1:-help}" in
   demo)    shift; cmd_demo "$@" ;;
   logs)    shift; cmd_logs "$@" ;;
   website) shift; cmd_website "$@" ;;
+  share)   shift; cmd_share "$@" ;;
   bridge)  shift; cmd_bridge "$@" ;;
   open)    shift; cmd_open "$@" ;;
   version) cmd_version ;;
