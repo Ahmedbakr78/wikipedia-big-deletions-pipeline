@@ -1,0 +1,107 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 620" role="img" aria-labelledby="t d">
+  <title id="t">One record through the pipeline -- sequence</title>
+  <desc id="d">The public source is polled by NiFi, which splits the response into one flowfile per change, computes the delta, applies the rules and publishes only alerts to Kafka. Spark reads the topic, parses with an explicit schema, re-checks the rules, hashes the editor handle, aggregates in five-minute windows with a watermark and prints the ranking to the console.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 10 5 0 10Z" fill="#4b5563"/>
+    </marker>
+    <marker id="arrowFaint" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 10 5 0 10Z" fill="#9aa1af"/>
+    </marker>
+    <style>
+      .title { font: 650 16px Inter, -apple-system, "Segoe UI", sans-serif; fill: #14161c; }
+      .sub { font: 450 11.5px Inter, -apple-system, "Segoe UI", sans-serif; fill: #6b7280; }
+      .actor { font: 650 12.5px Inter, sans-serif; fill: #14161c; }
+      .actorSub { font: 450 10px Inter, sans-serif; fill: #6b7280; }
+      .msg { font: 550 11px Inter, sans-serif; fill: #1f2937; }
+      .note { font: 500 10.5px ui-monospace, monospace; fill: #4b5563; }
+      .lane { font: 650 10.5px Inter, sans-serif; fill: #7c8294; letter-spacing: .09em; }
+      .life { stroke: #c9ced8; stroke-width: 1.2; stroke-dasharray: 4 5; }
+      .call { stroke: #4b5563; stroke-width: 1.5; fill: none; marker-end: url(#arrow); }
+      .self { stroke: #9aa1af; stroke-width: 1.3; fill: none; marker-end: url(#arrowFaint); }
+      .num { font: 700 10px Inter, sans-serif; fill: #7c5cff; }
+    </style>
+  </defs>
+
+  <rect width="980" height="620" fill="#f7f8fb"/>
+  <text x="30" y="34" class="title">One record through the pipeline -- sequence</text>
+  <text x="30" y="54" class="sub">Left to right: where each field is read, filtered, transported and aggregated.</text>
+
+  <!-- actors -->
+  <g>
+    <rect x="30" y="78" width="150" height="46" rx="12" fill="#ffffff" stroke="#d7dbe4"/>
+    <text x="105" y="98" text-anchor="middle" class="actor">Public source</text>
+    <text x="105" y="112" text-anchor="middle" class="actorSub">MediaWiki API</text>
+  </g>
+  <g>
+    <rect x="222" y="78" width="150" height="46" rx="12" fill="#e8f7f1" stroke="#9adbc2"/>
+    <text x="297" y="98" text-anchor="middle" class="actor">Apache NiFi</text>
+    <text x="297" y="112" text-anchor="middle" class="actorSub">ingest · filter</text>
+  </g>
+  <g>
+    <rect x="414" y="78" width="150" height="46" rx="12" fill="#fef3e2" stroke="#ecd0a0"/>
+    <text x="489" y="98" text-anchor="middle" class="actor">Apache Kafka</text>
+    <text x="489" y="112" text-anchor="middle" class="actorSub">wiki-deletions</text>
+  </g>
+  <g>
+    <rect x="606" y="78" width="150" height="46" rx="12" fill="#fdeef1" stroke="#efb9c4"/>
+    <text x="681" y="98" text-anchor="middle" class="actor">Apache Spark</text>
+    <text x="681" y="112" text-anchor="middle" class="actorSub">Structured Streaming</text>
+  </g>
+  <g>
+    <rect x="798" y="78" width="150" height="46" rx="12" fill="#0d1117" stroke="#1d2430"/>
+    <text x="873" y="98" text-anchor="middle" class="actor" fill="#e8eaf0">Console</text>
+    <text x="873" y="112" text-anchor="middle" class="actorSub" fill="#7d8798">readable output</text>
+  </g>
+
+  <!-- lifelines -->
+  <line x1="105" y1="124" x2="105" y2="560" class="life"/>
+  <line x1="297" y1="124" x2="297" y2="560" class="life"/>
+  <line x1="489" y1="124" x2="489" y2="560" class="life"/>
+  <line x1="681" y1="124" x2="681" y2="560" class="life"/>
+  <line x1="873" y1="124" x2="873" y2="560" class="life"/>
+
+  <text x="30" y="148" class="lane">TIME</text>
+
+  <!-- 1 source -> nifi -->
+  <text x="112" y="172" class="num">1</text>
+  <line x1="105" y1="182" x2="288" y2="182" class="call"/>
+  <text x="112" y="176" class="msg">GET recent changes</text>
+  <text x="112" y="196" class="actorSub">polled once per minute · descriptive user agent</text>
+
+  <!-- nifi internal note -->
+  <rect x="222" y="214" width="230" height="66" rx="10" fill="#ffffff" stroke="#d7dbe4"/>
+  <text x="236" y="231" class="num">2</text>
+  <text x="248" y="231" class="note">SplitJson -&gt; one flowfile per change</text>
+  <text x="236" y="248" class="note">EvaluateJsonPath -&gt; title, sizes, revid</text>
+  <text x="236" y="265" class="note">delta = newlen - oldlen, then route</text>
+
+  <!-- 3 nifi -> kafka -->
+  <text x="306" y="306" class="num">3</text>
+  <line x1="297" y1="316" x2="480" y2="316" class="call"/>
+  <text x="306" y="310" class="msg">publish alert JSON (kept only)</text>
+  <text x="306" y="330" class="actorSub">1 JSON object per Kafka message</text>
+
+  <!-- 4 kafka -> spark -->
+  <text x="498" y="362" class="num">4</text>
+  <line x1="489" y1="372" x2="672" y2="372" class="call"/>
+  <text x="498" y="366" class="msg">readStream</text>
+  <text x="498" y="386" class="actorSub">startingOffsets earliest / latest</text>
+
+  <!-- spark internal note -->
+  <rect x="606" y="404" width="234" height="82" rx="10" fill="#ffffff" stroke="#d7dbe4"/>
+  <text x="620" y="421" class="num">5</text>
+  <text x="632" y="421" class="note">from_json + explicit schema</text>
+  <text x="620" y="438" class="note">clean_alerts: cast, validate,</text>
+  <text x="620" y="455" class="note">re-check rules, hash editor</text>
+  <text x="620" y="472" class="note">window(5 min) + watermark(10 min)</text>
+
+  <!-- 6 spark -> console -->
+  <text x="690" y="514" class="num">6</text>
+  <line x1="681" y1="524" x2="864" y2="524" class="call"/>
+  <text x="690" y="518" class="msg">top pages per window</text>
+  <text x="690" y="538" class="actorSub">printed once, after the window closes</text>
+
+  <!-- bottom note -->
+  <text x="30" y="588" class="sub">Checkpoints keep the committed Kafka offsets, so a restart resumes at the same batch instead of replaying the topic.</text>
+</svg>

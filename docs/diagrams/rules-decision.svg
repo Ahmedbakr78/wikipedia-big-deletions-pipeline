@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 760" role="img" aria-labelledby="t d">
+  <title id="t">Alert rules decision tree</title>
+  <desc id="d">A record enters with oldlen and newlen. If delta is not negative it is dropped. Otherwise the rules are checked in priority order: big deletion (delta at most minus the threshold), page blanked (newlen zero), mass removal (at least eighty percent removed and at least two thousand bytes). Records matching no rule are dropped as normal edits.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 10 5 0 10Z" fill="#6b7280"/>
+    </marker>
+    <marker id="arrowOk" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 10 5 0 10Z" fill="#0f9d6a"/>
+    </marker>
+    <style>
+      .title { font: 650 16px Inter, -apple-system, "Segoe UI", sans-serif; fill: #14161c; }
+      .sub { font: 450 11.5px Inter, -apple-system, "Segoe UI", sans-serif; fill: #6b7280; }
+      .lane { font: 650 10.5px Inter, -apple-system, "Segoe UI", sans-serif; fill: #7c8294; letter-spacing: .09em; }
+      .node { fill: #ffffff; stroke: #d7dbe4; stroke-width: 1.5; }
+      .diamond { fill: #f4f2ff; stroke: #7c5cff; stroke-width: 1.5; }
+      .q { font: 600 12px Inter, -apple-system, "Segoe UI", sans-serif; fill: #312e81; }
+      .keep { font: 650 12.5px Inter, sans-serif; }
+      .meta { font: 450 10.5px Inter, sans-serif; fill: #6b7280; }
+      .edge { stroke: #6b7280; stroke-width: 1.5; fill: none; marker-end: url(#arrow); }
+      .edgeOk { stroke: #0f9d6a; stroke-width: 1.5; fill: none; marker-end: url(#arrowOk); }
+      .yesno { font: 600 10px Inter, sans-serif; fill: #6b7280; }
+    </style>
+  </defs>
+
+  <rect width="720" height="760" fill="#f7f8fb"/>
+  <text x="30" y="36" class="title">Alert rules -- decision tree</text>
+  <text x="30" y="56" class="sub">Evaluated in this priority order, identically in NiFi, Spark and the website demo.</text>
+
+  <text x="30" y="84" class="lane">INPUT</text>
+  <rect x="30" y="92" width="300" height="40" rx="12" class="node"/>
+  <text x="46" y="110" style="font: 600 12px Inter, sans-serif" fill="#14161c">recent change</text>
+  <text x="46" y="124" class="meta">title · oldlen · newlen · timestamp · user</text>
+
+  <rect x="30" y="146" width="300" height="30" rx="9" fill="#eef2ff" stroke="#c7d2fe"/>
+  <text x="180" y="165" text-anchor="middle" style="font: 600 11.5px ui-monospace, monospace" fill="#4338ca">delta = newlen - oldlen</text>
+
+  <!-- Q1 -->
+  <path d="M180 210 300 244 180 278 60 244Z" class="diamond"/>
+  <text x="180" y="248" text-anchor="middle" class="q">delta &gt;= 0 ?</text>
+  <path d="M180 176 V 210" class="edge"/>
+  <path d="M300 244 H 430" class="edge"/>
+  <text x="312" y="236" class="yesno">yes</text>
+  <rect x="430" y="222" width="240" height="44" rx="12" fill="#f1f3f7" stroke="#d7dbe4"/>
+  <text x="446" y="241" class="keep" fill="#4b5563">DROP</text>
+  <text x="446" y="256" class="meta">no text removed -- normal edit</text>
+
+  <!-- Q2 -->
+  <path d="M180 278 V 344" class="edge"/>
+  <text x="188" y="316" class="yesno">no</text>
+  <path d="M180 344 300 378 180 412 60 378Z" class="diamond"/>
+  <text x="180" y="375" text-anchor="middle" class="q">delta &lt;= -threshold ?</text>
+  <text x="180" y="389" text-anchor="middle" class="meta">default threshold: 5 000 B</text>
+  <path d="M300 378 H 430" class="edgeOk"/>
+  <text x="312" y="370" class="yesno">yes</text>
+  <rect x="430" y="356" width="240" height="44" rx="12" fill="#e3f6ee" stroke="#a7e3cd"/>
+  <text x="446" y="375" class="keep" fill="#0b7a53">KEEP · big-deletion</text>
+  <text x="446" y="390" class="meta">the assignment rule</text>
+
+  <!-- Q3 -->
+  <path d="M180 412 V 478" class="edge"/>
+  <text x="188" y="450" class="yesno">no</text>
+  <path d="M180 478 300 512 180 546 60 512Z" class="diamond"/>
+  <text x="180" y="516" text-anchor="middle" class="q">newlen == 0 ?</text>
+  <path d="M300 512 H 430" class="edgeOk"/>
+  <text x="312" y="504" class="yesno">yes</text>
+  <rect x="430" y="490" width="240" height="44" rx="12" fill="#fdf1dc" stroke="#f0d3a1"/>
+  <text x="446" y="509" class="keep" fill="#92400e">KEEP · page-blanked</text>
+  <text x="446" y="524" class="meta">own rule -- the page was emptied</text>
+
+  <!-- Q4 -->
+  <path d="M180 546 V 612" class="edge"/>
+  <text x="188" y="584" class="yesno">no</text>
+  <path d="M180 612 310 650 180 688 50 650Z" class="diamond"/>
+  <text x="180" y="647" text-anchor="middle" class="q">&gt;= 80% removed</text>
+  <text x="180" y="661" text-anchor="middle" class="q">AND delta &lt;= -2000 ?</text>
+  <path d="M310 650 H 430" class="edgeOk"/>
+  <text x="316" y="642" class="yesno">yes</text>
+  <rect x="430" y="628" width="240" height="44" rx="12" fill="#fde7e8" stroke="#f2b8bd"/>
+  <text x="446" y="647" class="keep" fill="#9f1239">KEEP · mass-removal</text>
+  <text x="446" y="662" class="meta">own rule -- targeted vandalism</text>
+
+  <!-- final -->
+  <path d="M180 688 V 716" class="edge"/>
+  <rect x="60" y="716" width="240" height="34" rx="10" fill="#f1f3f7" stroke="#d7dbe4"/>
+  <text x="180" y="738" text-anchor="middle" class="keep" fill="#4b5563">DROP · normal edit</text>
+
+  <!-- legend -->
+  <rect x="430" y="700" width="240" height="52" rx="12" fill="#ffffff" stroke="#d7dbe4"/>
+  <text x="446" y="719" class="lane">EXACTLY ONE REASON</text>
+  <text x="446" y="737" class="meta">The first matching rule wins --</text>
+  <text x="446" y="748" class="meta">a record is never reported twice.</text>
+</svg>

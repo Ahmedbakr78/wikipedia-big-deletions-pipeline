@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 640" role="img" aria-labelledby="t d">
+  <title id="t">Local deployment topology</title>
+  <desc id="d">Everything runs on one machine: NiFi with the flow on port 8443, a single Kafka broker on 9092 with the wiki-deletions topic, and Spark in local mode writing checkpoints. The dashboard is a static page opened directly in the browser. Only the MediaWiki API call leaves the machine.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 10 5 0 10Z" fill="#6b7280"/>
+    </marker>
+    <marker id="arrowDash" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 10 5 0 10Z" fill="#7c5cff"/>
+    </marker>
+    <style>
+      .title { font: 650 16px Inter, -apple-system, "Segoe UI", sans-serif; fill: #14161c; }
+      .sub { font: 450 11.5px Inter, -apple-system, "Segoe UI", sans-serif; fill: #6b7280; }
+      .boxTitle { font: 650 13.5px Inter, sans-serif; fill: #14161c; }
+      .boxSub { font: 450 10.5px Inter, sans-serif; fill: #6b7280; }
+      .mono { font: 500 10px ui-monospace, monospace; fill: #4b5563; }
+      .lane { font: 650 10.5px Inter, sans-serif; fill: #7c8294; letter-spacing: .09em; }
+      .edge { stroke: #6b7280; stroke-width: 1.5; fill: none; marker-end: url(#arrow); }
+      .edgeDash { stroke: #7c5cff; stroke-width: 1.5; fill: none; stroke-dasharray: 5 4; marker-end: url(#arrowDash); }
+      .card { fill: #ffffff; stroke: #d7dbe4; stroke-width: 1.5; }
+    </style>
+  </defs>
+
+  <rect width="1040" height="640" fill="#f7f8fb"/>
+  <text x="30" y="34" class="title">Local deployment topology</text>
+  <text x="30" y="54" class="sub">Everything runs on one machine with free, local tools -- only the public API call leaves it.</text>
+
+  <!-- internet -->
+  <rect x="700" y="70" width="310" height="52" rx="12" fill="#f4f2ff" stroke="#c7bdf7" stroke-dasharray="5 4"/>
+  <text x="716" y="90" class="boxTitle" style="font-size:12px">public internet</text>
+  <text x="716" y="106" class="mono">en.wikipedia.org -- MediaWiki recent-changes API</text>
+
+  <!-- machine -->
+  <rect x="20" y="140" width="1000" height="440" rx="18" fill="none" stroke="#b6bdcb" stroke-dasharray="6 5"/>
+  <text x="40" y="164" class="lane">YOUR MACHINE -- LINUX · MACOS · WINDOWS + WSL2</text>
+
+  <!-- NiFi -->
+  <rect x="50" y="182" width="450" height="170" rx="14" class="card"/>
+  <text x="66" y="206" class="boxTitle">Apache NiFi 1.28.1</text>
+  <text x="66" y="224" class="mono">UI: https://localhost:8443/nifi</text>
+  <text x="66" y="240" class="boxSub">12 processors · 18 connections · template in nifi/</text>
+  <text x="66" y="256" class="boxSub">InvokeHTTP live source + GetFile fallback</text>
+  <text x="66" y="272" class="boxSub">RouteOnAttribute: the three alert rules</text>
+  <text x="66" y="288" class="boxSub">PublishKafka_2_6 -&gt; localhost:9092</text>
+  <text x="66" y="304" class="boxSub">error relationships -&gt; LogAttribute (dead letter)</text>
+  <rect x="66" y="316" width="160" height="20" rx="10" fill="#e3f6ee"/>
+  <text x="146" y="330" text-anchor="middle" style="font: 600 9.5px ui-monospace, monospace" fill="#0b7a53">filter happens HERE</text>
+
+  <!-- Kafka -->
+  <rect x="540" y="182" width="450" height="170" rx="14" class="card"/>
+  <text x="556" y="206" class="boxTitle">Apache Kafka broker</text>
+  <text x="556" y="224" class="mono">localhost:9092 · KRaft mode · one broker</text>
+  <text x="556" y="240" class="boxSub">topic: wiki-deletions · 3 partitions · replication 1</text>
+  <text x="556" y="256" class="boxSub">one JSON record per message</text>
+  <text x="556" y="272" class="boxSub">replayable from the beginning at any time</text>
+  <text x="556" y="288" class="boxSub">scripts: create-topics.sh · consume.sh · produce-sample.sh</text>
+
+  <!-- Spark -->
+  <rect x="50" y="386" width="450" height="150" rx="14" class="card"/>
+  <text x="66" y="410" class="boxTitle">Apache Spark 3.5.1</text>
+  <text x="66" y="428" class="mono">local[*] · Scala 2.12 · PySpark</text>
+  <text x="66" y="444" class="boxSub">spark-sql-kafka-0-10_2.12:3.5.1 connector</text>
+  <text x="66" y="460" class="boxSub">Structured Streaming: watermark + 5-minute windows</text>
+  <text x="66" y="476" class="boxSub">checkpoints/pages + checkpoints/totals</text>
+  <text x="66" y="492" class="boxSub">console output -- or --replay for a batch run</text>
+
+  <!-- Browser -->
+  <rect x="540" y="386" width="450" height="150" rx="14" class="card"/>
+  <text x="556" y="410" class="boxTitle">Control room dashboard</text>
+  <text x="556" y="428" class="mono">website/index.html -- open it directly</text>
+  <text x="556" y="444" class="boxSub">no build step · no server · no network requests</text>
+  <text x="556" y="460" class="boxSub">same rules as NiFi and Spark (tests prove parity)</text>
+  <text x="556" y="476" class="boxSub">settings, custom accent and progress in localStorage</text>
+  <text x="556" y="492" class="boxSub">optional: python3 -m http.server 8080</text>
+
+  <!-- bottom strip -->
+  <rect x="50" y="548" width="940" height="26" rx="8" fill="#ffffff" stroke="#d7dbe4"/>
+  <text x="520" y="565" text-anchor="middle" class="mono">JDK 21 · Python 3.10+ · run.sh auto-detects JAVA_HOME, SPARK_HOME, KAFKA_HOME, NIFI_HOME</text>
+
+  <!-- arrows -->
+  <path d="M855 122 V 140 H 275 V 172" class="edgeDash"/>
+  <text x="300" y="134" class="boxSub" fill="#6d28d9">HTTPS · GET · 60 s poll</text>
+
+  <line x1="500" y1="267" x2="532" y2="267" class="edge"/>
+  <text x="505" y="259" class="boxSub">alerts</text>
+
+  <path d="M765 352 V 368 H 275 V 378" class="edge"/>
+  <text x="286" y="364" class="boxSub">readStream</text>
+</svg>

@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 660" role="img" aria-labelledby="t d">
+  <title id="t">Spark Structured Streaming job internals</title>
+  <desc id="d">Kafka messages are parsed with an explicit schema, cleaned and re-checked, watermarked at ten minutes, then split into two five-minute windowed aggregations: per page with top-N ranking and a per-window summary. Both print to the console in append mode, and both keep checkpointed state so a restart resumes from the committed offsets.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 10 5 0 10Z" fill="#6b7280"/>
+    </marker>
+    <style>
+      .title { font: 650 16px Inter, -apple-system, "Segoe UI", sans-serif; fill: #14161c; }
+      .sub { font: 450 11.5px Inter, -apple-system, "Segoe UI", sans-serif; fill: #6b7280; }
+      .boxTitle { font: 650 13px Inter, sans-serif; fill: #14161c; }
+      .boxSub { font: 450 10.5px Inter, sans-serif; fill: #6b7280; }
+      .mono { font: 500 10.5px ui-monospace, monospace; fill: #4b5563; }
+      .lane { font: 650 10.5px Inter, sans-serif; fill: #7c8294; letter-spacing: .09em; }
+      .edge { stroke: #6b7280; stroke-width: 1.5; fill: none; marker-end: url(#arrow); }
+      .edgeDash { stroke: #9aa1af; stroke-width: 1.3; fill: none; stroke-dasharray: 5 4; }
+    </style>
+  </defs>
+
+  <rect width="1120" height="660" fill="#f7f8fb"/>
+  <text x="30" y="34" class="title">Spark job internals -- two queries, one stream</text>
+  <text x="30" y="54" class="sub">spark/wiki_deletions_stream.py · explicit schema · defensive re-check · watermark · 5-minute tumbling windows</text>
+
+  <text x="40" y="88" class="lane">STREAM</text>
+  <rect x="40" y="100" width="220" height="66" rx="12" fill="#fef3e2" stroke="#ecd0a0"/>
+  <text x="56" y="122" class="boxTitle">Kafka source</text>
+  <text x="56" y="140" class="boxSub">topic: wiki-deletions</text>
+  <text x="56" y="155" class="mono">readStream.format("kafka")</text>
+
+  <rect x="310" y="100" width="220" height="66" rx="12" fill="#ffffff" stroke="#d7dbe4"/>
+  <text x="326" y="122" class="boxTitle">from_json</text>
+  <text x="326" y="140" class="boxSub">explicit StructType</text>
+  <text x="326" y="155" class="mono">every wire field: string</text>
+
+  <rect x="580" y="100" width="220" height="66" rx="12" fill="#ffffff" stroke="#d7dbe4"/>
+  <text x="596" y="122" class="boxTitle">clean_alerts</text>
+  <text x="596" y="140" class="boxSub">cast · validate · re-check rules</text>
+  <text x="596" y="155" class="mono">sha2(user) then drop it</text>
+
+  <rect x="850" y="100" width="220" height="66" rx="12" fill="#f4f2ff" stroke="#c7bdf7"/>
+  <text x="866" y="122" class="boxTitle">withWatermark</text>
+  <text x="866" y="140" class="boxSub">event time · 10 minutes</text>
+  <text x="866" y="155" class="mono">late data tolerated, then dropped</text>
+
+  <line x1="260" y1="133" x2="302" y2="133" class="edge"/>
+  <line x1="530" y1="133" x2="572" y2="133" class="edge"/>
+  <line x1="800" y1="133" x2="842" y2="133" class="edge"/>
+
+  <!-- split -->
+  <path d="M960 166 V 220 H 280 V 252" class="edge"/>
+  <path d="M960 220 H 720 V 252" class="edge"/>
+  <text x="980" y="196" class="boxSub">two independent queries</text>
+
+  <!-- aggregation A -->
+  <rect x="120" y="260" width="320" height="96" rx="14" fill="#ffffff" stroke="#d7dbe4"/>
+  <text x="136" y="282" class="boxTitle">Aggregation A -- per page</text>
+  <text x="136" y="300" class="mono">groupBy(window(5 min), title)</text>
+  <text x="136" y="316" class="mono">count edits · sum removed · distinct editors</text>
+  <text x="136" y="332" class="mono">order by bytes removed · top N</text>
+
+  <!-- aggregation B -->
+  <rect x="560" y="260" width="320" height="96" rx="14" fill="#ffffff" stroke="#d7dbe4"/>
+  <text x="576" y="282" class="boxTitle">Aggregation B -- per window</text>
+  <text x="576" y="300" class="mono">groupBy(window(5 min))</text>
+  <text x="576" y="316" class="mono">alerts · bytes · pages · editors</text>
+  <text x="576" y="332" class="mono">one summary row per window</text>
+
+  <!-- console -->
+  <rect x="120" y="400" width="760" height="86" rx="14" fill="#0d1117" stroke="#1d2430"/>
+  <circle cx="140" cy="420" r="4" fill="#ff5f57"/>
+  <circle cx="154" cy="420" r="4" fill="#febc2e"/>
+  <circle cx="168" cy="420" r="4" fill="#28c840"/>
+  <text x="184" y="424" style="font: 500 10.5px ui-monospace, monospace" fill="#7d8798">console -- spark</text>
+  <text x="136" y="448" style="font: 11px ui-monospace, monospace" fill="#a78bfa">WINDOW 21:40-21:45 UTC</text>
+  <text x="136" y="466" style="font: 11px ui-monospace, monospace" fill="#d7dde8">  1  Cloud computing   2 edits   40.2 KB   2 editors</text>
+  <text x="600" y="448" style="font: 11px ui-monospace, monospace" fill="#34d399">window total: 5 alerts · 74.6 KB</text>
+  <text x="600" y="466" style="font: 11px ui-monospace, monospace" fill="#7d8798">append mode · printed once</text>
+
+  <path d="M280 356 V 392" class="edge"/>
+  <path d="M720 356 V 392" class="edge"/>
+
+  <!-- checkpoints -->
+  <rect x="120" y="520" width="760" height="48" rx="12" fill="#ffffff" stroke="#b6bdcb" stroke-dasharray="5 4"/>
+  <text x="136" y="540" class="boxTitle" style="font-size:12px">checkpoint state</text>
+  <text x="136" y="557" class="boxSub">./checkpoints/pages + ./checkpoints/totals -- committed Kafka offsets and window state survive a restart.</text>
+
+  <!-- footer notes -->
+  <text x="120" y="606" class="boxSub">append mode: a window is printed exactly once, after the watermark passes its end -- no partial results.</text>
+  <text x="120" y="624" class="boxSub">startingOffsets=earliest makes tests replayable; latest is for live demos. A producer bug cannot flood the console thanks to the re-check.</text>
+</svg>
