@@ -1,10 +1,17 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark" data-accent="violet" data-density="comfortable" data-motion="full">
+<html lang="en" data-theme="dark" data-accent="violet" data-density="comfortable" data-corners="rounded" data-font="ui" data-transparency="on" data-motion="full">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0b0e13">
+  <meta name="color-scheme" content="light dark">
   <meta name="description" content="Wiki Deletions Control Room -- a dashboard for the Wikipedia Big Deletions Alert pipeline (NiFi -> Kafka -> Spark).">
+  <meta name="application-name" content="Deletions Control Room">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Deletions">
+  <meta name="format-detection" content="telephone=no">
   <title>Wiki Deletions Control Room</title>
   <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
   <link rel="manifest" href="manifest.webmanifest">
@@ -50,6 +57,20 @@
     <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
     <symbol id="i-window" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="2"/><path d="M3 9.5h18M8 4.5v5"/></symbol>
     <symbol id="i-code" viewBox="0 0 24 24"><path d="m8 7-5 5 5 5M16 7l5 5-5 5"/><path d="m13.5 4-3 16"/></symbol>
+    <symbol id="i-type" viewBox="0 0 24 24"><path d="M5 6.5v-2h14v2"/><path d="M12 4.5v15"/><path d="M9 19.5h6"/></symbol>
+    <symbol id="i-radius" viewBox="0 0 24 24"><path d="M4 20V10a6 6 0 0 1 6-6h10"/><path d="M4 20h.01"/></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 13 9 5 9-5"/><path d="m3 17 9 5 9-5"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-save" viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5V4Z"/><path d="M8 4v5h7V4"/><path d="M8 13h8v7H8v-7Z"/></symbol>
+    <symbol id="i-mobile" viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5"/><path d="M12 7.8v.01"/></symbol>
+    <symbol id="i-warn" viewBox="0 0 24 24"><path d="M8.6 3.5h6.8l4.6 4.6v6.8l-4.6 4.6H8.6L4 14.9V8.1l4.6-4.6Z"/><path d="M12 8v5"/><path d="M12 16.5v.01"/></symbol>
+    <symbol id="i-database" viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7.5" ry="3"/><path d="M4.5 6v6c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3V6"/><path d="M4.5 12v6c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3v-6"/></symbol>
+    <symbol id="i-arrow-down" viewBox="0 0 24 24"><path d="M12 4v16"/><path d="m5.5 13.5 6.5 6.5 6.5-6.5"/></symbol>
+    <symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="M12 20V4"/><path d="M5.5 10.5 12 4l6.5 6.5"/></symbol>
+    <symbol id="i-print" viewBox="0 0 24 24"><path d="M7 8V3.5h10V8"/><rect x="3.5" y="8" width="17" height="8" rx="2"/><path d="M7 14h10v6.5H7V14Z"/></symbol>
+    <symbol id="i-sparkles" viewBox="0 0 24 24"><path d="M11 3.5 12.6 8.4 17.5 10l-4.9 1.6L11 16.5l-1.6-4.9L4.5 10l4.9-1.6L11 3.5Z"/><path d="m18 14 .9 2.6 2.6.9-2.6.9L18 21l-.9-2.6-2.6-.9 2.6-.9L18 14Z"/></symbol>
   </svg>
 
   <a class="skip-link" href="#main">Skip to content</a>
@@ -59,7 +80,10 @@
       <div class="brand">
         <span class="brand-mark"><svg class="icon"><use href="#i-logo"/></svg></span>
         <span class="brand-text">Deletions<span class="brand-sub">Control room</span></span>
-        <span class="brand-badge">v1.0</span>
+        <span class="brand-badge">v1.1</span>
+        <button class="icon-btn only-mobile drawer-close" id="drawer-close" type="button" aria-label="Close navigation">
+          <svg class="icon"><use href="#i-close"/></svg>
+        </button>
       </div>
 
       <nav class="nav">
@@ -92,7 +116,7 @@
 
     <div class="main">
       <header class="topbar">
-        <button class="icon-btn only-mobile" id="menu-btn" type="button" aria-label="Open navigation" aria-expanded="false">
+        <button class="icon-btn only-mobile" id="menu-btn" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="sidebar">
           <svg class="icon"><use href="#i-menu"/></svg>
         </button>
         <div class="crumb">
@@ -101,6 +125,7 @@
           <span id="crumb-current">Overview</span>
         </div>
         <div class="topbar-actions">
+          <span class="clock-chip" title="UTC clock"><svg class="icon"><use href="#i-clock"/></svg><span id="utc-clock">--:-- UTC</span></span>
           <button class="search-trigger" id="search-trigger" type="button">
             <svg class="icon"><use href="#i-search"/></svg>
             <span>Search</span>
@@ -126,6 +151,7 @@
               <div class="hero-actions">
                 <button class="btn primary" type="button" data-goto="pipeline"><svg class="icon"><use href="#i-play"/></svg>Open live pipeline</button>
                 <button class="btn" type="button" data-goto="docs"><svg class="icon"><use href="#i-book"/></svg>Read the docs</button>
+                <button class="btn" type="button" data-goto="features"><svg class="icon"><use href="#i-grid"/></svg>All features</button>
               </div>
             </div>
             <div class="hero-visual" aria-hidden="true">
@@ -155,15 +181,27 @@
           </div>
 
           <div class="stat-grid" id="overview-stats">
-            <div class="stat-card"><span class="stat-label">Records in fallback</span><strong class="stat-value" data-stat="total">60</strong><span class="stat-note">saved API response</span></div>
-            <div class="stat-card"><span class="stat-label">Alerts kept</span><strong class="stat-value" data-stat="kept">12</strong><span class="stat-note">big deletions &amp; own rules</span></div>
-            <div class="stat-card"><span class="stat-label">Records dropped</span><strong class="stat-value" data-stat="dropped">48</strong><span class="stat-note">normal edits filtered in NiFi</span></div>
-            <div class="stat-card"><span class="stat-label">Bytes removed</span><strong class="stat-value" data-stat="bytes">0 B</strong><span class="stat-note">kept alerts only</span></div>
+            <div class="stat-card">
+              <div class="stat-top"><span class="stat-label">Records in fallback</span><span class="stat-icon"><svg class="icon"><use href="#i-database"/></svg></span></div>
+              <strong class="stat-value" data-stat="total">400</strong><span class="stat-note">saved API response</span>
+            </div>
+            <div class="stat-card">
+              <div class="stat-top"><span class="stat-label">Alerts kept</span><span class="stat-icon"><svg class="icon"><use href="#i-check"/></svg></span></div>
+              <strong class="stat-value" data-stat="kept">22</strong><span class="stat-note">big deletions &amp; own rules</span>
+            </div>
+            <div class="stat-card">
+              <div class="stat-top"><span class="stat-label">Records dropped</span><span class="stat-icon"><svg class="icon"><use href="#i-filter"/></svg></span></div>
+              <strong class="stat-value" data-stat="dropped">378</strong><span class="stat-note">normal edits filtered in NiFi</span>
+            </div>
+            <div class="stat-card">
+              <div class="stat-top"><span class="stat-label">Bytes removed</span><span class="stat-icon"><svg class="icon"><use href="#i-activity"/></svg></span></div>
+              <strong class="stat-value" data-stat="bytes">364.2 KB</strong><span class="stat-note">kept alerts only</span>
+            </div>
           </div>
 
           <div class="two-col">
             <article class="card">
-              <div class="card-head"><h2>How the filter works</h2><span class="chip">3 rules</span></div>
+              <div class="card-head"><h2><svg class="icon"><use href="#i-filter"/></svg>How the filter works</h2><span class="chip">3 rules</span></div>
               <p class="card-sub">The assignment rule is the base. Two rules of our own catch vandalism the absolute threshold misses.</p>
               <div class="rule">
                 <span class="rule-chip chip keep">big-deletion</span>
@@ -193,13 +231,13 @@
             </article>
 
             <article class="card">
-              <div class="card-head"><h2>Latest alerts</h2><button class="btn small" type="button" data-goto="alerts">View all<svg class="icon"><use href="#i-chevron"/></svg></button></div>
+              <div class="card-head"><h2><svg class="icon"><use href="#i-bell"/></svg>Latest alerts</h2><button class="btn small" type="button" data-goto="alerts">View all<svg class="icon"><use href="#i-chevron"/></svg></button></div>
               <ul class="mini-alerts" id="mini-alerts"><li class="empty-row">Run the live pipeline to collect alerts.</li></ul>
             </article>
           </div>
 
           <article class="card">
-            <div class="card-head"><h2>Stack</h2></div>
+            <div class="card-head"><h2><svg class="icon"><use href="#i-layers"/></svg>Stack</h2></div>
             <div class="chip-row">
               <span class="chip">Apache NiFi 1.28.1</span>
               <span class="chip">Apache Kafka</span>
@@ -233,34 +271,52 @@
               <label class="field inline">
                 <span>Speed</span>
                 <select id="demo-speed">
-                  <option value="1200">Slow</option>
-                  <option value="600" selected>Normal</option>
-                  <option value="250">Fast</option>
+                  <option value="0">Instant</option>
+                  <option value="16">Max</option>
                   <option value="60">Turbo</option>
+                  <option value="250">Fast</option>
+                  <option value="600" selected>Normal</option>
+                  <option value="1200">Slow</option>
                 </select>
               </label>
               <span class="progress" title="Records processed"><span class="progress-bar" id="progress-bar"></span></span>
-              <span class="progress-label" id="progress-label">0 / 72</span>
+              <span class="progress-label" id="progress-label">0 / 400</span>
             </div>
           </div>
 
           <div class="stat-grid four">
-            <div class="stat-card"><span class="stat-label">Seen</span><strong class="stat-value" id="live-seen">0</strong></div>
-            <div class="stat-card keep"><span class="stat-label">Kept</span><strong class="stat-value" id="live-kept">0</strong></div>
-            <div class="stat-card drop"><span class="stat-label">Dropped</span><strong class="stat-value" id="live-dropped">0</strong></div>
-            <div class="stat-card"><span class="stat-label">Bytes removed</span><strong class="stat-value" id="live-bytes">0 B</strong></div>
+            <div class="stat-card">
+              <div class="stat-top"><span class="stat-label">Seen</span><span class="stat-icon"><svg class="icon"><use href="#i-eye"/></svg></span></div>
+              <strong class="stat-value" id="live-seen">0</strong>
+            </div>
+            <div class="stat-card keep">
+              <div class="stat-top"><span class="stat-label">Kept</span><span class="stat-icon"><svg class="icon"><use href="#i-check"/></svg></span></div>
+              <strong class="stat-value" id="live-kept">0</strong>
+            </div>
+            <div class="stat-card drop">
+              <div class="stat-top"><span class="stat-label">Dropped</span><span class="stat-icon"><svg class="icon"><use href="#i-filter"/></svg></span></div>
+              <strong class="stat-value" id="live-dropped">0</strong>
+            </div>
+            <div class="stat-card">
+              <div class="stat-top"><span class="stat-label">Keep rate</span><span class="stat-icon"><svg class="icon"><use href="#i-activity"/></svg></span></div>
+              <strong class="stat-value" id="live-rate">0%</strong>
+            </div>
+            <div class="stat-card">
+              <div class="stat-top"><span class="stat-label">Bytes removed</span><span class="stat-icon"><svg class="icon"><use href="#i-database"/></svg></span></div>
+              <strong class="stat-value" id="live-bytes">0 B</strong>
+            </div>
           </div>
 
           <div class="two-col wide-left">
             <article class="card console-card">
-              <div class="card-head"><h2>Console</h2><button class="btn small" type="button" id="console-clear"><svg class="icon"><use href="#i-trash"/></svg>Clear</button></div>
+              <div class="card-head"><h2><svg class="icon"><use href="#i-code"/></svg>Console</h2><button class="btn small" type="button" id="console-clear"><svg class="icon"><use href="#i-trash"/></svg>Clear</button></div>
               <div class="console" id="console" role="log" aria-live="off" aria-label="Simulated pipeline console">
                 <p class="console-line dim">Press <strong>Start</strong> to stream the fallback records through the pipeline.</p>
               </div>
             </article>
 
             <article class="card">
-              <div class="card-head"><h2>Kept vs dropped</h2></div>
+              <div class="card-head"><h2><svg class="icon"><use href="#i-activity"/></svg>Kept vs dropped</h2></div>
               <div class="donut-row">
                 <div class="donut" id="donut" style="--kept:0;--dropped:100"><span class="donut-hole"><strong id="donut-kept">0</strong><small>kept</small></span></div>
                 <ul class="legend">
@@ -273,10 +329,10 @@
           </div>
 
           <article class="card">
-            <div class="card-head"><h2>Windows</h2><span class="chip">5-minute tumbling &middot; watermark 10 min</span></div>
+            <div class="card-head"><h2><svg class="icon"><use href="#i-clock"/></svg>Windows</h2><span class="chip">5-minute tumbling &middot; watermark 10 min</span></div>
             <div class="chart" id="window-chart"><p class="empty-row">Aggregates appear here as windows close.</p></div>
             <div class="table-wrap">
-              <table class="table" id="window-table">
+              <table class="table stack" id="window-table">
                 <thead><tr><th scope="col">Window (UTC)</th><th scope="col">Alerts</th><th scope="col">Removed</th><th scope="col">Pages</th><th scope="col">Top page</th></tr></thead>
                 <tbody><tr class="empty-row"><td colspan="5">No windows closed yet.</td></tr></tbody>
               </table>
@@ -313,16 +369,20 @@
                   <option value="title">Page</option>
                 </select>
               </label>
+              <button class="btn icon-btn-border" type="button" id="alert-dir" title="Sort direction" aria-label="Sort direction">
+                <svg class="icon"><use href="#i-arrow-down"/></svg>
+              </button>
               <button class="btn" type="button" id="export-json"><svg class="icon"><use href="#i-download"/></svg>JSON</button>
               <button class="btn" type="button" id="export-csv"><svg class="icon"><use href="#i-download"/></svg>CSV</button>
+              <button class="btn" type="button" id="alerts-clear"><svg class="icon"><use href="#i-trash"/></svg>Clear</button>
             </div>
           </div>
 
           <article class="card flush">
             <div class="table-wrap">
-              <table class="table" id="alert-table">
-                <thead><tr><th scope="col">Window</th><th scope="col">Page</th><th scope="col">Reason</th><th scope="col" class="num">Removed</th><th scope="col" class="num hide-sm">Old &rarr; New</th></tr></thead>
-                <tbody><tr class="empty-row"><td colspan="5">No alerts yet. Run the live pipeline first.</td></tr></tbody>
+              <table class="table stack" id="alert-table">
+                <thead><tr><th scope="col">Window</th><th scope="col">Page</th><th scope="col">Reason</th><th scope="col" class="num">Removed</th><th scope="col" class="num hide-sm">Old &rarr; New</th><th scope="col"><span class="sr-only">Details</span></th></tr></thead>
+                <tbody><tr class="empty-row"><td colspan="6">No alerts yet. Run the live pipeline first.</td></tr></tbody>
               </table>
             </div>
           </article>
@@ -333,26 +393,37 @@
           <div class="view-head">
             <div>
               <h1 id="h-features">Features</h1>
-              <p class="view-sub">Everything in the control room, plus what the pipeline itself does.</p>
+              <p class="view-sub">Everything in the control room, plus what the pipeline itself does. Search to find one fast.</p>
             </div>
-            <span class="chip">v1.0</span>
+            <span class="chip">v1.1</span>
+          </div>
+
+          <div class="toolbar card">
+            <label class="field search">
+              <svg class="icon"><use href="#i-search"/></svg>
+              <input id="feature-search" type="search" placeholder="Search features&hellip;" autocomplete="off">
+            </label>
+            <span class="chip" id="feature-count">0 features</span>
           </div>
 
           <div class="feature-groups" id="feature-groups"></div>
 
           <article class="card">
-            <div class="card-head"><h2>Keyboard shortcuts</h2><span class="chip"><svg class="icon"><use href="#i-keyboard"/></svg>power user</span></div>
+            <div class="card-head"><h2><svg class="icon"><use href="#i-keyboard"/></svg>Keyboard shortcuts</h2><span class="chip">power user</span></div>
             <div class="table-wrap">
               <table class="table shortcuts">
                 <tbody>
                   <tr><td><kbd>Ctrl</kbd> <kbd>K</kbd> / <kbd>/</kbd></td><td>Command palette</td></tr>
                   <tr><td><kbd>1</kbd>&hellip;<kbd>6</kbd></td><td>Switch view (Overview, Pipeline, Alerts, Features, Account, Docs)</td></tr>
                   <tr><td><kbd>T</kbd></td><td>Toggle light / dark theme</td></tr>
+                  <tr><td><kbd>L</kbd> / <kbd>D</kbd></td><td>Force light / dark theme</td></tr>
                   <tr><td><kbd>P</kbd></td><td>Start / pause the live pipeline</td></tr>
                   <tr><td><kbd>S</kbd></td><td>Step one record</td></tr>
                   <tr><td><kbd>Shift</kbd> <kbd>R</kbd></td><td>Reset the demo</td></tr>
+                  <tr><td><kbd>[</kbd></td><td>Collapse / expand the sidebar</td></tr>
+                  <tr><td><kbd>M</kbd></td><td>Toggle animations</td></tr>
                   <tr><td><kbd>?</kbd></td><td>This list</td></tr>
-                  <tr><td><kbd>Esc</kbd></td><td>Close palette / drawer</td></tr>
+                  <tr><td><kbd>Esc</kbd></td><td>Close palette / drawer / dialog</td></tr>
                 </tbody>
               </table>
             </div>
@@ -373,7 +444,7 @@
             <article class="card profile-card">
               <div class="profile">
                 <span class="avatar big" id="profile-avatar">AA</span>
-                <div>
+                <div class="profile-fields">
                   <label class="field">
                     <span>Display name</span>
                     <input id="profile-name" type="text" maxlength="40" autocomplete="off" placeholder="Your name">
@@ -390,7 +461,7 @@
             <article class="card">
               <div class="card-head"><h2><svg class="icon"><use href="#i-palette"/></svg>Appearance</h2></div>
               <div class="setting">
-                <div class="setting-label"><strong>Theme</strong><small>Light, dark or follow the system.</small></div>
+                <div class="setting-label"><strong><svg class="icon"><use href="#i-sun"/></svg>Theme</strong><small>Light, dark or follow the system.</small></div>
                 <div class="segmented" id="theme-seg" role="group" aria-label="Theme">
                   <button type="button" class="seg" data-theme="light"><svg class="icon"><use href="#i-sun"/></svg>Light</button>
                   <button type="button" class="seg" data-theme="dark"><svg class="icon"><use href="#i-moon"/></svg>Dark</button>
@@ -398,48 +469,83 @@
                 </div>
               </div>
               <div class="setting">
-                <div class="setting-label"><strong>Accent</strong><small>Used for highlights and focus rings.</small></div>
+                <div class="setting-label"><strong><svg class="icon"><use href="#i-sparkles"/></svg>Quick presets</strong><small>One click sets theme and accent together.</small></div>
+                <div class="chip-row" id="theme-presets">
+                  <button type="button" class="chip preset" data-preset="midnight">Midnight</button>
+                  <button type="button" class="chip preset" data-preset="ocean">Ocean</button>
+                  <button type="button" class="chip preset" data-preset="paper">Paper</button>
+                  <button type="button" class="chip preset" data-preset="sunset">Sunset</button>
+                </div>
+              </div>
+              <div class="setting">
+                <div class="setting-label"><strong><svg class="icon"><use href="#i-palette"/></svg>Accent</strong><small>Used for highlights and focus rings.</small></div>
                 <div class="swatches" id="accent-swatches">
                   <button type="button" class="swatch violet" data-accent="violet" aria-label="Violet"></button>
                   <button type="button" class="swatch blue" data-accent="blue" aria-label="Blue"></button>
                   <button type="button" class="swatch teal" data-accent="teal" aria-label="Teal"></button>
                   <button type="button" class="swatch amber" data-accent="amber" aria-label="Amber"></button>
                   <button type="button" class="swatch rose" data-accent="rose" aria-label="Rose"></button>
+                  <label class="swatch custom" title="Custom accent colour">
+                    <input type="color" id="accent-custom" value="#7c5cff" aria-label="Custom accent colour">
+                  </label>
                 </div>
               </div>
               <div class="setting">
-                <div class="setting-label"><strong>Density</strong><small>How much breathing room the layout gets.</small></div>
+                <div class="setting-label"><strong><svg class="icon"><use href="#i-grid"/></svg>Density</strong><small>How much breathing room the layout gets.</small></div>
                 <div class="segmented" id="density-seg" role="group" aria-label="Density">
                   <button type="button" class="seg" data-density="comfortable">Comfortable</button>
                   <button type="button" class="seg" data-density="compact">Compact</button>
                 </div>
               </div>
               <div class="setting">
-                <div class="setting-label"><strong>Font size</strong><small><span id="font-scale-label">100</span>%</small></div>
-                <input type="range" id="font-scale" min="85" max="120" step="5" value="100">
+                <div class="setting-label"><strong><svg class="icon"><use href="#i-radius"/></svg>Corners</strong><small>Rounded, softer or sharp.</small></div>
+                <div class="segmented" id="corners-seg" role="group" aria-label="Corner style">
+                  <button type="button" class="seg" data-corners="rounded">Rounded</button>
+                  <button type="button" class="seg" data-corners="soft">Soft</button>
+                  <button type="button" class="seg" data-corners="sharp">Sharp</button>
+                </div>
               </div>
               <div class="setting">
-                <div class="setting-label"><strong>Animations</strong><small>Turn everything off for a completely static UI.</small></div>
+                <div class="setting-label"><strong><svg class="icon"><use href="#i-type"/></svg>Font</strong><small>Interface font or monospace everywhere.</small></div>
+                <div class="segmented" id="font-seg" role="group" aria-label="Font">
+                  <button type="button" class="seg" data-font="ui">Interface</button>
+                  <button type="button" class="seg" data-font="mono">Monospace</button>
+                </div>
+              </div>
+              <div class="setting">
+                <div class="setting-label"><strong><svg class="icon"><use href="#i-type"/></svg>Font size</strong><small><span id="font-scale-label">100</span>%</small></div>
+                <input type="range" id="font-scale" min="85" max="120" step="5" value="100" aria-label="Font size">
+              </div>
+              <div class="setting">
+                <div class="setting-label"><strong><svg class="icon"><use href="#i-zap"/></svg>Animations</strong><small>Turn everything off for a completely static UI.</small></div>
                 <label class="switch"><input type="checkbox" id="motion-toggle" checked><span class="track"></span><span class="switch-label">Allow subtle transitions</span></label>
               </div>
               <div class="setting">
-                <div class="setting-label"><strong>Silent reload</strong><small>Refresh data in place, never with flicker or entrance animations.</small></div>
+                <div class="setting-label"><strong><svg class="icon"><use href="#i-eye"/></svg>Silent reload</strong><small>Refresh data in place, never with flicker or entrance animations.</small></div>
                 <label class="switch"><input type="checkbox" id="silent-toggle" checked><span class="track"></span><span class="switch-label">Update without animation</span></label>
+              </div>
+              <div class="setting">
+                <div class="setting-label"><strong><svg class="icon"><use href="#i-layers"/></svg>Transparency</strong><small>Frosted glass effects. Turn off on slow devices.</small></div>
+                <label class="switch"><input type="checkbox" id="transparency-toggle" checked><span class="track"></span><span class="switch-label">Use blur effects</span></label>
               </div>
             </article>
 
             <article class="card">
               <div class="card-head"><h2><svg class="icon"><use href="#i-bell"/></svg>Notifications</h2></div>
               <div class="setting">
-                <div class="setting-label"><strong>Desktop notifications</strong><small>Ask the browser to show a notification when the demo finishes.</small></div>
+                <div class="setting-label"><strong><svg class="icon"><use href="#i-bell"/></svg>Desktop notifications</strong><small>Ask the browser to show a notification when the demo finishes.</small></div>
                 <label class="switch"><input type="checkbox" id="notify-toggle"><span class="track"></span><span class="switch-label">Enable</span></label>
               </div>
               <div class="setting">
-                <div class="setting-label"><strong>Sound</strong><small>A tiny click on alerts (off by default).</small></div>
+                <div class="setting-label"><strong><svg class="icon"><use href="#i-volume"/></svg>Sound</strong><small>A tiny click on alerts (off by default).</small></div>
                 <label class="switch"><input type="checkbox" id="sound-toggle"><span class="track"></span><span class="switch-label">Enable</span></label>
               </div>
               <div class="setting">
-                <div class="setting-label"><strong>Weekly digest</strong><small>Keep a local summary of the last demo run.</small></div>
+                <div class="setting-label"><strong><svg class="icon"><use href="#i-volume"/></svg>Volume</strong><small><span id="sound-volume-label">30</span>%</small></div>
+                <input type="range" id="sound-volume" min="0" max="100" step="5" value="30" aria-label="Alert sound volume">
+              </div>
+              <div class="setting">
+                <div class="setting-label"><strong><svg class="icon"><use href="#i-book"/></svg>Weekly digest</strong><small>Keep a local summary of the last demo run.</small></div>
                 <label class="switch"><input type="checkbox" id="digest-toggle" checked><span class="track"></span><span class="switch-label">Enable</span></label>
               </div>
             </article>
@@ -447,29 +553,58 @@
             <article class="card">
               <div class="card-head"><h2><svg class="icon"><use href="#i-sliders"/></svg>Data &amp; behaviour</h2></div>
               <div class="setting">
-                <div class="setting-label"><strong>Auto-start the demo</strong><small>Start streaming as soon as the pipeline view opens.</small></div>
-                <label class="switch"><input type="checkbox" id="autostart-toggle" checked><span class="track"></span><span class="switch-label">Auto-start</span></label>
-              </div>
-              <div class="setting">
-                <div class="setting-label"><strong>Default speed</strong><small>Delay between records.</small></div>
-                <select id="default-speed">
-                  <option value="1200">Slow</option>
-                  <option value="600">Normal</option>
-                  <option value="250">Fast</option>
-                  <option value="60">Turbo</option>
+                <div class="setting-label"><strong><svg class="icon"><use href="#i-home"/></svg>Default view</strong><small>Where the app opens when there is no link.</small></div>
+                <select id="default-view">
+                  <option value="overview">Overview</option>
+                  <option value="pipeline">Live pipeline</option>
+                  <option value="alerts">Alerts</option>
+                  <option value="features">Features</option>
+                  <option value="account">Account</option>
+                  <option value="docs">Docs</option>
                 </select>
               </div>
               <div class="setting">
-                <div class="setting-label"><strong>Alert threshold</strong><small>Big-deletion cutoff: <span id="threshold-label">5000</span> B (1 000 - 20 000). Changing it resets the demo.</small></div>
-                <div class="threshold-control"><input type="range" id="threshold-range" min="1000" max="20000" step="500" value="5000"></div>
+                <div class="setting-label"><strong><svg class="icon"><use href="#i-play"/></svg>Auto-start the demo</strong><small>Start streaming as soon as the pipeline view opens.</small></div>
+                <label class="switch"><input type="checkbox" id="autostart-toggle" checked><span class="track"></span><span class="switch-label">Auto-start</span></label>
               </div>
               <div class="setting">
-                <div class="setting-label"><strong>Console history</strong><small>Maximum lines kept in the console.</small></div>
+                <div class="setting-label"><strong><svg class="icon"><use href="#i-zap"/></svg>Default speed</strong><small>Delay between records.</small></div>
+                <select id="default-speed">
+                  <option value="0">Instant</option>
+                  <option value="16">Max</option>
+                  <option value="60">Turbo</option>
+                  <option value="250">Fast</option>
+                  <option value="600">Normal</option>
+                  <option value="1200">Slow</option>
+                </select>
+              </div>
+              <div class="setting">
+                <div class="setting-label"><strong><svg class="icon"><use href="#i-alert"/></svg>Alert threshold</strong><small>Big-deletion cutoff: <span id="threshold-label">5000</span> B (1 000 - 20 000). Changing it resets the demo.</small></div>
+                <div class="threshold-control"><input type="range" id="threshold-range" min="1000" max="20000" step="500" value="5000" aria-label="Alert threshold"></div>
+              </div>
+              <div class="setting">
+                <div class="setting-label"><strong><svg class="icon"><use href="#i-code"/></svg>Console history</strong><small>Maximum lines kept in the console.</small></div>
                 <select id="console-limit">
                   <option value="100">100 lines</option>
                   <option value="300" selected>300 lines</option>
                   <option value="1000">1000 lines</option>
                 </select>
+              </div>
+              <div class="setting">
+                <div class="setting-label"><strong><svg class="icon"><use href="#i-arrow-down"/></svg>Auto-scroll console</strong><small>Follow the newest line while streaming.</small></div>
+                <label class="switch"><input type="checkbox" id="autoscroll-toggle" checked><span class="track"></span><span class="switch-label">Follow output</span></label>
+              </div>
+              <div class="setting">
+                <div class="setting-label"><strong><svg class="icon"><use href="#i-clock"/></svg>24-hour clock</strong><small>Times in the console, window and topbar clock.</small></div>
+                <label class="switch"><input type="checkbox" id="clock-toggle" checked><span class="track"></span><span class="switch-label">24-hour time</span></label>
+              </div>
+              <div class="setting">
+                <div class="setting-label"><strong><svg class="icon"><use href="#i-save"/></svg>Remember last session</strong><small>Resume the demo where you left it after a reload.</small></div>
+                <label class="switch"><input type="checkbox" id="remember-toggle" checked><span class="track"></span><span class="switch-label">Keep progress</span></label>
+              </div>
+              <div class="setting">
+                <div class="setting-label"><strong><svg class="icon"><use href="#i-shield"/></svg>Confirm actions</strong><small>Ask before clearing local data or results.</small></div>
+                <label class="switch"><input type="checkbox" id="confirm-toggle" checked><span class="track"></span><span class="switch-label">Ask first</span></label>
               </div>
             </article>
 
@@ -481,6 +616,27 @@
                 <button class="btn" type="button" id="settings-import-btn"><svg class="icon"><use href="#i-upload"/></svg>Import settings</button>
                 <input type="file" id="settings-import" accept="application/json" hidden>
                 <button class="btn" type="button" id="alerts-export"><svg class="icon"><use href="#i-download"/></svg>Export alerts</button>
+                <button class="btn" type="button" id="backup-export"><svg class="icon"><use href="#i-save"/></svg>Full backup</button>
+              </div>
+            </article>
+
+            <article class="card">
+              <div class="card-head"><h2><svg class="icon"><use href="#i-info"/></svg>About &amp; diagnostics</h2></div>
+              <dl class="about-list">
+                <div><dt>App</dt><dd>Wiki Deletions Control Room</dd></div>
+                <div><dt>Version</dt><dd id="diag-version">1.1.0</dd></div>
+                <div><dt>Pipeline</dt><dd>NiFi 1.28.1 &rarr; Kafka &rarr; Spark 3.5.1</dd></div>
+                <div><dt>Storage used</dt><dd id="diag-storage">0 B</dd></div>
+                <div><dt>Demo records</dt><dd id="diag-records">400</dd></div>
+                <div><dt>Collected alerts</dt><dd id="diag-alerts">0</dd></div>
+                <div><dt>Theme</dt><dd id="diag-theme">dark</dd></div>
+                <div><dt>Speed</dt><dd id="diag-speed">600 ms</dd></div>
+                <div><dt>Privacy</dt><dd>Aggregates only, no handles, no telemetry</dd></div>
+                <div><dt>Source</dt><dd><a href="https://github.com/Ahmedbakr78/wikipedia-big-deletions-pipeline" target="_blank" rel="noopener">GitHub repository<svg class="icon"><use href="#i-external"/></svg></a></dd></div>
+              </dl>
+              <div class="btn-row">
+                <button class="btn" type="button" id="copy-diagnostics"><svg class="icon"><use href="#i-copy"/></svg>Copy diagnostics</button>
+                <button class="btn" type="button" id="install-btn" hidden><svg class="icon"><use href="#i-download"/></svg>Install app</button>
               </div>
             </article>
 
@@ -491,17 +647,6 @@
                 <button class="btn danger" type="button" id="clear-data"><svg class="icon"><use href="#i-trash"/></svg>Clear local data</button>
                 <button class="btn" type="button" id="reset-settings"><svg class="icon"><use href="#i-reset"/></svg>Reset settings</button>
               </div>
-            </article>
-
-            <article class="card">
-              <div class="card-head"><h2><svg class="icon"><use href="#i-logo"/></svg>About</h2></div>
-              <dl class="about-list">
-                <div><dt>App</dt><dd>Wiki Deletions Control Room</dd></div>
-                <div><dt>Version</dt><dd>1.0.0</dd></div>
-                <div><dt>Pipeline</dt><dd>NiFi 1.28.1 &rarr; Kafka &rarr; Spark 3.5.1</dd></div>
-                <div><dt>Privacy</dt><dd>Aggregates only, no handles, no telemetry</dd></div>
-                <div><dt>Source</dt><dd><a href="https://github.com/Ahmedbakr78/wikipedia-big-deletions-pipeline" target="_blank" rel="noopener">GitHub repository<svg class="icon"><use href="#i-external"/></svg></a></dd></div>
-              </dl>
             </article>
           </div>
         </section>
@@ -516,34 +661,34 @@
           </div>
 
           <article class="card">
-            <div class="card-head"><h2>1 &middot; Kafka topic</h2><button class="btn small copy" type="button" data-copy="kafka-topics.sh --bootstrap-server localhost:9092 --create --topic wiki-deletions --partitions 3 --replication-factor 1"><svg class="icon"><use href="#i-copy"/></svg>Copy</button></div>
+            <div class="card-head"><h2><svg class="icon"><use href="#i-zap"/></svg>1 &middot; Kafka topic</h2><button class="btn small copy" type="button" data-copy="kafka-topics.sh --bootstrap-server localhost:9092 --create --topic wiki-deletions --partitions 3 --replication-factor 1"><svg class="icon"><use href="#i-copy"/></svg>Copy</button></div>
             <pre class="code">kafka-topics.sh --bootstrap-server localhost:9092 \
   --create --topic wiki-deletions --partitions 3 --replication-factor 1</pre>
           </article>
 
           <article class="card">
-            <div class="card-head"><h2>2 &middot; NiFi flow</h2><button class="btn small copy" type="button" data-copy="python3 nifi/build_template.py"><svg class="icon"><use href="#i-copy"/></svg>Copy</button></div>
+            <div class="card-head"><h2><svg class="icon"><use href="#i-filter"/></svg>2 &middot; NiFi flow</h2><button class="btn small copy" type="button" data-copy="python3 nifi/build_template.py"><svg class="icon"><use href="#i-copy"/></svg>Copy</button></div>
             <pre class="code">python3 nifi/build_template.py      # regenerate the template
 # NiFi UI -> Upload Template -> nifi/wiki-deletions-flow.xml</pre>
             <p class="card-sub">Then put <code>data/fallback_recentchanges.json</code> into <code>./fallback</code> if you want the fallback branch, and start the flow.</p>
           </article>
 
           <article class="card">
-            <div class="card-head"><h2>3 &middot; Spark</h2><button class="btn small copy" type="button" data-copy="spark-submit --master 'local[*]' --packages org.apache.spark:spark-sql-kafka-0-10_2.12:3.5.1 spark/wiki_deletions_stream.py"><svg class="icon"><use href="#i-copy"/></svg>Copy</button></div>
+            <div class="card-head"><h2><svg class="icon"><use href="#i-window"/></svg>3 &middot; Spark</h2><button class="btn small copy" type="button" data-copy="spark-submit --master 'local[*]' --packages org.apache.spark:spark-sql-kafka-0-10_2.12:3.5.1 spark/wiki_deletions_stream.py"><svg class="icon"><use href="#i-copy"/></svg>Copy</button></div>
             <pre class="code">spark-submit --master 'local[*]' \
   --packages org.apache.spark:spark-sql-kafka-0-10_2.12:3.5.1 \
   spark/wiki_deletions_stream.py</pre>
           </article>
 
           <article class="card">
-            <div class="card-head"><h2>Offline replay</h2><button class="btn small copy" type="button" data-copy="python3 -m pytest tests -q"><svg class="icon"><use href="#i-copy"/></svg>Copy</button></div>
-            <pre class="code">python3 -m pytest tests -q                    # 74+ offline tests
+            <div class="card-head"><h2><svg class="icon"><use href="#i-check"/></svg>Offline replay</h2><button class="btn small copy" type="button" data-copy="python3 -m pytest tests -q"><svg class="icon"><use href="#i-copy"/></svg>Copy</button></div>
+            <pre class="code">python3 -m pytest tests -q                    # 90+ offline tests
 spark-submit spark/wiki_deletions_stream.py \
   --replay data/fallback_recentchanges.json   # no Kafka needed</pre>
           </article>
 
           <article class="card">
-            <div class="card-head"><h2>Repository documents</h2></div>
+            <div class="card-head"><h2><svg class="icon"><use href="#i-book"/></svg>Repository documents</h2></div>
             <ul class="doc-links">
               <li><a href="https://github.com/Ahmedbakr78/wikipedia-big-deletions-pipeline#readme" target="_blank" rel="noopener"><svg class="icon"><use href="#i-book"/></svg>README &mdash; the full project story<svg class="icon"><use href="#i-external"/></svg></a></li>
               <li><a href="https://github.com/Ahmedbakr78/wikipedia-big-deletions-pipeline/blob/main/docs/ARCHITECTURE.md" target="_blank" rel="noopener"><svg class="icon"><use href="#i-window"/></svg>Architecture &amp; diagrams<svg class="icon"><use href="#i-external"/></svg></a></li>
@@ -561,6 +706,28 @@ spark-submit spark/wiki_deletions_stream.py \
     </div>
   </div>
 
+  <!-- Mobile quick navigation -->
+  <nav class="bottom-nav" aria-label="Quick navigation">
+    <button type="button" class="bottom-link active" data-view="overview"><svg class="icon"><use href="#i-home"/></svg><span>Home</span></button>
+    <button type="button" class="bottom-link" data-view="pipeline"><svg class="icon"><use href="#i-activity"/></svg><span>Live</span></button>
+    <button type="button" class="bottom-link" data-view="alerts"><svg class="icon"><use href="#i-alert"/></svg><span>Alerts</span></button>
+    <button type="button" class="bottom-link" data-view="features"><svg class="icon"><use href="#i-grid"/></svg><span>Features</span></button>
+    <button type="button" class="bottom-link" data-view="account"><svg class="icon"><use href="#i-user"/></svg><span>Account</span></button>
+  </nav>
+
+  <!-- Alert details -->
+  <dialog class="modal" id="alert-dialog" aria-labelledby="alert-dialog-title">
+    <div class="modal-head">
+      <h2 id="alert-dialog-title">Alert details</h2>
+      <button class="icon-btn" type="button" data-close-dialog aria-label="Close details"><svg class="icon"><use href="#i-close"/></svg></button>
+    </div>
+    <div class="modal-body" id="alert-dialog-body"></div>
+    <div class="modal-actions">
+      <button class="btn" type="button" id="alert-dialog-copy"><svg class="icon"><use href="#i-copy"/></svg>Copy JSON</button>
+      <button class="btn primary" type="button" data-close-dialog>Done</button>
+    </div>
+  </dialog>
+
   <!-- Command palette -->
   <div class="palette" id="palette" hidden>
     <div class="palette-backdrop" data-close-palette></div>
@@ -575,6 +742,8 @@ spark-submit spark/wiki_deletions_stream.py \
   </div>
 
   <div class="toasts" id="toasts" aria-live="polite"></div>
+
+  <noscript><p class="noscript">This dashboard needs JavaScript for the live simulator. The pipeline itself runs without a browser.</p></noscript>
 
   <script src="data/demo-records.js"></script>
   <script src="app.js"></script>

@@ -78,6 +78,12 @@ const DEFAULTS = {
   consoleLimit: 300,
   threshold: 5000,          // big-deletion cutoff in bytes
   sidebarCollapsed: false,
+  contrast: "normal",        // normal | high
+  defaultView: "overview",
+  autoScroll: true,
+  showDropped: true,
+  confirmActions: true,
+  customRules: [],           // [{ id, name, type, value, enabled }]
   displayName: "Ahmed Abobakr",
   role: "Pipeline engineer",
 };
@@ -116,6 +122,7 @@ function applySettings() {
   root.dataset.theme = resolvedTheme();
   root.dataset.accent = settings.accent;
   root.dataset.density = settings.density;
+  root.dataset.contrast = settings.contrast;
   root.dataset.motion = settings.motion ? "full" : "reduced";
   root.dataset.sidebar = settings.sidebarCollapsed ? "collapsed" : "expanded";
   root.style.setProperty("--font-scale", String(settings.fontScale / 100));
@@ -134,9 +141,27 @@ const REASON_LABEL = {
   "big-deletion": "Big deletion",
   "page-blanked": "Page blanked",
   "mass-removal": "Mass removal",
+  "custom": "Custom rule",
 };
 
-function classify(record, threshold = RULES.threshold) {
+function activeCustomRules() {
+  return (settings.customRules || []).filter((rule) => rule && rule.enabled !== false);
+}
+
+function ruleMatches(record, rule) {
+  const oldlen = toInt(record.oldlen);
+  const newlen = toInt(record.newlen);
+  if (oldlen === null || newlen === null) return false;
+  const delta = newlen - oldlen;
+  if (delta >= 0) return false;
+  const removed = -delta;
+  if (rule.type === "blank") return newlen === 0;
+  if (rule.type === "min-bytes") return removed >= Number(rule.value || 0);
+  if (rule.type === "min-percent") return oldlen > 0 && removed * 100 >= oldlen * Number(rule.value || 0);
+  return false;
+}
+
+function classify(record, threshold = RULES.threshold, customRules = activeCustomRules()) {
   const oldlen = toInt(record.oldlen);
   const newlen = toInt(record.newlen);
   if (oldlen === null || newlen === null) return { keep: false, reason: null };
@@ -150,6 +175,11 @@ function classify(record, threshold = RULES.threshold) {
     delta <= -RULES.massMinBytes
   ) {
     return { keep: true, reason: "mass-removal" };
+  }
+  for (const rule of customRules) {
+    if (rule && rule.enabled !== false && ruleMatches(record, rule)) {
+      return { keep: true, reason: "custom", rule: rule.name };
+    }
   }
   return { keep: false, reason: null };
 }
@@ -172,7 +202,7 @@ const demo = {
   dropped: 0,
   bytes: 0,
   alerts: [],
-  reasons: { "big-deletion": 0, "page-blanked": 0, "mass-removal": 0 },
+  reasons: { "big-deletion": 0, "page-blanked": 0, "mass-removal": 0, "custom": 0 },
   windows: new Map(),
   timer: null,
   running: false,
@@ -194,6 +224,7 @@ function addRecord(record) {
   const alert = {
     title: String(record.title || "(untitled)"),
     reason: decision.reason,
+    rule: decision.rule || null,
     delta,
     removed: -delta,
     oldlen,
@@ -223,6 +254,7 @@ function addRecord(record) {
 }
 
 function appendConsole(record, decision) {
+  if (!settings.showDropped && !decision.keep) return;
   const line = document.createElement("p");
   line.className = `console-line ${decision.keep ? "keep" : "drop"}`;
   const time = timeLabel(record.timestamp);
@@ -257,7 +289,7 @@ function appendConsole(record, decision) {
   }
   consoleEl.appendChild(line);
   while (consoleEl.children.length > settings.consoleLimit) consoleEl.removeChild(consoleEl.firstChild);
-  consoleEl.scrollTop = consoleEl.scrollHeight;
+  if (settings.autoScroll) consoleEl.scrollTop = consoleEl.scrollHeight;
 }
 
 function renderStats() {
@@ -360,16 +392,22 @@ function renderChartAndWindows() {
 function alertMatches(alert) {
   const query = $("#alert-search").value.trim().toLowerCase();
   const reason = $("#reason-filter .seg.active")?.dataset.reason || "all";
+  const minBytes = toInt($("#alert-min-bytes").value) || 0;
+  if (alert.removed < minBytes) return false;
   if (reason !== "all" && alert.reason !== reason) return false;
-  return !query || alert.title.toLowerCase().includes(query);
+  if (!query) return true;
+  const haystack = [alert.title, alert.reason, REASON_LABEL[alert.reason], alert.rule].filter(Boolean).join(" ").toLowerCase();
+  return haystack.includes(query);
 }
 
 function renderAlerts() {
   const sort = $("#alert-sort").value;
-  const rows = demo.alerts.filter(alertMatches).slice();
+  let rows = demo.alerts.filter(alertMatches).slice();
   if (sort === "bytes") rows.sort((a, b) => b.removed - a.removed);
   else if (sort === "title") rows.sort((a, b) => a.title.localeCompare(b.title));
   else rows.reverse();
+  const pageSize = $("#alert-page-size").value;
+  if (pageSize !== "all") rows = rows.slice(0, Number(pageSize));
 
   const tbody = $("#alert-table tbody");
   tbody.replaceChildren();
@@ -398,7 +436,9 @@ function renderAlerts() {
       if (text === null) {
         const chip = document.createElement("span");
         chip.className = `chip ${alert.reason}`;
-        chip.textContent = REASON_LABEL[alert.reason] || alert.reason;
+        chip.textContent = alert.reason === "custom" && alert.rule
+          ? `${REASON_LABEL.custom} · ${alert.rule}`
+          : REASON_LABEL[alert.reason] || alert.reason;
         td.appendChild(chip);
       } else {
         td.textContent = text;
@@ -426,7 +466,9 @@ function renderMiniAlerts() {
     title.textContent = alert.title;
     const chip = document.createElement("span");
     chip.className = `chip ${alert.reason}`;
-    chip.textContent = REASON_LABEL[alert.reason];
+    chip.textContent = alert.reason === "custom" && alert.rule
+      ? `${REASON_LABEL.custom} · ${alert.rule}`
+      : REASON_LABEL[alert.reason];
     const meta = document.createElement("span");
     meta.className = "ma-meta";
     meta.textContent = humanBytes(alert.removed);
@@ -519,6 +561,28 @@ function stepDemo() {
   updateDemoControls();
 }
 
+function completeDemo() {
+  if (!demo.records.length) return;
+  if (demo.index >= demo.records.length) { finishDemo(); return; }
+  pauseDemo();
+  while (demo.index < demo.records.length) {
+    const record = demo.records[demo.index];
+    demo.index += 1;
+    const decision = addRecord(record);
+    appendConsole(record, decision);
+  }
+  renderAll();
+  updateDemoControls();
+  finishDemo();
+}
+
+function softRefresh() {
+  renderAll();
+  renderBuilder();
+  updateDemoControls();
+  toast("View refreshed in place");
+}
+
 function resetDemo() {
   pauseDemo();
   demo.index = 0;
@@ -527,7 +591,7 @@ function resetDemo() {
   demo.dropped = 0;
   demo.bytes = 0;
   demo.alerts = [];
-  demo.reasons = { "big-deletion": 0, "page-blanked": 0, "mass-removal": 0 };
+  demo.reasons = { "big-deletion": 0, "page-blanked": 0, "mass-removal": 0, "custom": 0 };
   demo.windows = new Map();
   consoleEl.replaceChildren();
   const welcome = document.createElement("p");
@@ -569,8 +633,8 @@ function playClick() {
 /* --------------------------------------------------------------------------
    Views + drawer
    -------------------------------------------------------------------------- */
-const VIEWS = ["overview", "pipeline", "alerts", "features", "account", "docs"];
-const VIEW_LABEL = { overview: "Overview", pipeline: "Live pipeline", alerts: "Alerts", features: "Features", account: "Account", docs: "Docs" };
+const VIEWS = ["overview", "pipeline", "alerts", "builder", "features", "account", "docs"];
+const VIEW_LABEL = { overview: "Overview", pipeline: "Live pipeline", alerts: "Alerts", builder: "Rules builder", features: "Features", account: "Account", docs: "Docs" };
 
 function showView(id, { push = true } = {}) {
   if (!VIEWS.includes(id)) id = "overview";
@@ -580,23 +644,27 @@ function showView(id, { push = true } = {}) {
     view.classList.toggle("active", active);
   }
   for (const link of $$(".nav-link")) link.classList.toggle("active", link.dataset.view === id);
+  for (const link of $$(".mobile-nav-link")) link.classList.toggle("active", link.dataset.view === id);
   $("#crumb-current").textContent = VIEW_LABEL[id];
   document.title = `${VIEW_LABEL[id]} · Wiki Deletions Control Room`;
   if (push) history.replaceState(null, "", `#${id}`);
   closeDrawer();
   window.scrollTo({ top: 0, behavior: "instant" });
+  if (id === "builder") renderBuilder();
   if (id === "pipeline" && settings.autoStart && !demo.running && demo.index === 0) startDemo();
 }
 
 function openDrawer() {
   $("#sidebar").classList.add("open");
   $("#overlay").hidden = false;
+  document.body.classList.add("drawer-open");
   $("#menu-btn").setAttribute("aria-expanded", "true");
 }
 
 function closeDrawer() {
   $("#sidebar").classList.remove("open");
   $("#overlay").hidden = true;
+  document.body.classList.remove("drawer-open");
   $("#menu-btn").setAttribute("aria-expanded", "false");
 }
 
@@ -639,6 +707,17 @@ function syncControls() {
     .split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0].toUpperCase()).join("") || "?";
   $("#profile-avatar").textContent = initials;
   $("#avatar-btn").textContent = initials;
+  // contrast + sidebar segments
+  for (const seg of $$("#contrast-seg .seg")) seg.classList.toggle("active", seg.dataset.contrast === settings.contrast);
+  for (const seg of $$("#sidebar-seg .seg")) {
+    seg.classList.toggle("active", seg.dataset.sidebar === (settings.sidebarCollapsed ? "collapsed" : "expanded"));
+  }
+  // behaviour controls
+  $("#default-view").value = settings.defaultView;
+  $("#autoscroll-toggle").checked = settings.autoScroll;
+  $("#showdropped-toggle").checked = settings.showDropped;
+  $("#confirm-toggle").checked = settings.confirmActions;
+  renderBuilder();
 }
 
 /* --------------------------------------------------------------------------
@@ -702,6 +781,189 @@ function renderSensitivity() {
 }
 
 /* --------------------------------------------------------------------------
+   Rules builder -- presets, custom rules, test bench
+   -------------------------------------------------------------------------- */
+function setThreshold(value) {
+  const next = Number(value);
+  if (!Number.isFinite(next) || next <= 0) return;
+  settings.threshold = next;
+  applyThreshold();
+  saveSettings();
+  syncControls();
+  resetDemo();
+  toast(`Alert threshold set to ${fmtInt(settings.threshold)} B`);
+}
+
+function ruleCondition(rule) {
+  if (rule.type === "blank") return "newlen = 0";
+  if (rule.type === "min-bytes") return `removed \u2265 ${fmtInt(Number(rule.value) || 0)} B`;
+  return `removed \u2265 ${Number(rule.value) || 0}%`;
+}
+
+function newRuleId() {
+  return `rule-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+}
+
+function renderBuilder() {
+  const thresholdLabel = $("#builder-threshold-label");
+  if (!thresholdLabel) return;
+  thresholdLabel.textContent = `${fmtInt(RULES.threshold)} B`;
+  for (const preset of $$("#builder-presets .preset")) {
+    const value = Number(preset.dataset.preset);
+    preset.classList.toggle("active", value === RULES.threshold);
+    const count = $(`[data-preset-count="${value}"]`, preset);
+    if (count) {
+      const kept = demo.records.reduce((n, record) => n + (classify(record, value).keep ? 1 : 0), 0);
+      count.textContent = `${kept} kept`;
+    }
+  }
+  $("#builder-rule-count").textContent = `${3 + activeCustomRules().length} rules`;
+  renderCustomRules();
+  renderBench();
+}
+
+function renderCustomRules() {
+  const host = $("#custom-rule-list");
+  host.replaceChildren();
+  const rules = settings.customRules || [];
+  $("#custom-rule-count").textContent = `${rules.length} custom`;
+  if (!rules.length) {
+    const p = document.createElement("p");
+    p.className = "empty-row";
+    p.textContent = "No custom rules yet -- add one above.";
+    host.appendChild(p);
+    return;
+  }
+  for (const rule of rules) {
+    const row = document.createElement("div");
+    row.className = `custom-rule${rule.enabled === false ? " off" : ""}`;
+    const body = document.createElement("div");
+    body.className = "cr-body";
+    const strong = document.createElement("strong");
+    strong.textContent = rule.name;
+    const small = document.createElement("small");
+    small.textContent = ruleCondition(rule);
+    body.append(strong, small);
+    const toggle = document.createElement("label");
+    toggle.className = "switch";
+    toggle.title = rule.enabled === false ? "Enable rule" : "Disable rule";
+    const checkbox = document.createElement("input");
+    checkbox.type = "checkbox";
+    checkbox.checked = rule.enabled !== false;
+    checkbox.addEventListener("change", () => toggleCustomRule(rule.id, checkbox.checked));
+    const track = document.createElement("span");
+    track.className = "track";
+    toggle.append(checkbox, track);
+    const del = document.createElement("button");
+    del.type = "button";
+    del.className = "icon-btn";
+    del.title = "Delete rule";
+    del.setAttribute("aria-label", `Delete rule ${rule.name}`);
+    del.innerHTML = '<svg class="icon"><use href="#i-trash"/></svg>';
+    del.addEventListener("click", () => removeCustomRule(rule.id));
+    row.append(body, toggle, del);
+    host.appendChild(row);
+  }
+}
+
+function benchRows(record) {
+  const oldlen = toInt(record.oldlen);
+  const newlen = toInt(record.newlen);
+  if (oldlen === null || newlen === null || oldlen < 0 || newlen < 0) return null;
+  const delta = newlen - oldlen;
+  const rows = [
+    { label: "Big deletion", hit: delta <= -RULES.threshold, meta: `delta \u2264 -${fmtInt(RULES.threshold)} B` },
+    { label: "Page blanked", hit: newlen === 0 && delta < 0, meta: "newlen = 0" },
+    { label: "Mass removal", hit: oldlen > 0 && newlen * 100 <= oldlen * (100 - RULES.massRatioPercent) && delta <= -RULES.massMinBytes, meta: "\u2265 80% removed & \u2265 2000 B" },
+  ];
+  for (const rule of activeCustomRules()) {
+    rows.push({ label: rule.name, hit: ruleMatches(record, rule), meta: ruleCondition(rule), custom: true });
+  }
+  return rows;
+}
+
+function renderBench() {
+  const host = $("#bench-results");
+  const verdict = $("#bench-verdict");
+  if (!host || !verdict) return;
+  host.replaceChildren();
+  const oldlen = toInt($("#bench-oldlen").value);
+  const newlen = toInt($("#bench-newlen").value);
+  if (oldlen === null || newlen === null || oldlen < 0 || newlen < 0) {
+    verdict.className = "chip";
+    verdict.textContent = "enter sizes";
+    return;
+  }
+  const record = { oldlen, newlen };
+  const decision = classify(record);
+  let firstHit = false;
+  for (const row of benchRows(record)) {
+    const li = document.createElement("li");
+    if (row.hit && !firstHit) { li.className = "hit"; firstHit = true; }
+    const icon = document.createElement("span");
+    icon.className = "rr-icon";
+    icon.innerHTML = `<svg class="icon"><use href="#${row.hit ? "i-check" : "i-close"}"/></svg>`;
+    const label = document.createElement("span");
+    label.textContent = row.label;
+    const meta = document.createElement("span");
+    meta.className = "rr-meta";
+    meta.textContent = row.meta;
+    li.append(icon, label, meta);
+    host.appendChild(li);
+  }
+  verdict.className = `chip${decision.keep ? ` ${decision.reason}` : ""}`;
+  verdict.textContent = decision.keep
+    ? `keep \u00b7 ${decision.reason === "custom" ? decision.rule : REASON_LABEL[decision.reason]}`
+    : "drop";
+}
+
+function addCustomRule() {
+  const nameInput = $("#custom-rule-name");
+  const type = $("#custom-rule-type").value;
+  const value = toInt($("#custom-rule-value").value) ?? 0;
+  const name = nameInput.value.trim() || `${type} ${value}`;
+  if (type !== "blank" && value <= 0) { toast("Enter a value greater than 0"); return; }
+  if ((settings.customRules || []).some((rule) => rule.name.toLowerCase() === name.toLowerCase())) {
+    toast("A rule with that name already exists");
+    return;
+  }
+  settings.customRules = [...(settings.customRules || []), { id: newRuleId(), name, type, value, enabled: true }];
+  saveSettings();
+  nameInput.value = "";
+  syncControls();
+  resetDemo();
+  toast(`Rule "${name}" added`);
+}
+
+function removeCustomRule(id) {
+  settings.customRules = (settings.customRules || []).filter((rule) => rule.id !== id);
+  saveSettings();
+  syncControls();
+  resetDemo();
+  toast("Rule deleted");
+}
+
+function toggleCustomRule(id, enabled) {
+  settings.customRules = (settings.customRules || []).map((rule) =>
+    rule.id === id ? { ...rule, enabled } : rule);
+  saveSettings();
+  syncControls();
+  resetDemo();
+}
+
+function filterSettings(query) {
+  const q = query.trim().toLowerCase();
+  const nodes = $$("#view-account .setting");
+  let shown = 0;
+  for (const node of nodes) {
+    const match = !q || node.textContent.toLowerCase().includes(q);
+    node.hidden = !match;
+    if (match) shown += 1;
+  }
+  $("#settings-search-count").textContent = q ? `${shown} of ${nodes.length} settings` : "all settings";
+}
+
+/* --------------------------------------------------------------------------
    Features
    -------------------------------------------------------------------------- */
 const FEATURES = [
@@ -748,6 +1010,15 @@ const FEATURES = [
       { icon: "#i-download", title: "Export", desc: "Alerts as JSON or CSV; settings as a backup file; import them back." },
       { icon: "#i-user", title: "Account controls", desc: "Profile, appearance, notifications, behaviour, backup and reset." },
       { icon: "#i-monitor", title: "Mobile ready", desc: "The sidebar becomes a drawer, tables scroll, everything fits a phone." },
+      { icon: "#i-mobile", title: "Mobile bottom navigation", desc: "Five primary destinations stay within thumb reach on small screens." },
+      { icon: "#i-plus", title: "Rules builder", desc: "Add your own alert rules -- minimum bytes, minimum percentage or blanked pages -- and delete or disable them at any time." },
+      { icon: "#i-gauge", title: "Threshold presets", desc: "Sensitive, balanced and strict presets, each showing how many fallback records it would keep." },
+      { icon: "#i-code", title: "Rule test bench", desc: "Type any oldlen/newlen pair and see every rule checked in priority order with the exact reason." },
+      { icon: "#i-contrast", title: "High contrast mode", desc: "A stronger light and dark palette for bright rooms and weak screens." },
+      { icon: "#i-filter", title: "Console filters", desc: "Show all, kept or dropped lines; control auto-scroll and whether dropped records print at all." },
+      { icon: "#i-search", title: "Settings search", desc: "Find any setting in Account instantly instead of scrolling." },
+      { icon: "#i-layers", title: "Default view", desc: "Choose where the app opens when there is no link hash." },
+      { icon: "#i-alert", title: "Alert explorer upgrades", desc: "Minimum removed bytes, page size, expandable counts and a custom-reason filter." },
       { icon: "#i-shield", title: "No trackers", desc: "No external assets, fonts, analytics or network calls -- works offline." },
     ],
   },
@@ -805,6 +1076,7 @@ function renderFeatures() {
     }
     host.appendChild(card);
   }
+  $("#feature-total").textContent = fmtInt(FEATURES.reduce((n, group) => n + group.items.length, 0));
 }
 
 /* --------------------------------------------------------------------------
@@ -812,12 +1084,17 @@ function renderFeatures() {
    -------------------------------------------------------------------------- */
 const COMMANDS = [
   ...VIEWS.map((view, index) => ({
-    label: `Go to ${VIEW_LABEL[view]}`, hint: String(index + 1), icon: ["#i-home", "#i-activity", "#i-alert", "#i-grid", "#i-user", "#i-book"][index],
+    label: `Go to ${VIEW_LABEL[view]}`, hint: String(index + 1), icon: ["#i-home", "#i-activity", "#i-alert", "#i-sliders", "#i-grid", "#i-user", "#i-book"][index],
     run: () => showView(view),
   })),
   { label: "Toggle light / dark theme", hint: "T", icon: "#i-sun", run: () => toggleTheme() },
+  { label: "Toggle high contrast", icon: "#i-contrast", run: () => {
+    settings.contrast = settings.contrast === "high" ? "normal" : "high";
+    saveSettings(); applySettings(); syncControls();
+  } },
   { label: "Start / pause the live pipeline", hint: "P", icon: "#i-play", run: () => { showView("pipeline"); toggleDemo(); } },
   { label: "Step one record", hint: "S", icon: "#i-step", run: () => { showView("pipeline"); stepDemo(); } },
+  { label: "Finish the demo instantly", hint: "F", icon: "#i-zap", run: () => { showView("pipeline"); completeDemo(); } },
   { label: "Reset the demo", hint: "Shift R", icon: "#i-reset", run: () => resetDemo() },
   { label: "Export settings", icon: "#i-download", run: () => exportSettings() },
   { label: "Export alerts as JSON", icon: "#i-download", run: () => exportAlerts("json") },
@@ -953,7 +1230,12 @@ function importSettings(file) {
   reader.readAsText(file);
 }
 
+function confirmAction(message) {
+  return !settings.confirmActions || window.confirm(message);
+}
+
 function resetSettings() {
+  if (!confirmAction("Reset every setting to its default value?")) return;
   settings = { ...DEFAULTS };
   saveSettings();
   applySettings();
@@ -964,7 +1246,7 @@ function resetSettings() {
 }
 
 function clearLocalData() {
-  if (!window.confirm("Clear settings and the current demo from this browser?")) return;
+  if (!confirmAction("Clear settings and the current demo from this browser?")) return;
   storageRemove(SETTINGS_KEY);
   settings = { ...DEFAULTS };
   applySettings();
@@ -985,6 +1267,10 @@ function bindEvents() {
   for (const button of $$("[data-goto]")) {
     button.addEventListener("click", () => showView(button.dataset.goto));
   }
+  for (const button of $$(".mobile-nav-link")) {
+    button.addEventListener("click", () => showView(button.dataset.view));
+  }
+  $("#sidebar-close").addEventListener("click", closeDrawer);
   $("#menu-btn").addEventListener("click", () => $("#sidebar").classList.contains("open") ? closeDrawer() : openDrawer());
   $("#overlay").addEventListener("click", closeDrawer);
 
@@ -997,7 +1283,9 @@ function bindEvents() {
   // demo
   $("#demo-toggle").addEventListener("click", toggleDemo);
   $("#demo-step").addEventListener("click", stepDemo);
+  $("#demo-finish").addEventListener("click", completeDemo);
   $("#demo-reset").addEventListener("click", resetDemo);
+  $("#demo-soft-refresh").addEventListener("click", softRefresh);
   $("#demo-speed").addEventListener("change", (event) => {
     settings.speed = Number(event.target.value);
     saveSettings();
@@ -1005,10 +1293,19 @@ function bindEvents() {
     if (demo.running) { clearInterval(demo.timer); demo.timer = setInterval(tick, settings.speed); }
   });
   $("#console-clear").addEventListener("click", () => consoleEl.replaceChildren());
+  for (const seg of $$("#console-filter .seg")) {
+    seg.addEventListener("click", () => {
+      for (const other of $$("#console-filter .seg")) other.classList.remove("active");
+      seg.classList.add("active");
+      consoleEl.dataset.filter = seg.dataset.console;
+    });
+  }
 
   // alerts explorer
   $("#alert-search").addEventListener("input", renderAlerts);
   $("#alert-sort").addEventListener("change", renderAlerts);
+  $("#alert-min-bytes").addEventListener("input", renderAlerts);
+  $("#alert-page-size").addEventListener("change", renderAlerts);
   for (const seg of $$("#reason-filter .seg")) {
     seg.addEventListener("click", () => {
       for (const other of $$("#reason-filter .seg")) other.classList.remove("active");
@@ -1029,6 +1326,17 @@ function bindEvents() {
   }
   for (const seg of $$("#density-seg .seg")) {
     seg.addEventListener("click", () => { settings.density = seg.dataset.density; saveSettings(); applySettings(); syncControls(); });
+  }
+  for (const seg of $$("#contrast-seg .seg")) {
+    seg.addEventListener("click", () => { settings.contrast = seg.dataset.contrast; saveSettings(); applySettings(); syncControls(); });
+  }
+  for (const seg of $$("#sidebar-seg .seg")) {
+    seg.addEventListener("click", () => {
+      settings.sidebarCollapsed = seg.dataset.sidebar === "collapsed";
+      saveSettings();
+      applySettings();
+      syncControls();
+    });
   }
   $("#font-scale").addEventListener("input", (event) => {
     settings.fontScale = Number(event.target.value);
@@ -1051,18 +1359,26 @@ function bindEvents() {
   $("#autostart-toggle").addEventListener("change", (event) => { settings.autoStart = event.target.checked; saveSettings(); });
   $("#default-speed").addEventListener("change", (event) => { settings.speed = Number(event.target.value); saveSettings(); $("#demo-speed").value = String(settings.speed); });
   $("#console-limit").addEventListener("change", (event) => { settings.consoleLimit = Number(event.target.value); saveSettings(); });
+  $("#default-view").addEventListener("change", (event) => { settings.defaultView = event.target.value; saveSettings(); });
+  $("#autoscroll-toggle").addEventListener("change", (event) => { settings.autoScroll = event.target.checked; saveSettings(); });
+  $("#showdropped-toggle").addEventListener("change", (event) => { settings.showDropped = event.target.checked; saveSettings(); });
+  $("#confirm-toggle").addEventListener("change", (event) => { settings.confirmActions = event.target.checked; saveSettings(); });
+  $("#settings-search").addEventListener("input", (event) => filterSettings(event.target.value));
+
+  // rules builder
+  for (const preset of $$("#builder-presets .preset")) {
+    preset.addEventListener("click", () => setThreshold(preset.dataset.preset));
+  }
+  $("#custom-rule-add").addEventListener("click", addCustomRule);
+  $("#bench-oldlen").addEventListener("input", renderBench);
+  $("#bench-newlen").addEventListener("input", renderBench);
 
   // threshold + playground
   $("#threshold-range").addEventListener("input", (event) => {
     $("#threshold-label").textContent = fmtInt(Number(event.target.value));
   });
   $("#threshold-range").addEventListener("change", (event) => {
-    settings.threshold = Number(event.target.value);
-    applyThreshold();
-    saveSettings();
-    syncControls();
-    resetDemo();
-    toast(`Alert threshold set to ${fmtInt(settings.threshold)} B`);
+    setThreshold(event.target.value);
   });
   $("#pg-oldlen").addEventListener("input", updatePlayground);
   $("#pg-newlen").addEventListener("input", updatePlayground);
@@ -1070,6 +1386,7 @@ function bindEvents() {
     settings.sidebarCollapsed = !settings.sidebarCollapsed;
     saveSettings();
     applySettings();
+    syncControls();
   });
 
   // profile
@@ -1122,9 +1439,10 @@ function bindEvents() {
     else if (key.toLowerCase() === "t") toggleTheme();
     else if (key.toLowerCase() === "p") toggleDemo();
     else if (key.toLowerCase() === "s") stepDemo();
+    else if (key.toLowerCase() === "f") completeDemo();
     else if (key === "R") resetDemo();
     else if (key === "?") showView("features");
-    else if (/^[1-6]$/.test(key)) showView(VIEWS[Number(key) - 1]);
+    else if (/^[1-7]$/.test(key)) showView(VIEWS[Number(key) - 1]);
   });
 
   window.addEventListener("resize", () => { if (window.innerWidth > 960) closeDrawer(); }, { passive: true });
@@ -1140,7 +1458,7 @@ function init() {
   bindEvents();
   renderFeatures();
   renderOverviewStats();
-  showView((location.hash || "#overview").slice(1), { push: false });
+  showView(location.hash ? location.hash.slice(1) : settings.defaultView, { push: false });
   renderAll();
   updateDemoControls();
 }

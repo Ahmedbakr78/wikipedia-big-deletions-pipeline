@@ -220,7 +220,7 @@ GetFile (fallback) ─┘                                                       
 | `UpdateAttribute` (2 stages) | `delta = ${newlen:minus(${oldlen})}`, helper booleans, `reason` |
 | `RouteOnAttribute` | `alerts = ${delta:le(-5000):or(${massRemoval}):or(${blanked})}` |
 | `AttributesToJSON` | one JSON object as flowfile content |
-| `PublishKafka_2_6` | `bootstrap.servers=localhost:9092`, `topic=wiki-deletions` |
+| `PublishKafka_2_6` | `bootstrap.servers=localhost:9092`, `topic=wiki-deletions`, `acks=all` |
 
 **Controller services:** none needed for this project (no `DetectDuplicate`,
 no WebSocket). The fallback branch feeds the *same* `SplitJson`, so the saved

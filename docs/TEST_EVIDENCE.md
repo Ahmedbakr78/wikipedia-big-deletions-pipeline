@@ -31,16 +31,17 @@ live services; their captured output is in [`evidence/`](evidence/).
 | Restart (NiFi) | `nifi.sh restart` | flow restored: 11 processors, 9 running (2 intentionally stopped), 0 queued | `nifi-restart.json` |
 | Back-pressure | stop downstream, threshold 10, start source | alerts queue capped at exactly **10** | `backpressure.json` |
 
-NiFi queue snapshot after the fix (2 fallback passes):
+NiFi queue snapshot after the final flow (one fallback pass, 1 522 records):
 
 ```
-SplitJson               in=   2 out= 120
-EvaluateJsonPath        in= 120 out= 120
-UpdateAttribute x2      in= 120 out= 120
-RouteOnAttribute        in= 120 out= 120
-AttributesToJSON        in=  24 out=  24
-PublishKafka_2_6        in=  24 out=  24
-LogAttribute (normal)   in=  96
+SplitJson               in=    1 out= 1522
+EvaluateJsonPath        in= 1522 out= 1522
+UpdateAttribute x2      in= 1522 out= 1522
+RouteOnAttribute        in= 1522 out= 1522
+AttributesToJSON        in=   22 out=   22
+PublishKafka_2_6        in=   22 out=   22   (acks=all)
+LogAttribute (normal)   in= 1500
+LogAttribute (errors)   in=    0
 ```
 
 ## The six checklist tests

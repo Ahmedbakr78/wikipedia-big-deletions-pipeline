@@ -37,6 +37,10 @@ The exported `nifi/wiki-deletions-flow.json` is a genuine flow definition
 
 ### Option B -- NiFi UI template
 
+> The REST deployment above is the verified path. The XML template is
+> generated from the same spec; if your NiFi version rejects it, use Option A
+> (or import the exported `wiki-deletions-flow.json`).
+
 1. Open the NiFi UI (`https://localhost:8443/nifi` by default).
 2. **Upload Template** (top bar) -> select `wiki-deletions-flow.xml`.
 3. Drag the template from the palette onto the canvas.
@@ -64,8 +68,9 @@ GetFile (fallback)  ----+                                                       
 | `UpdateAttribute` (two stages) | Compute `delta`, helper booleans, `reason` | `delta = ${newlen:minus(${oldlen})}` then `massRemoval`, `reason` |
 | `RouteOnAttribute` | The filter | `alerts = ${delta:le(-5000):or(${massRemoval}):or(${blanked})}` |
 | `AttributesToJSON` | One JSON record per message | attributes list, destination `flowfile-content` |
-| `PublishKafka_2_6` | Publish to Kafka | `bootstrap.servers=localhost:9092`, `topic=wiki-deletions`, `use-transactions=false` |
-| `LogAttribute` | End of the line | inspect via Data Provenance |
+| `PublishKafka_2_6` | Publish to Kafka | `bootstrap.servers=localhost:9092`, `topic=wiki-deletions`, `use-transactions=false`, `acks=all` |
+| `LogAttribute` (normal) | Dropped records | count kept vs dropped |
+| `LogAttribute` (errors) | Dead-letter path | source outages, unparsable records, publish failures |
 
 ## Filtering rules (priority order)
 

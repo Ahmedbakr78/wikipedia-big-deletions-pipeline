@@ -20,6 +20,10 @@ follows [Semantic Versioning](https://semver.org/).
 
 ### Changed
 - License switched from MIT to **AGPL-3.0**.
+- **NiFi flow hardened**: every failure relationship now ends in a
+  `LogAttribute - errors` dead-letter path (source outage, unparsable record,
+  Kafka publish failure) instead of being auto-terminated;
+  `PublishKafka_2_6` uses `acks=all`.
 - **Bigger, more real dataset**: the fallback is now 1 522 records curated from a
   6 000-record live API sample (329 KB, 22 alerts across 14 windows, 1 500
   normal edits kept). The website demo uses a 400-record subset. Salted
