@@ -6,8 +6,8 @@ needed). Entries marked **executed** were really run on this machine against
 live services; their captured output is in [`evidence/`](evidence/).
 
 > **Dataset note:** the executed runs below were captured with an earlier
-> 1 522-record fallback. The current fallback has 5 011 records (11 alerts
-> across 6 windows, 5 000 dropped); `data/expected_counts.json` pins the
+> 1 522-record fallback. The current fallback has 11 011 records (33 alerts
+> across 20 windows, 10 978 dropped); `data/expected_counts.json` pins the
 > current numbers and the pipeline behaviour is unchanged.
 
 ## Environment used for the real runs
@@ -138,7 +138,7 @@ $ python3 -m pytest tests -q
 |---|---|---|
 | Rules | parsing, thresholds, priority, boundary cases (exactly -5000 keeps, -4999 drops) | `tests/test_rules.py` |
 | Known sample | 14 hand-checked records route to the expected branch | `data/sample_known_records.json` |
-| Fallback counts | 5 011 records -> 11 kept / 5 000 dropped / 0 malformed | `data/expected_counts.json` |
+| Fallback counts | 11 011 records -> 33 kept / 10 978 dropped / 0 malformed | `data/expected_counts.json` |
 | NiFi template | valid XML, processors, EL rules, topic, source URL, fallback wiring | `tests/test_flow_template.py` |
 | Spark contracts | Kafka readStream, explicit schema, watermark + window, checkpoint, append mode, privacy hashing, multiLine replay | `tests/test_spark_contract.py` |
 | Website | no external assets, themes, hidden scrollbars, responsive drawer, icons defined, JS rules == Python rules on 86 cases | `tests/test_website.py` |

@@ -63,7 +63,7 @@ vandalism review -- and print a readable, windowed ranking in real time.
 | **Process** | Apache Spark 3.5.1 Structured Streaming -- watermark 10 min, 5-minute tumbling windows |
 | **Present** | Console ranking + a dependency-free control-room dashboard |
 | **Rules** | `big-deletion` · `page-blanked` · `mass-removal` (priority order) |
-| **Saved data** | 5 011 anonymised real records → 11 alerts across 6 windows |
+| **Saved data** | 11 011 anonymised real records → 33 alerts across 20 windows |
 | **Tests** | The full offline suite -- no Java, Spark, NiFi or Kafka needed |
 | **Privacy** | Aggregates only: editor handles are hashed for counting and dropped |
 | **License** | AGPL-3.0 |
@@ -317,7 +317,7 @@ make website          # open http://localhost:8080 and press Start
 ├── CONTRIBUTING.md  SECURITY.md      # how to contribute, how to report issues
 ├── index.html  .nojekyll             # GitHub Pages redirect to website/
 ├── data/
-│   ├── fallback_recentchanges.json   # 5 011 real saved API records (anonymised)
+│   ├── fallback_recentchanges.json   # 11 011 real saved API records (anonymised)
 │   ├── sample_known_records.json     # 14 hand-checked filter cases
 │   └── expected_counts.json         # expected aggregation of the fallback
 ├── nifi/
@@ -558,7 +558,7 @@ python3 -m pytest tests -q      # the offline suite
 |---|---|---|
 | Rules | Parsing, thresholds, priority, boundary cases (-5000 keeps, -4999 drops) | `tests/test_rules.py` |
 | Known sample | 14 hand-checked records route to the expected branch | `data/sample_known_records.json` |
-| Fallback counts | 5 011 records → 11 kept / 5 000 dropped / 0 malformed | `data/expected_counts.json` |
+| Fallback counts | 11 011 records → 33 kept / 10 978 dropped / 0 malformed | `data/expected_counts.json` |
 | NiFi template | Valid XML, processors, EL rules, topic, source URL, fallback wiring | `tests/test_flow_template.py` |
 | Spark contracts | Kafka readStream, explicit schema, watermark + window, checkpoint, append mode, privacy hashing, multiLine replay | `tests/test_spark_contract.py` |
 | Website | No external assets, themes, hidden scrollbars, responsive drawer, icons defined, JS rules == Python rules on every case | `tests/test_website.py` |
@@ -566,7 +566,7 @@ python3 -m pytest tests -q      # the offline suite
 ### Really executed (JDK 21 · NiFi 1.28.1 · Kafka 3.9.1 · Spark 3.5.1)
 
 > The captured runs below used an earlier 1 522-record fallback; the current
-> 5 011-record file produces 11 alerts across 6 windows (pinned by
+> 11 011-record file produces 33 alerts across 20 windows (pinned by
 > `data/expected_counts.json`). The pipeline behaviour is identical.
 
 | Run | Result | Evidence |

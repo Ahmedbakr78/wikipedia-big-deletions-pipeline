@@ -7,12 +7,11 @@ follows [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
-- **Bigger real sample**: the fallback is now 5 011 records (1.5 MB) from a
-  15 000-record live API sample -- 11 alerts across 6 windows, 5 000 normal
-  edits -- and the dashboard replays the whole sample. `scripts/fetch_fallback.sh`
-  pages the API with retries and salted pseudonyms, and
-  `scripts/build_expected_counts.py` regenerates the expected counts from the
-  shared rules.
+- **Bigger real sample**: the fallback is now 11 011 records (3.4 MB) merged
+  from live API samples -- 33 alerts across 20 windows -- and the dashboard
+  replays the whole sample. `scripts/fetch_fallback.sh` pages the API with
+  retries and salted pseudonyms, and `scripts/build_expected_counts.py`
+  validates the data and regenerates the expected counts from the shared rules.
 - **Five more hand-checked rule cases** (20 total): exact mass-removal
   boundaries, priority ties and no-removal edits.
 - **Documentation overhaul**: the README is now the full project story --

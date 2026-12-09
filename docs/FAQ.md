@@ -44,11 +44,12 @@ The demo must survive no internet, an API change or a rate limit. `GetFile`
 feeds the *same* `SplitJson`, so only the live HTTP call is replaced -- the rest
 of the flow is the real one.
 
-**Why is the fallback 5 011 records?**
-It is a 15 000-record live sample: every alert-worthy edit kept, 5 000 normal
-edits sampled. That keeps the file small (1.5 MB) while preserving the real
-distribution of alerts and ordinary edits. Every record is real; only the
-editor handles are pseudonymised.
+**Why is the fallback 11 011 records?**
+It is a real recent-changes slice merged from live API samples (4 h 19 min of
+Wikipedia edits): every alert-worthy edit plus thousands of normal edits. That
+keeps the file small (3.4 MB) while preserving the real mix of alerts and
+ordinary edits. Every record is real; only the editor handles are
+pseudonymised.
 
 ## The rules
 

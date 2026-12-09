@@ -122,11 +122,11 @@ Ranked by `removed` descending, top N (default 10) per window.
 
 | File | Shape | Contents |
 |---|---|---|
-| `data/fallback_recentchanges.json` | `{batchcomplete, query.recentchanges[], _meta}` | 5 011 anonymised real records; `_meta` documents source, sample size and anonymisation |
+| `data/fallback_recentchanges.json` | `{batchcomplete, query.recentchanges[], _meta}` | 11 011 anonymised real records; `_meta` documents source and anonymisation |
 | `data/sample_known_records.json` | `{description, threshold, cases[]}` where each case is `{name, record, expect: {keep, reason}}` | 20 hand-checked cases |
-| `data/expected_counts.json` | `{total, kept, dropped, malformed, reasons, alerts[]}` | Expected aggregation of the fallback: 5 011 / 11 / 5 000; alerts are `{window_start, title, deletions, bytes_removed}` |
-| `website/data/demo-records.json` | `{query.recentchanges[]}` | All 5 011 fallback records used by the dashboard (same fields) |
-| `website/data/demo-records.js` | `window.DEMO_RECORDS = [...]` | The same 5 011 records as a script (asserted equal by tests) |
+| `data/expected_counts.json` | `{total, kept, dropped, malformed, reasons, alerts[]}` | Expected aggregation of the fallback: 11 011 / 33 / 10 978; alerts are `{window_start, title, deletions, bytes_removed}` |
+| `website/data/demo-records.json` | `{query.recentchanges[]}` | 11 011 merged real records used by the dashboard (same fields) |
+| `website/data/demo-records.js` | `window.DEMO_RECORDS = [...]` | The same 11 011 records as a script (asserted equal by tests) |
 | `kafka/sample-messages.jsonl` | one JSON object per line | 12 sample alert messages |
 | `docs/evidence/*` | text / JSON / JSONL | Captured outputs of the real runs |
 

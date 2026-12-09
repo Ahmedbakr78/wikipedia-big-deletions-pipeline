@@ -2,19 +2,22 @@
 # Save a live API response as the project fallback, with user handles
 # replaced by salted pseudonyms (privacy rule: the salt is not stored).
 #
-#   ./fetch_fallback.sh [output.json] [pages] [normal_sample]
+#   ./fetch_fallback.sh [output.json] [pages] [normal_sample] [min_keep_bytes]
 #
 # pages          how many 500-record API pages to walk (default 30 -> 15 000)
 # normal_sample  how many non-alert records to keep (default 5000)
+# min_keep_bytes keep every edit that removed at least this many bytes, even
+#                when it is not a full alert (default 2000; 0 disables)
 #
 # The API is polled serially with a descriptive User-Agent and one second
-# between requests. Every alert-worthy edit is kept; normal edits are sampled
-# so the file stays small but representative.
+# between requests. Every alert-worthy edit is kept; near-miss removals and
+# normal edits are sampled so the file stays representative.
 set -euo pipefail
 
 OUT="${1:-data/fallback_recentchanges.json}"
 PAGES="${2:-30}"
 NORMAL_SAMPLE="${3:-5000}"
+MIN_KEEP="${4:-2000}"
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 URL='https://en.wikipedia.org/w/api.php?action=query&list=recentchanges&rcprop=title%7Cids%7Csizes%7Ctimestamp%7Cuser&rclimit=500&rcnamespace=0&format=json'
 RAW="$(mktemp)"
@@ -50,11 +53,12 @@ except Exception:
   sleep 1
 done
 
-python3 - "$RAW" "$OUT" "$NORMAL_SAMPLE" "$ROOT" <<'PY'
+python3 - "$RAW" "$OUT" "$NORMAL_SAMPLE" "$ROOT" "$MIN_KEEP" <<'PY'
 import datetime, hashlib, json, os, sys
 from pathlib import Path
 
-raw, out, normal_sample, root = sys.argv[1], sys.argv[2], int(sys.argv[3]), Path(sys.argv[4])
+raw, out, normal_sample, root, min_keep = (
+    sys.argv[1], sys.argv[2], int(sys.argv[3]), Path(sys.argv[4]), int(sys.argv[5]))
 sys.path.insert(0, str(root / "spark"))
 import wiki_deletions_lib as rules  # the shared alert rules
 
@@ -84,11 +88,17 @@ def pseudonym(user):
         names[user] = "editor-" + hashlib.sha256((salt + user).encode()).hexdigest()[:6]
     return names[user]
 
-kept, alerts, normal = [], 0, 0
+kept, alerts, near_miss, normal = [], 0, 0, 0
 for record in records:
     decision = rules.classify(record)
+    oldlen = rules.as_int(record.get("oldlen"))
+    newlen = rules.as_int(record.get("newlen"))
+    removed = oldlen - newlen if oldlen is not None and newlen is not None else 0
     if decision.keep:
         alerts += 1
+        kept.append(record)
+    elif min_keep and removed >= min_keep:
+        near_miss += 1
         kept.append(record)
     elif normal < normal_sample:
         normal += 1
@@ -110,18 +120,21 @@ meta = {
     "saved": datetime.date.today().isoformat(),
     "note": (
         f"Real recent-changes records from a {len(records)}-record live sample: every "
-        f"alert-worthy edit kept, {normal} normal edits sampled. User handles replaced by "
-        "salted, one-way pseudonyms (the salt is not stored); every other field untouched."
+        f"alert-worthy edit kept, plus every edit that removed at least {min_keep} bytes, "
+        f"plus {normal} normal edits sampled. User handles replaced by salted, one-way "
+        "pseudonyms (the salt is not stored); every other field untouched."
     ),
     "records": len(clean),
     "sampled_from": len(records),
     "alerts": alerts,
+    "near_miss_removals": near_miss,
+    "min_keep_bytes": min_keep,
     "normal_sampled": normal,
 }
 json.dump({"batchcomplete": "", "query": {"recentchanges": clean}, "_meta": meta},
           open(out, "w"), indent=2)
-print(f"wrote {len(clean)} records to {out}: {alerts} alerts + {normal} normal "
-      f"(from {len(records)} live records)")
+print(f"wrote {len(clean)} records to {out}: {alerts} alerts + {near_miss} near-miss "
+      f"removals + {normal} normal (from {len(records)} live records)")
 PY
 
 rm -f "$RAW"
