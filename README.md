@@ -277,6 +277,7 @@ record and the hand-checked sample.
 | `nifi-stop` | Stop the deployed NiFi flow |
 | `website [port]` | Serve the dashboard (default `http://localhost:8080`) |
 | `share [port]` | Serve it and print a public Cloudflare link to send to friends |
+| `stop-app [port]` | Stop the dashboard, the tunnel and the bridge; free the port |
 | `open [x]` | Open a local link: `files`, `app`, `nifi`, `spark`, `github` |
 | `all` | `test` + `replay` -- everything that needs no services |
 | `full` | `kafka` + `topic` + `nifi` + `stream` -- the whole pipeline |
