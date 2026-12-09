@@ -325,7 +325,22 @@ function appendConsole(record, decision) {
   }
   consoleEl.appendChild(line);
   while (consoleEl.children.length > settings.consoleLimit) consoleEl.removeChild(consoleEl.firstChild);
+  if ($("#console-search")?.value.trim()) applyConsoleSearch();
   if (settings.autoScroll) consoleEl.scrollTop = consoleEl.scrollHeight;
+}
+
+function applyConsoleSearch() {
+  const input = $("#console-search");
+  if (!input || !consoleEl) return;
+  const query = input.value.trim().toLowerCase();
+  let matches = 0;
+  for (const line of consoleEl.children) {
+    const hit = !query || line.textContent.toLowerCase().includes(query);
+    line.hidden = !hit;
+    if (hit && query) matches += 1;
+  }
+  const count = $("#console-search-count");
+  if (count) count.textContent = query ? `${matches} match${matches === 1 ? "" : "es"}` : "";
 }
 
 function renderStats() {
@@ -412,23 +427,103 @@ function renderChartAndWindows() {
 
     const top = Array.from(win.pages.entries()).sort((a, b) => b[1].bytes - a[1].bytes)[0];
     const tr = document.createElement("tr");
-    for (const [text, cls] of [
+    const cells = [
       [windowLabel(win.start), ""],
       [fmtInt(win.alerts), "num"],
       [humanBytes(win.bytes), "num"],
       [fmtInt(win.pages.size), "num"],
       [top ? top[0] : "-", ""],
-    ]) {
+    ];
+    cells.forEach(([text, cls], index) => {
       const td = document.createElement("td");
       if (cls) td.className = cls;
-      td.textContent = text;
+      if (index === 0) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "link-btn";
+        button.textContent = text;
+        button.title = "Show only this window in Alerts";
+        button.addEventListener("click", () => {
+          windowFilter = win.start;
+          showView("alerts");
+          renderAlerts();
+        });
+        td.appendChild(button);
+      } else {
+        td.textContent = text;
+      }
       tr.appendChild(td);
-    }
+    });
     tbody.appendChild(tr);
   }
 }
 
+function renderPageLeaderboard() {
+  const host = $("#page-leaderboard");
+  if (!host) return;
+  host.replaceChildren();
+  const pages = new Map();
+  for (const alert of demo.alerts) {
+    const page = pages.get(alert.title) || { deletions: 0, bytes: 0 };
+    page.deletions += 1;
+    page.bytes += alert.removed;
+    pages.set(alert.title, page);
+  }
+  $("#leaderboard-count").textContent = `${pages.size} page${pages.size === 1 ? "" : "s"}`;
+  const rows = Array.from(pages.entries()).sort((a, b) => b[1].bytes - a[1].bytes).slice(0, 8);
+  if (!rows.length) {
+    const p = document.createElement("p");
+    p.className = "empty-row";
+    p.textContent = "No pages yet -- run the live pipeline.";
+    host.appendChild(p);
+    return;
+  }
+  const max = rows[0][1].bytes || 1;
+  for (const [title, data] of rows) {
+    const row = document.createElement("div");
+    row.className = "leader-row";
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "leader-title";
+    button.textContent = title;
+    button.title = `Search ${title} in Alerts`;
+    button.addEventListener("click", () => {
+      $("#alert-search").value = title;
+      showView("alerts");
+      renderAlerts();
+    });
+    const track = document.createElement("div");
+    track.className = "leader-track";
+    const fill = document.createElement("div");
+    fill.className = "leader-fill";
+    fill.style.width = `${Math.max(4, Math.round((data.bytes / max) * 100))}%`;
+    track.appendChild(fill);
+    const bytes = document.createElement("span");
+    bytes.className = "leader-bytes";
+    bytes.textContent = `${humanBytes(data.bytes)} · ${data.deletions}`;
+    row.append(button, track, bytes);
+    host.appendChild(row);
+  }
+}
+
 let alertDir = "desc";
+let windowFilter = null;
+let pinnedOnly = false;
+const PINS_KEY = "wiki-deletions.pins.v1";
+const pinned = new Set(storageGet(PINS_KEY, []));
+
+function alertId(alert) {
+  return [alert.timestamp, alert.title, alert.oldlen, alert.newlen, alert.reason].join("|");
+}
+
+function savePins() { storageSet(PINS_KEY, Array.from(pinned)); }
+
+function togglePin(id) {
+  if (pinned.has(id)) pinned.delete(id);
+  else pinned.add(id);
+  savePins();
+  renderAlerts();
+}
 
 function alertMatches(alert) {
   const query = $("#alert-search").value.trim().toLowerCase();
@@ -436,12 +531,25 @@ function alertMatches(alert) {
   const minBytes = toInt($("#alert-min-bytes").value) || 0;
   if (alert.removed < minBytes) return false;
   if (reason !== "all" && alert.reason !== reason) return false;
+  if (windowFilter && alert.window !== windowFilter) return false;
+  if (pinnedOnly && !pinned.has(alertId(alert))) return false;
   if (!query) return true;
   const haystack = [alert.title, alert.reason, REASON_LABEL[alert.reason], alert.rule].filter(Boolean).join(" ").toLowerCase();
   return haystack.includes(query);
 }
 
 function renderAlerts() {
+  const banner = $("#alert-window-filter");
+  if (banner) {
+    banner.hidden = !windowFilter;
+    if (windowFilter) $("#alert-window-label").textContent = windowLabel(windowFilter);
+  }
+  const pinnedButton = $("#alert-pinned-filter");
+  if (pinnedButton) {
+    pinnedButton.setAttribute("aria-pressed", String(pinnedOnly));
+    $("#pinned-count").textContent = String(pinned.size);
+  }
+
   const sort = $("#alert-sort").value;
   let rows = demo.alerts.filter(alertMatches).slice();
   const dir = alertDir === "desc" ? -1 : 1;
@@ -465,6 +573,8 @@ function renderAlerts() {
   }
   for (const alert of rows) {
     const tr = document.createElement("tr");
+    const id = alertId(alert);
+    if (pinned.has(id)) tr.className = "pinned";
     const cells = [
       [alert.window ? windowLabel(alert.window) : timeLabel(alert.timestamp), ""],
       [alert.title, "alert-title"],
@@ -488,6 +598,16 @@ function renderAlerts() {
       tr.appendChild(td);
     }
     const actionTd = document.createElement("td");
+    const actions = document.createElement("div");
+    actions.className = "alert-actions";
+    const pin = document.createElement("button");
+    pin.type = "button";
+    pin.className = `icon-btn pin-btn${pinned.has(id) ? " active" : ""}`;
+    pin.title = pinned.has(id) ? "Unpin alert" : "Pin alert";
+    pin.setAttribute("aria-label", `${pinned.has(id) ? "Unpin" : "Pin"} ${alert.title}`);
+    pin.setAttribute("aria-pressed", String(pinned.has(id)));
+    pin.innerHTML = '<svg class="icon"><use href="#i-star"/></svg>';
+    pin.addEventListener("click", () => togglePin(id));
     const details = document.createElement("button");
     details.type = "button";
     details.className = "icon-btn";
@@ -495,7 +615,8 @@ function renderAlerts() {
     details.setAttribute("aria-label", `Details for ${alert.title}`);
     details.innerHTML = '<svg class="icon"><use href="#i-more"/></svg>';
     details.addEventListener("click", () => openAlertDialog(alert));
-    actionTd.appendChild(details);
+    actions.append(pin, details);
+    actionTd.appendChild(actions);
     tr.appendChild(actionTd);
     tbody.appendChild(tr);
   }
@@ -551,6 +672,7 @@ function renderAll() {
   renderChartAndWindows();
   renderAlerts();
   renderMiniAlerts();
+  renderPageLeaderboard();
   renderOverviewStats();
 }
 
@@ -1436,6 +1558,55 @@ function exportBackup() {
   };
   download("wiki-deletions-backup.json", JSON.stringify(payload, null, 2));
   toast("Full backup exported");
+}
+
+function mdCell(value) { return String(value).replace(/\|/g, "\\|"); }
+
+function sessionReport() {
+  const stamp = `${new Date().toISOString().slice(0, 19).replace("T", " ")} UTC`;
+  const lines = [];
+  const push = (...rows) => lines.push(...rows);
+  push("# Wiki Deletions Control Room -- session report", "", `Generated ${stamp}`, "");
+  push("## Configuration", "", "| Setting | Value |", "|---|---|",
+    `| Alert threshold | ${fmtInt(RULES.threshold)} B |`,
+    `| Theme | ${resolvedTheme()} |`,
+    `| App version | ${APP_VERSION} |`,
+    `| Custom rules | ${activeCustomRules().length ? activeCustomRules().map((r) => `${r.name} (${ruleCondition(r)})`).join("; ") : "none"} |`, "");
+  const rate = demo.seen ? ((demo.kept / demo.seen) * 100).toFixed(1) : "0.0";
+  push("## Run summary", "", "| Metric | Value |", "|---|---|",
+    `| Records seen | ${fmtInt(demo.seen)} |`,
+    `| Alerts kept | ${fmtInt(demo.kept)} |`,
+    `| Records dropped | ${fmtInt(demo.dropped)} |`,
+    `| Keep rate | ${rate}% |`,
+    `| Bytes removed | ${humanBytes(demo.bytes)} |`, "");
+  push("## Windows", "", "| Window (UTC) | Alerts | Removed | Pages | Top page |", "|---|---|---|---|---|");
+  const windows = Array.from(demo.windows.values()).sort((a, b) => a.start.localeCompare(b.start));
+  if (!windows.length) push("| - | 0 | 0 B | 0 | - |");
+  for (const win of windows) {
+    const top = Array.from(win.pages.entries()).sort((a, b) => b[1].bytes - a[1].bytes)[0];
+    push(`| ${windowLabel(win.start)} | ${win.alerts} | ${humanBytes(win.bytes)} | ${win.pages.size} | ${mdCell(top ? top[0] : "-")} |`);
+  }
+  const pages = new Map();
+  for (const alert of demo.alerts) {
+    const page = pages.get(alert.title) || { deletions: 0, bytes: 0 };
+    page.deletions += 1;
+    page.bytes += alert.removed;
+    pages.set(alert.title, page);
+  }
+  push("", "## Top affected pages", "", "| Page | Alerts | Removed |", "|---|---|---|");
+  const ranked = Array.from(pages.entries()).sort((a, b) => b[1].bytes - a[1].bytes).slice(0, 10);
+  if (!ranked.length) push("| - | 0 | 0 B |");
+  for (const [title, data] of ranked) push(`| ${mdCell(title)} | ${data.deletions} | ${humanBytes(data.bytes)} |`);
+  push("", "## Latest alerts", "", "| Time | Page | Reason | Removed |", "|---|---|---|---|");
+  const latest = demo.alerts.slice(-30).reverse();
+  if (!latest.length) push("| - | - | - | - |");
+  for (const alert of latest) {
+    const reason = alert.reason === "custom" && alert.rule ? alert.rule : (REASON_LABEL[alert.reason] || alert.reason);
+    push(`| ${timeLabel(alert.timestamp)} | ${mdCell(alert.title)} | ${mdCell(reason)} | ${humanBytes(alert.removed)} |`);
+  }
+  push("", "---", "", "Aggregates only -- no editor handles, names or IP addresses.", "");
+  download("wiki-deletions-session.md", lines.join("\n"), "text/markdown");
+  toast("Session report downloaded");
 }
 
 function importSettings(file) {
