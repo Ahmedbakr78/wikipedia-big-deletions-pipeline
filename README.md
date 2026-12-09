@@ -331,6 +331,12 @@ make website          # open http://localhost:8080 and press Start
 ├── tests/                           # the offline suite, no Java needed
 ├── docs/
 │   ├── ARCHITECTURE.md              # deeper architecture notes
+│   ├── DATA_DICTIONARY.md           # every field and saved file shape
+│   ├── DIAGRAMS.md                  # index of every diagram
+│   ├── FAQ.md                       # questions asked in reviews
+│   ├── GLOSSARY.md                  # every project term
+│   ├── PERFORMANCE.md               # cost shape, tuning and scaling
+│   ├── ROADMAP.md                   # shipped, next and non-goals
 │   ├── SETUP.md                     # every tool, version and port
 │   ├── TEST_EVIDENCE.md             # the six checklist tests, executed
 │   ├── DEMO_SCRIPT.md               # a 5-minute live demo, in order
@@ -734,6 +740,9 @@ No. It counts distinct editors per window; it never names or groups anyone.
 
 | Version | Date | What |
 |---|---|---|
+| [v1.5.1](../../releases/tag/v1.5.1) | 2026-12-09 | Sidebar fixes: working collapse, cleaner drawer |
+| [v1.5.0](../../releases/tag/v1.5.0) | 2026-12-09 | Perfect `run.sh`: every command, auto-detection, `stop` |
+| [v1.4.0](../../releases/tag/v1.4.0) | 2026-12-09 | Perfect NiFi: dead-letter error path, `acks=all`, verified pass |
 | [v1.3.0](../../releases/tag/v1.3.0) | 2026-12-09 | Bigger, more real data: 1 522 records from a 6 000-record live sample |
 | [v1.2.0](../../releases/tag/v1.2.0) | 2026-12-09 | One-command runner, AGPL-3.0, polished control room |
 | [v1.1.0](../../releases/tag/v1.1.0) | 2026-12-09 | The full pipeline, executed for real |
