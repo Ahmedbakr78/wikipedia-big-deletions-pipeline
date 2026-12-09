@@ -335,9 +335,10 @@ function renderStats() {
   $("#live-rate").textContent = `${demo.seen ? Math.round((demo.kept / demo.seen) * 100) : 0}%`;
 
   const total = demo.kept + demo.dropped;
-  const pct = total ? Math.round((demo.kept / total) * 100) : 0;
+  const pct = total ? Math.round((demo.kept / total) * 1000) / 10 : 0;
   $("#donut").style.setProperty("--kept", String(pct));
   $("#donut-kept").textContent = fmtInt(demo.kept);
+  $("#donut-pct").textContent = String(pct).replace(/\.0$/, "");
   $("#legend-kept").textContent = fmtInt(demo.kept);
   $("#legend-dropped").textContent = fmtInt(demo.dropped);
 

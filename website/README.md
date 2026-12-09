@@ -1,13 +1,14 @@
 # Website -- Wiki Deletions Control Room
 
 A static, dependency-free dashboard for the project. Open `index.html` in a
-browser -- no build step, no server, no network calls.
+browser -- no build step, no server, no network calls. It also installs as a
+small PWA and works fully offline.
 
 ```
 website/
-├── index.html            markup + inline SVG icon sprite
-├── styles.css            design tokens, light/dark, responsive layout
-├── app.js                theme engine, settings, live simulator, explorer
+├── index.html            markup, inline SVG icon sprite, views and dialogs
+├── styles.css            design tokens, light/dark/high-contrast, responsive layout
+├── app.js                theme engine, settings, live simulator, explorer, builder
 ├── manifest.webmanifest  installable "app" metadata
 ├── icons/favicon.svg
 └── data/
@@ -15,29 +16,91 @@ website/
     └── demo-records.js    the same data as a script (works from file://)
 ```
 
+## Views
+
+| View | What it does |
+|---|---|
+| **Overview** | Hero, pipeline diagram, filter rules, live rules playground, latest alerts, stack |
+| **Live pipeline** | Replays the fallback records through the same rules as NiFi/Spark |
+| **Alerts** | Every kept record: search, filters, sort, details dialog, JSON/CSV export |
+| **Rules builder** | Threshold presets, custom rules, rule test bench and priority order |
+| **Features** | The full feature catalogue with search and keyboard shortcuts |
+| **Account** | Every preference, backup/import, diagnostics, install and danger zone |
+| **Docs** | Copy-ready commands for Kafka, NiFi, Spark and the offline replay |
+
 ## Features
 
-- **Light / dark / system theme** with five accent colours, persisted.
-- **Mobile first**: the sidebar becomes a drawer below 960 px, tables scroll,
-  the layout stacks down to 320 px.
-- **No scrollbars** anywhere -- content still scrolls (keyboard, wheel, touch).
-- **Silent reload**: data updates in place; no flicker, no entrance animations
-  (and a global "animations off" switch for a fully static UI).
-- **Live simulator**: the fallback records stream through the *same* rules as
-  NiFi/Spark -- start / pause / step / reset, four speeds.
-- **Rules playground**: type `oldlen`/`newlen` and see the verdict instantly.
-- **Configurable threshold**: the big-deletion cutoff is adjustable from the
-  Account panel and re-classifies the demo.
-- **Collapsible sidebar** on desktop (icon rail), drawer on mobile.
-- **Alerts explorer**: search, reason filter, sorting, JSON/CSV export.
-- **Account panel**: profile, appearance, notifications, behaviour, backup,
-  import/export, reset and clear-local-data.
-- **Command palette** (`Ctrl K` or `/`) and keyboard shortcuts.
-- **Local only**: settings live in `localStorage`; there is no server, no
-  account and no telemetry.
+### Themes and appearance
+- **Light, dark and system** themes, persisted in `localStorage` and applied
+  before first paint (no flash on reload).
+- **High-contrast** variant for both themes.
+- **Five accents plus any custom colour**, quick theme presets (Midnight,
+  Ocean, Paper, Sunset), density, corner style, interface/monospace font and
+  85-120 % text size.
+- **Frosted-glass transparency** switch and a global **animations off** switch.
+- **Silent reload**: data updates in place -- no flicker, no entrance
+  animations, no layout jump. The soft-refresh action re-renders without a
+  single animation.
+
+### Live pipeline
+- Start / pause / **step** / **finish instantly** / reset; six speeds including
+  Instant.
+- Console with kept/dropped filter, configurable history and optional
+  auto-scroll.
+- Stats for seen, kept, dropped, keep rate and bytes removed; kept/dropped
+  donut and reason chips.
+- Per-window chart and table (5-minute tumbling windows, 10-minute watermark)
+  aggregated the same way as the Spark job.
+
+### Alerts explorer
+- Search page titles, reasons and custom rule names.
+- Reason filter (big deletion, blanked, mass removal, custom), minimum removed
+  bytes, sort by time/bytes/page in either direction and a page-size selector.
+- Row details dialog with copy-as-JSON, plus JSON and CSV export.
+- Mobile tables turn into readable cards instead of horizontal scrolling.
+
+### Rules builder
+- **Threshold presets** (2 000 / 5 000 / 10 000 B) with the number of records
+  each would keep, so the trade-off is visible before choosing.
+- **Custom rules**: removed at least N bytes, removed at least N percent, or a
+  blanked page. Enable, disable or delete each one; they apply live after the
+  three built-in rules.
+- **Rule test bench**: type `oldlen`/`newlen` and see every rule checked in
+  priority order, with the first match shown as the final reason.
+
+### Account and data
+- Profile name/role (avatar initials only), default view, auto-start, speed,
+  threshold, console history, auto-scroll, 24-hour clock, remember session,
+  confirm destructive actions, show dropped records and sidebar mode.
+- Desktop notifications, alert sound with volume, and a local weekly digest.
+- Export/import settings, export alerts, full backup, copy diagnostics, install
+  as an app, reset settings and clear all local data.
+
+### Mobile and accessibility
+- Bottom navigation for the five primary destinations, a drawer with a close
+  button and swipe-to-close, scroll lock while open and safe-area padding.
+- No horizontal page overflow down to 320 px; the layout stacks cleanly and
+  tables become cards.
+- Skip link, focus rings, ARIA labels, keyboard shortcuts (`1`-`7`, `T`, `P`,
+  `S`, `Shift R`, `[`, `M`, `?`, `Esc`) and a command palette (`Ctrl K` / `/`).
+
+### Privacy and performance
+- No external assets, fonts, analytics or network calls; everything runs from
+  the local files and works offline.
+- Aggregates only: editor handles are anonymous pseudonyms in the demo data and
+  are never shown.
+- No scrollbars anywhere -- content still scrolls with wheel, touch and
+  keyboard.
+- Rendering is batched per tick and the instant-finish action processes the
+  whole fallback without per-record layout thrash.
 
 ## Test
 
 `tests/test_website.py` checks the structure: no external resources, both
-themes defined, scrollbars hidden, responsive breakpoints present, the rules
-port matches the documented counts, and the demo data stays privacy-safe.
+themes defined, scrollbars hidden, responsive breakpoints present, no duplicate
+ids, every icon reference defined, and -- when Node is installed -- that the
+JavaScript rules agree with the Python rules on every demo record.
+
+```bash
+python3 -m pytest tests/test_website.py -q
+```
