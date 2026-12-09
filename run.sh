@@ -144,7 +144,9 @@ cmd_kafka() {
   [ -f "$config" ] || die "no server.properties under $KAFKA_HOME/config"
   mkdir -p "$RUN_DIR/kafka-data"
   local run_config="$RUN_DIR/kafka-server.properties"
-  sed "s#^log.dirs=.*#log.dirs=$RUN_DIR/kafka-data#" "$config" > "$run_config"
+  # awk, not sed: the project path can contain '&' (H&S), which sed would
+  # expand to the matched text in the replacement.
+  awk -v dir="$RUN_DIR/kafka-data" '/^log.dirs=/{print "log.dirs=" dir; next} {print}' "$config" > "$run_config"
   if [ ! -f "$RUN_DIR/kafka-data/meta.properties" ]; then
     kafka-storage.sh format -t "$(kafka-storage.sh random-uuid)" -c "$run_config" >/dev/null
   fi
