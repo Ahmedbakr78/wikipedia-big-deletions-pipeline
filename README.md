@@ -17,7 +17,10 @@
 Detect edits that remove a large amount of text from Wikipedia -- candidates for
 vandalism review -- and print a readable, windowed ranking in real time.
 
-**[Website](website/index.html)** · **[Architecture](docs/ARCHITECTURE.md)** · **[Setup](docs/SETUP.md)** · **[Test evidence](docs/TEST_EVIDENCE.md)** · **[Presentation](docs/PRESENTATION.md)** · **[Releases](../../releases)**
+**[Website](website/index.html)** · **[Architecture](docs/ARCHITECTURE.md)** · **[Test evidence](docs/TEST_EVIDENCE.md)** · **[Presentation](docs/PRESENTATION.md)** · **[Releases](../../releases)**
+
+Every course requirement, checked one by one:
+[`docs/ASSIGNMENT_CHECKLIST.md`](docs/ASSIGNMENT_CHECKLIST.md).
 
 </div>
 
@@ -345,6 +348,7 @@ make website          # open http://localhost:8080 and press Start
 ├── docs/
 │   ├── ARCHITECTURE.md              # deeper architecture notes
 │   ├── APP_GUIDE.md                 # every dashboard feature and control
+│   ├── ASSIGNMENT_CHECKLIST.md      # every course requirement, mapped
 │   ├── DATA_DICTIONARY.md           # every field and saved file shape
 │   ├── DIAGRAMS.md                  # index of every diagram
 │   ├── FAQ.md                       # questions asked in reviews
