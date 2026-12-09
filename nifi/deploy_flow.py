@@ -77,7 +77,17 @@ class Nifi:
         return json.loads(raw) if raw else {}
 
     # -- auth --------------------------------------------------------------
-    def login(self, user: str, password: str) -> None:
+    def login(self, user: str, password: str | None) -> None:
+        if password is None:
+            # Anonymous access (the default for a local NiFi): the API must
+            # answer without credentials.
+            status, _ = self._request("GET", "/flow/process-groups/root")
+            if status >= 400:
+                raise RuntimeError(
+                    "this NiFi requires a login -- set NIFI_PASSWORD (and NIFI_USER)"
+                )
+            print("anonymous access (no login required)")
+            return
         body = urlencode({"username": user, "password": password}).encode()
         status, raw = self._request("POST", "/access/token", body,
                                     {"Content-Type": "application/x-www-form-urlencoded"})
@@ -312,10 +322,6 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--export", default=None, help="api mode: write the flow definition JSON here")
     parser.add_argument("--template", default=str(DEFAULT_TEMPLATE))
     args = parser.parse_args(argv)
-
-    if not args.password:
-        print("no password: pass --password or set NIFI_PASSWORD", file=sys.stderr)
-        return 2
 
     nifi = Nifi(args.url)
     nifi.login(args.user, args.password)

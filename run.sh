@@ -22,7 +22,7 @@
 #    JAVA_HOME, SPARK_HOME, KAFKA_HOME, NIFI_HOME
 #    KAFKA_BROKERS   (default localhost:9092)
 #    NIFI_URL        (default https://localhost:8443/nifi-api)
-#    NIFI_USER, NIFI_PASSWORD
+#    NIFI_USER, NIFI_PASSWORD   (only if NiFi requires a login)
 #    SPARK_PACKAGE  (default org.apache.spark:spark-sql-kafka-0-10_2.12:3.5.1)
 # =============================================================================
 set -euo pipefail
@@ -179,9 +179,15 @@ cmd_nifi() {
     wait_for 360 nifi_up || die "NiFi did not answer at $NIFI_URL"
   fi
   say "Deploying the flow to NiFi (reuses an existing flow unless --reset)"
-  : "${NIFI_PASSWORD:?set NIFI_PASSWORD (and optionally NIFI_USER, default admin)}"
-  python3 nifi/deploy_flow.py --url "$NIFI_URL" --user "${NIFI_USER:-admin}" \
-    --password "$NIFI_PASSWORD" --start --export nifi/wiki-deletions-flow.json "$@"
+  if [ -n "${NIFI_PASSWORD:-}" ]; then
+    python3 nifi/deploy_flow.py --url "$NIFI_URL" --user "${NIFI_USER:-admin}" \
+      --password "$NIFI_PASSWORD" --start --export nifi/wiki-deletions-flow.json "$@"
+  else
+    # A local NiFi with anonymous access needs no password; deploy_flow.py
+    # prints a clear error if this instance actually requires a login.
+    python3 nifi/deploy_flow.py --url "$NIFI_URL" \
+      --start --export nifi/wiki-deletions-flow.json "$@"
+  fi
 }
 
 cmd_demo() {
@@ -345,11 +351,15 @@ cmd_full() {
   say "FULL PIPELINE: Kafka -> topic -> NiFi -> Spark"
   cmd_kafka
   cmd_topic
-  if [ -n "${NIFI_PASSWORD:-}" ]; then
+  if [ -n "${NIFI_HOME:-}" ] || [ -n "${NIFI_PASSWORD:-}" ]; then
     cmd_nifi
   else
-    warn "NIFI_PASSWORD not set -- skipping the NiFi deploy (the flow may already be running)"
-    warn "to include it: NIFI_PASSWORD='...' ./run.sh full"
+    detect_nifi_url
+    if nifi_up; then
+      cmd_nifi
+    else
+      warn "NiFi is not running and NIFI_HOME is not set -- skipping the NiFi deploy"
+    fi
   fi
   cmd_links
   say "Starting Spark Structured Streaming (Ctrl+C to stop)"
@@ -393,7 +403,7 @@ Environment (all optional -- local installs are auto-detected)
   JAVA_HOME, SPARK_HOME, KAFKA_HOME, NIFI_HOME
   KAFKA_BROKERS   default localhost:9092
   NIFI_URL        default https://localhost:8443/nifi-api
-  NIFI_USER / NIFI_PASSWORD   for: ./run.sh nifi
+  NIFI_USER / NIFI_PASSWORD   only if NiFi requires a login (anonymous is fine)
 EOF
 }
 
