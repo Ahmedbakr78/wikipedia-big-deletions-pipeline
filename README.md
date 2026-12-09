@@ -63,7 +63,7 @@ vandalism review -- and print a readable, windowed ranking in real time.
 | **Process** | Apache Spark 3.5.1 Structured Streaming -- watermark 10 min, 5-minute tumbling windows |
 | **Present** | Console ranking + a dependency-free control-room dashboard |
 | **Rules** | `big-deletion` · `page-blanked` · `mass-removal` (priority order) |
-| **Saved data** | 1 522 anonymised real records → 22 alerts across 14 windows |
+| **Saved data** | 5 011 anonymised real records → 11 alerts across 6 windows |
 | **Tests** | The full offline suite -- no Java, Spark, NiFi or Kafka needed |
 | **Privacy** | Aggregates only: editor handles are hashed for counting and dropped |
 | **License** | AGPL-3.0 |
@@ -317,7 +317,7 @@ make website          # open http://localhost:8080 and press Start
 ├── CONTRIBUTING.md  SECURITY.md      # how to contribute, how to report issues
 ├── index.html  .nojekyll             # GitHub Pages redirect to website/
 ├── data/
-│   ├── fallback_recentchanges.json   # 1 522 real saved API records (anonymised)
+│   ├── fallback_recentchanges.json   # 5 011 real saved API records (anonymised)
 │   ├── sample_known_records.json     # 14 hand-checked filter cases
 │   └── expected_counts.json         # expected aggregation of the fallback
 ├── nifi/
@@ -558,12 +558,16 @@ python3 -m pytest tests -q      # the offline suite
 |---|---|---|
 | Rules | Parsing, thresholds, priority, boundary cases (-5000 keeps, -4999 drops) | `tests/test_rules.py` |
 | Known sample | 14 hand-checked records route to the expected branch | `data/sample_known_records.json` |
-| Fallback counts | 1 522 records → 22 kept / 1 500 dropped / 0 malformed | `data/expected_counts.json` |
+| Fallback counts | 5 011 records → 11 kept / 5 000 dropped / 0 malformed | `data/expected_counts.json` |
 | NiFi template | Valid XML, processors, EL rules, topic, source URL, fallback wiring | `tests/test_flow_template.py` |
 | Spark contracts | Kafka readStream, explicit schema, watermark + window, checkpoint, append mode, privacy hashing, multiLine replay | `tests/test_spark_contract.py` |
 | Website | No external assets, themes, hidden scrollbars, responsive drawer, icons defined, JS rules == Python rules on every case | `tests/test_website.py` |
 
 ### Really executed (JDK 21 · NiFi 1.28.1 · Kafka 3.9.1 · Spark 3.5.1)
+
+> The captured runs below used an earlier 1 522-record fallback; the current
+> 5 011-record file produces 11 alerts across 6 windows (pinned by
+> `data/expected_counts.json`). The pipeline behaviour is identical.
 
 | Run | Result | Evidence |
 |---|---|---|
@@ -763,6 +767,19 @@ No. It counts distinct editors per window; it never names or groups anyone.
 
 | Version | Date | What |
 |---|---|---|
+| [v1.9.2](../../releases/tag/v1.9.2) | 2026-12-09 | Sidebar cleanup |
+| [v1.9.1](../../releases/tag/v1.9.1) | 2026-12-09 | Configurable aggregation window |
+| [v1.9.0](../../releases/tag/v1.9.0) | 2026-12-09 | Every local link in the sidebar |
+| [v1.8.0](../../releases/tag/v1.8.0) | 2026-12-09 | Clean NiFi canvas |
+| [v1.7.0](../../releases/tag/v1.7.0) | 2026-12-09 | Full control from `run.sh` |
+| [v1.6.1](../../releases/tag/v1.6.1) | 2026-12-09 | Local links in the runner |
+| [v1.6.0](../../releases/tag/v1.6.0) | 2026-12-09 | Run everything |
+| [v1.5.7](../../releases/tag/v1.5.7) | 2026-12-09 | Working NiFi UI button |
+| [v1.5.6](../../releases/tag/v1.5.6) | 2026-12-09 | All local links |
+| [v1.5.5](../../releases/tag/v1.5.5) | 2026-12-09 | Local files in their own tab |
+| [v1.5.4](../../releases/tag/v1.5.4) | 2026-12-09 | Readable sidebar links |
+| [v1.5.3](../../releases/tag/v1.5.3) | 2026-12-09 | Sidebar file links |
+| [v1.5.2](../../releases/tag/v1.5.2) | 2026-12-09 | Modern speed dropdown |
 | [v1.5.1](../../releases/tag/v1.5.1) | 2026-12-09 | Sidebar fixes: working collapse, cleaner drawer |
 | [v1.5.0](../../releases/tag/v1.5.0) | 2026-12-09 | Perfect `run.sh`: every command, auto-detection, `stop` |
 | [v1.4.0](../../releases/tag/v1.4.0) | 2026-12-09 | Perfect NiFi: dead-letter error path, `acks=all`, verified pass |
