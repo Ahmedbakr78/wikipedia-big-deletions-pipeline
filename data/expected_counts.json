@@ -1,138 +1,78 @@
 {
-  "total": 1522,
-  "kept": 22,
-  "dropped": 1500,
+  "total": 5011,
+  "kept": 11,
+  "dropped": 5000,
   "malformed": 0,
   "reasons": {
-    "big-deletion": 20,
-    "mass-removal": 2
+    "mass-removal": 1,
+    "big-deletion": 10
   },
   "alerts": [
     {
-      "window_start": "2026-12-09T02:15:00+00:00",
-      "title": "Farhad Atrushi",
+      "window_start": "2026-12-09T05:20:00+00:00",
+      "title": "Republic of Haiti (1806\u20131820)",
       "deletions": 1,
-      "bytes_removed": 11907
+      "bytes_removed": 8860
     },
     {
-      "window_start": "2026-12-09T02:30:00+00:00",
-      "title": "Mikey Musumeci",
+      "window_start": "2026-12-09T05:20:00+00:00",
+      "title": "1974 Orissa Legislative Assembly election",
       "deletions": 1,
-      "bytes_removed": 57052
+      "bytes_removed": 6683
     },
     {
-      "window_start": "2026-12-09T02:30:00+00:00",
-      "title": "X-Men: Phoenix \u2013 Warsong",
+      "window_start": "2026-12-09T05:40:00+00:00",
+      "title": "Jesse Watters",
       "deletions": 1,
-      "bytes_removed": 7775
+      "bytes_removed": 27317
     },
     {
-      "window_start": "2026-12-09T02:35:00+00:00",
-      "title": "Mikey Musumeci",
+      "window_start": "2026-12-09T05:40:00+00:00",
+      "title": "South Side, Chicago",
       "deletions": 1,
-      "bytes_removed": 57052
+      "bytes_removed": 16490
     },
     {
-      "window_start": "2026-12-09T02:35:00+00:00",
-      "title": "Quillan Salkilld",
-      "deletions": 2,
-      "bytes_removed": 10124
+      "window_start": "2026-12-09T05:40:00+00:00",
+      "title": "1974 Orissa Legislative Assembly election",
+      "deletions": 1,
+      "bytes_removed": 5145
     },
     {
-      "window_start": "2026-12-09T02:40:00+00:00",
-      "title": "Mikey Musumeci",
+      "window_start": "2026-12-09T05:45:00+00:00",
+      "title": "Jesse Watters controversies",
       "deletions": 1,
-      "bytes_removed": 57052
+      "bytes_removed": 27267
     },
     {
-      "window_start": "2026-12-09T02:40:00+00:00",
-      "title": "2026\u201327 Aston Villa W.F.C. season",
+      "window_start": "2026-12-09T05:45:00+00:00",
+      "title": "Rick O'Connell",
       "deletions": 1,
-      "bytes_removed": 29651
+      "bytes_removed": 10814
     },
     {
-      "window_start": "2026-12-09T02:40:00+00:00",
-      "title": "Quillan Salkilld",
+      "window_start": "2026-12-09T06:00:00+00:00",
+      "title": "W. Selvamurthy",
       "deletions": 1,
-      "bytes_removed": 5062
+      "bytes_removed": 7860
     },
     {
-      "window_start": "2026-12-09T02:50:00+00:00",
-      "title": "Sengzhao",
+      "window_start": "2026-12-09T06:00:00+00:00",
+      "title": "Ontario Liberal Party leadership elections",
       "deletions": 1,
-      "bytes_removed": 7134
+      "bytes_removed": 7340
     },
     {
-      "window_start": "2026-12-09T02:55:00+00:00",
-      "title": "Keith David Watenpaugh",
+      "window_start": "2026-12-09T06:05:00+00:00",
+      "title": "2020\u201321 Oklahoma City Thunder season",
       "deletions": 1,
-      "bytes_removed": 8598
+      "bytes_removed": 6741
     },
     {
-      "window_start": "2026-12-09T03:00:00+00:00",
-      "title": "2009\u201310 Leeds United F.C. season",
+      "window_start": "2026-12-09T06:10:00+00:00",
+      "title": "Age of Athleisure",
       "deletions": 1,
-      "bytes_removed": 23831
-    },
-    {
-      "window_start": "2026-12-09T03:00:00+00:00",
-      "title": "China University of Geosciences (Beijing)",
-      "deletions": 1,
-      "bytes_removed": 10836
-    },
-    {
-      "window_start": "2026-12-09T03:05:00+00:00",
-      "title": "Moscow Orphanage",
-      "deletions": 1,
-      "bytes_removed": 30124
-    },
-    {
-      "window_start": "2026-12-09T03:05:00+00:00",
-      "title": "Kulla Kulli",
-      "deletions": 1,
-      "bytes_removed": 15918
-    },
-    {
-      "window_start": "2026-12-09T03:10:00+00:00",
-      "title": "Princess Amalie of Hesse-Darmstadt",
-      "deletions": 1,
-      "bytes_removed": 9053
-    },
-    {
-      "window_start": "2026-12-09T03:20:00+00:00",
-      "title": "Sign language",
-      "deletions": 1,
-      "bytes_removed": 8099
-    },
-    {
-      "window_start": "2026-12-09T03:25:00+00:00",
-      "title": "Netradyne",
-      "deletions": 1,
-      "bytes_removed": 6473
-    },
-    {
-      "window_start": "2026-12-09T03:40:00+00:00",
-      "title": "Iris lacustris",
-      "deletions": 1,
-      "bytes_removed": 5775
-    },
-    {
-      "window_start": "2026-12-09T03:45:00+00:00",
-      "title": "Nickelodeon (Scandinavia)",
-      "deletions": 1,
-      "bytes_removed": 5327
-    },
-    {
-      "window_start": "2026-12-09T03:50:00+00:00",
-      "title": "Look Alive (Incubus album)",
-      "deletions": 1,
-      "bytes_removed": 3853
-    },
-    {
-      "window_start": "2026-12-09T03:50:00+00:00",
-      "title": "Tom Prince (bodybuilder)",
-      "deletions": 1,
-      "bytes_removed": 2239
+      "bytes_removed": 2955
     }
   ]
 }

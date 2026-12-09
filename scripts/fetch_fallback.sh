@@ -1,31 +1,100 @@
 #!/usr/bin/env bash
 # Save a live API response as the project fallback, with user handles
-# replaced by stable pseudonyms (privacy rule).
+# replaced by salted pseudonyms (privacy rule: the salt is not stored).
 #
-#   ./fetch_fallback.sh [output.json]
+#   ./fetch_fallback.sh [output.json] [pages] [normal_sample]
+#
+# pages          how many 500-record API pages to walk (default 30 -> 15 000)
+# normal_sample  how many non-alert records to keep (default 5000)
+#
+# The API is polled serially with a descriptive User-Agent and one second
+# between requests. Every alert-worthy edit is kept; normal edits are sampled
+# so the file stays small but representative.
 set -euo pipefail
 
 OUT="${1:-data/fallback_recentchanges.json}"
-URL="https://en.wikipedia.org/w/api.php?action=query&list=recentchanges&rcprop=title%7Cids%7Csizes%7Ctimestamp%7Cuser&rclimit=500&rcnamespace=0&format=json"
+PAGES="${2:-30}"
+NORMAL_SAMPLE="${3:-5000}"
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+URL='https://en.wikipedia.org/w/api.php?action=query&list=recentchanges&rcprop=title%7Cids%7Csizes%7Ctimestamp%7Cuser&rclimit=500&rcnamespace=0&format=json'
 RAW="$(mktemp)"
 
-curl -sS -m 30 -A 'WikiDeletionsPipeline/1.0 (course project; privacy-first)' -o "$RAW" "$URL"
+: > "$RAW"
+fetch_page() { # $1 = url; one retry on an empty / invalid answer
+  local body
+  for attempt in 1 2 3; do
+    body="$(curl -sS -m 30 -A 'WikiDeletionsPipeline/1.0 (course project; privacy-first)' "$1")" || body=""
+    if printf '%s' "$body" | python3 -c 'import json,sys; json.load(sys.stdin)' 2>/dev/null; then
+      printf '%s' "$body"
+      return 0
+    fi
+    sleep 2
+  done
+  return 1
+}
 
-python3 - "$RAW" "$OUT" <<'PY'
-import hashlib, json, sys
+CONTINUE=""
+for _ in $(seq 1 "$PAGES"); do
+  PAGE_URL="$URL"
+  if [ -n "$CONTINUE" ]; then
+    PAGE_URL="$URL&rccontinue=$(python3 -c 'import sys,urllib.parse;print(urllib.parse.quote(sys.argv[1]))' "$CONTINUE")"
+  fi
+  RESP="$(fetch_page "$PAGE_URL")" || { echo "warn: page failed after retries -- stopping" >&2; break; }
+  printf '%s\n' "$RESP" >> "$RAW"
+  CONTINUE="$(printf '%s' "$RESP" | python3 -c 'import json,sys
+try:
+    print(json.load(sys.stdin).get("continue", {}).get("rccontinue", ""))
+except Exception:
+    print("")')"
+  [ -z "$CONTINUE" ] && break
+  sleep 1
+done
 
-raw, out = sys.argv[1], sys.argv[2]
-payload = json.load(open(raw))
+python3 - "$RAW" "$OUT" "$NORMAL_SAMPLE" "$ROOT" <<'PY'
+import datetime, hashlib, json, os, sys
+from pathlib import Path
 
+raw, out, normal_sample, root = sys.argv[1], sys.argv[2], int(sys.argv[3]), Path(sys.argv[4])
+sys.path.insert(0, str(root / "spark"))
+import wiki_deletions_lib as rules  # the shared alert rules
+
+seen, records = set(), []
+for line in Path(raw).read_text().splitlines():
+    if not line.strip():
+        continue
+    try:
+        page = json.loads(line)
+    except json.JSONDecodeError:
+        continue  # a page that failed after retries -- keep what we have
+    for record in page.get("query", {}).get("recentchanges", []):
+        key = record.get("rcid") or (record.get("title"), record.get("revid"))
+        if key in seen:
+            continue
+        seen.add(key)
+        records.append(record)
+
+# Salted pseudonyms: stable inside this file, not reversible, salt not stored.
+salt = os.urandom(16).hex()
 names = {}
+
 def pseudonym(user):
     if not user:
         return "anonymous"
     if user not in names:
-        names[user] = "editor-" + hashlib.sha256(user.encode()).hexdigest()[:6]
+        names[user] = "editor-" + hashlib.sha256((salt + user).encode()).hexdigest()[:6]
     return names[user]
 
-records = [
+kept, alerts, normal = [], 0, 0
+for record in records:
+    decision = rules.classify(record)
+    if decision.keep:
+        alerts += 1
+        kept.append(record)
+    elif normal < normal_sample:
+        normal += 1
+        kept.append(record)
+
+clean = [
     {
         "type": r.get("type"), "ns": r.get("ns"), "title": r.get("title"),
         "revid": r.get("revid"), "old_revid": r.get("old_revid"), "rcid": r.get("rcid"),
@@ -33,10 +102,26 @@ records = [
         "oldlen": r.get("oldlen"), "newlen": r.get("newlen"),
         "timestamp": r.get("timestamp"),
     }
-    for r in payload.get("query", {}).get("recentchanges", [])
+    for r in kept
 ]
-json.dump({"batchcomplete": "", "query": {"recentchanges": records}}, open(out, "w"), indent=2)
-print(f"wrote {len(records)} records to {out} (user handles pseudonymised)")
+
+meta = {
+    "source": "https://en.wikipedia.org/w/api.php?action=query&list=recentchanges&rcprop=title|ids|sizes|timestamp|user&rclimit=500",
+    "saved": datetime.date.today().isoformat(),
+    "note": (
+        f"Real recent-changes records from a {len(records)}-record live sample: every "
+        f"alert-worthy edit kept, {normal} normal edits sampled. User handles replaced by "
+        "salted, one-way pseudonyms (the salt is not stored); every other field untouched."
+    ),
+    "records": len(clean),
+    "sampled_from": len(records),
+    "alerts": alerts,
+    "normal_sampled": normal,
+}
+json.dump({"batchcomplete": "", "query": {"recentchanges": clean}, "_meta": meta},
+          open(out, "w"), indent=2)
+print(f"wrote {len(clean)} records to {out}: {alerts} alerts + {normal} normal "
+      f"(from {len(records)} live records)")
 PY
 
 rm -f "$RAW"
