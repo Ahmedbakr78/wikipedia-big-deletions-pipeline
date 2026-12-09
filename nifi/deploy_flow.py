@@ -251,16 +251,27 @@ class Nifi:
         return group_id
 
 
-def deploy_api(nifi: Nifi, start: bool, export: Path | None, reset: bool) -> int:
+def deploy_api(nifi: Nifi, start: bool, export: Path | None, reset: bool, flat: bool = False) -> int:
     root = nifi.root_group_id()
-    group, created = nifi.ensure_group(root)
-    if reset and not created:
-        nifi.set_state(group, "STOPPED")
-        nifi.drain_queues(group)
-        revision = nifi.json("GET", f"/process-groups/{group}")["revision"]["version"]
-        nifi.json("DELETE", f"/process-groups/{group}?version={revision}&disconnectedNodeAcknowledged=false")
-        print("old process group deleted")
+    if flat:
+        group = root
+        existing = nifi.json("GET", f"/flow/process-groups/{group}")["processGroupFlow"]["flow"]["processors"]
+        created = not existing
+        if existing:
+            print(f"root canvas already has {len(existing)} processors -- reusing them")
+        else:
+            print("deploying directly into the root canvas")
+        if reset:
+            print("note: --reset is ignored with --flat (the root group is never deleted)")
+    else:
         group, created = nifi.ensure_group(root)
+        if reset and not created:
+            nifi.set_state(group, "STOPPED")
+            nifi.drain_queues(group)
+            revision = nifi.json("GET", f"/process-groups/{group}")["revision"]["version"]
+            nifi.json("DELETE", f"/process-groups/{group}?version={revision}&disconnectedNodeAcknowledged=false")
+            print("old process group deleted")
+            group, created = nifi.ensure_group(root)
     if created:
         bundles = nifi.processor_types()
         ids: dict[str, str] = {}
@@ -297,6 +308,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--stop", action="store_true", help="stop the deployed flow")
     parser.add_argument("--status", action="store_true", help="print the flow status and exit")
     parser.add_argument("--reset", action="store_true", help="api mode: delete and recreate the process group")
+    parser.add_argument("--flat", action="store_true", help="api mode: deploy directly on the root canvas")
     parser.add_argument("--export", default=None, help="api mode: write the flow definition JSON here")
     parser.add_argument("--template", default=str(DEFAULT_TEMPLATE))
     args = parser.parse_args(argv)
@@ -318,7 +330,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if args.mode == "template":
         return deploy_template(nifi, Path(args.template), args.start)
-    return deploy_api(nifi, args.start, Path(args.export) if args.export else None, args.reset)
+    return deploy_api(nifi, args.start, Path(args.export) if args.export else None, args.reset, args.flat)
 
 
 if __name__ == "__main__":
