@@ -1176,6 +1176,8 @@ function renderFeatures(query = "") {
     host.appendChild(p);
   }
   $("#feature-count").textContent = q ? `${shown} of ${total} features` : `${total} features`;
+  const totalChip = $("#feature-total");
+  if (totalChip) totalChip.textContent = fmtInt(total);
 }
 
 /* --------------------------------------------------------------------------
