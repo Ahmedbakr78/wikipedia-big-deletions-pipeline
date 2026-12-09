@@ -1,13 +1,218 @@
 {
-  "total": 11011,
-  "kept": 33,
-  "dropped": 10978,
+  "total": 50000,
+  "kept": 82,
+  "dropped": 49918,
   "malformed": 0,
   "reasons": {
-    "mass-removal": 3,
-    "big-deletion": 30
+    "big-deletion": 72,
+    "page-blanked": 2,
+    "mass-removal": 8
   },
   "alerts": [
+    {
+      "window_start": "2026-12-09T00:00:00+00:00",
+      "title": "ELMUS",
+      "deletions": 1,
+      "bytes_removed": 7893
+    },
+    {
+      "window_start": "2026-12-09T00:05:00+00:00",
+      "title": "Nasa Kiwe Corporation",
+      "deletions": 1,
+      "bytes_removed": 3376
+    },
+    {
+      "window_start": "2026-12-09T00:10:00+00:00",
+      "title": "Om Katare",
+      "deletions": 1,
+      "bytes_removed": 11712
+    },
+    {
+      "window_start": "2026-12-09T00:10:00+00:00",
+      "title": "Adesola Kazeem Adeduntan",
+      "deletions": 1,
+      "bytes_removed": 8229
+    },
+    {
+      "window_start": "2026-12-09T00:15:00+00:00",
+      "title": "European Wax Center",
+      "deletions": 1,
+      "bytes_removed": 11064
+    },
+    {
+      "window_start": "2026-12-09T00:15:00+00:00",
+      "title": "Treaty of Chaguaramas",
+      "deletions": 1,
+      "bytes_removed": 5622
+    },
+    {
+      "window_start": "2026-12-09T00:15:00+00:00",
+      "title": "Tokyo Rose",
+      "deletions": 1,
+      "bytes_removed": 5275
+    },
+    {
+      "window_start": "2026-12-09T00:25:00+00:00",
+      "title": "Ex-Mormons",
+      "deletions": 1,
+      "bytes_removed": 7968
+    },
+    {
+      "window_start": "2026-12-09T00:25:00+00:00",
+      "title": "Napkin ring cylinder",
+      "deletions": 1,
+      "bytes_removed": 2147
+    },
+    {
+      "window_start": "2026-12-09T00:35:00+00:00",
+      "title": "Western Middle Anthracite Field",
+      "deletions": 1,
+      "bytes_removed": 8858
+    },
+    {
+      "window_start": "2026-12-09T00:45:00+00:00",
+      "title": "1982 Barnard Conference on Sexuality",
+      "deletions": 1,
+      "bytes_removed": 12420
+    },
+    {
+      "window_start": "2026-12-09T00:50:00+00:00",
+      "title": "Will Smith",
+      "deletions": 1,
+      "bytes_removed": 132877
+    },
+    {
+      "window_start": "2026-12-09T00:50:00+00:00",
+      "title": "Sodium",
+      "deletions": 1,
+      "bytes_removed": 71162
+    },
+    {
+      "window_start": "2026-12-09T00:50:00+00:00",
+      "title": "2017 Kenyan presidential election petition",
+      "deletions": 1,
+      "bytes_removed": 6623
+    },
+    {
+      "window_start": "2026-12-09T00:55:00+00:00",
+      "title": "African Americans",
+      "deletions": 1,
+      "bytes_removed": 699792
+    },
+    {
+      "window_start": "2026-12-09T00:55:00+00:00",
+      "title": "Houston",
+      "deletions": 1,
+      "bytes_removed": 256750
+    },
+    {
+      "window_start": "2026-12-09T00:55:00+00:00",
+      "title": "Buzz Aldrin",
+      "deletions": 1,
+      "bytes_removed": 151180
+    },
+    {
+      "window_start": "2026-12-09T00:55:00+00:00",
+      "title": "Will Smith",
+      "deletions": 1,
+      "bytes_removed": 132877
+    },
+    {
+      "window_start": "2026-12-09T00:55:00+00:00",
+      "title": "KFC",
+      "deletions": 1,
+      "bytes_removed": 109069
+    },
+    {
+      "window_start": "2026-12-09T00:55:00+00:00",
+      "title": "Clothing",
+      "deletions": 1,
+      "bytes_removed": 6177
+    },
+    {
+      "window_start": "2026-12-09T00:55:00+00:00",
+      "title": "What If (Reba McEntire song)",
+      "deletions": 1,
+      "bytes_removed": 3542
+    },
+    {
+      "window_start": "2026-12-09T01:00:00+00:00",
+      "title": "African Americans",
+      "deletions": 1,
+      "bytes_removed": 700239
+    },
+    {
+      "window_start": "2026-12-09T01:00:00+00:00",
+      "title": "Howard the Duck",
+      "deletions": 1,
+      "bytes_removed": 7377
+    },
+    {
+      "window_start": "2026-12-09T01:05:00+00:00",
+      "title": "African Americans",
+      "deletions": 1,
+      "bytes_removed": 700239
+    },
+    {
+      "window_start": "2026-12-09T01:10:00+00:00",
+      "title": "Peccatism",
+      "deletions": 1,
+      "bytes_removed": 21078
+    },
+    {
+      "window_start": "2026-12-09T01:10:00+00:00",
+      "title": "Bernhard Roth",
+      "deletions": 1,
+      "bytes_removed": 9723
+    },
+    {
+      "window_start": "2026-12-09T01:10:00+00:00",
+      "title": "Francium hydroxide",
+      "deletions": 1,
+      "bytes_removed": 2044
+    },
+    {
+      "window_start": "2026-12-09T01:20:00+00:00",
+      "title": "Fingertips (band)",
+      "deletions": 1,
+      "bytes_removed": 14479
+    },
+    {
+      "window_start": "2026-12-09T01:25:00+00:00",
+      "title": "Third Street Light Rail Project",
+      "deletions": 1,
+      "bytes_removed": 12961
+    },
+    {
+      "window_start": "2026-12-09T01:30:00+00:00",
+      "title": "Central University of Finance and Economics",
+      "deletions": 1,
+      "bytes_removed": 15577
+    },
+    {
+      "window_start": "2026-12-09T01:35:00+00:00",
+      "title": "Jahangirabad Raj",
+      "deletions": 1,
+      "bytes_removed": 18316
+    },
+    {
+      "window_start": "2026-12-09T01:50:00+00:00",
+      "title": "\u00d6sterland",
+      "deletions": 1,
+      "bytes_removed": 11399
+    },
+    {
+      "window_start": "2026-12-09T01:50:00+00:00",
+      "title": "Lil Tecca",
+      "deletions": 1,
+      "bytes_removed": 9113
+    },
+    {
+      "window_start": "2026-12-09T01:55:00+00:00",
+      "title": "Christophe Poot",
+      "deletions": 1,
+      "bytes_removed": 7735
+    },
     {
       "window_start": "2026-12-09T02:15:00+00:00",
       "title": "Farhad Atrushi",
@@ -135,6 +340,54 @@
       "bytes_removed": 2239
     },
     {
+      "window_start": "2026-12-09T04:00:00+00:00",
+      "title": "2026 Reko Diq mine attack",
+      "deletions": 1,
+      "bytes_removed": 6393
+    },
+    {
+      "window_start": "2026-12-09T04:05:00+00:00",
+      "title": "Mental illness in media",
+      "deletions": 1,
+      "bytes_removed": 9583
+    },
+    {
+      "window_start": "2026-12-09T04:10:00+00:00",
+      "title": "Pan\u010de Naumov",
+      "deletions": 1,
+      "bytes_removed": 10204
+    },
+    {
+      "window_start": "2026-12-09T04:30:00+00:00",
+      "title": "Digital Trust Center",
+      "deletions": 1,
+      "bytes_removed": 3383
+    },
+    {
+      "window_start": "2026-12-09T04:50:00+00:00",
+      "title": "Utah Sensitive Materials Law",
+      "deletions": 1,
+      "bytes_removed": 19146
+    },
+    {
+      "window_start": "2026-12-09T04:50:00+00:00",
+      "title": "2026\u201327 PWHL season",
+      "deletions": 1,
+      "bytes_removed": 5092
+    },
+    {
+      "window_start": "2026-12-09T04:55:00+00:00",
+      "title": "1974 Orissa Legislative Assembly election",
+      "deletions": 1,
+      "bytes_removed": 7750
+    },
+    {
+      "window_start": "2026-12-09T05:10:00+00:00",
+      "title": "Zaijian Jaranilla",
+      "deletions": 1,
+      "bytes_removed": 7130
+    },
+    {
       "window_start": "2026-12-09T05:20:00+00:00",
       "title": "Republic of Haiti (1806\u20131820)",
       "deletions": 1,
@@ -199,6 +452,48 @@
       "title": "Age of Athleisure",
       "deletions": 1,
       "bytes_removed": 2955
+    },
+    {
+      "window_start": "2026-12-09T06:40:00+00:00",
+      "title": "Russian Air Force",
+      "deletions": 1,
+      "bytes_removed": 27780
+    },
+    {
+      "window_start": "2026-12-09T06:45:00+00:00",
+      "title": "MDPPP",
+      "deletions": 1,
+      "bytes_removed": 62
+    },
+    {
+      "window_start": "2026-12-09T06:55:00+00:00",
+      "title": "Backward compatibility",
+      "deletions": 1,
+      "bytes_removed": 8969
+    },
+    {
+      "window_start": "2026-12-09T07:35:00+00:00",
+      "title": "FloydFest",
+      "deletions": 1,
+      "bytes_removed": 26611
+    },
+    {
+      "window_start": "2026-12-09T07:35:00+00:00",
+      "title": "Boxing Day",
+      "deletions": 1,
+      "bytes_removed": 7839
+    },
+    {
+      "window_start": "2026-12-09T07:35:00+00:00",
+      "title": "Rachid Karami International Fair",
+      "deletions": 1,
+      "bytes_removed": 154
+    },
+    {
+      "window_start": "2026-12-09T07:40:00+00:00",
+      "title": "2026 Iran war",
+      "deletions": 1,
+      "bytes_removed": 23846
     }
   ]
 }
