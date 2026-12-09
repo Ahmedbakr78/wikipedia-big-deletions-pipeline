@@ -360,6 +360,15 @@ def test_live_flow_diagram_is_wired(html, js):
     assert '"flow-seen": demo.seen' in js
 
 
+def test_live_analytics_diagrams_are_wired(html, js):
+    for needle in ('id="throughput-spark"', 'id="throughput-line"', 'id="throughput-area"',
+                   'id="size-bars"', 'id="editor-bars"'):
+        assert needle in html, needle
+    for needle in ("function sampleThroughput", "function renderThroughput",
+                   "function renderSizeBars", "function renderEditorBars"):
+        assert needle in js, needle
+
+
 def test_docs_has_inline_diagrams(html):
     assert html.count('<svg class="diagram"') >= 3
     for needle in ('id="dgm-pipe-t"', 'id="dgm-rules-t"', 'id="dgm-win-t"'):

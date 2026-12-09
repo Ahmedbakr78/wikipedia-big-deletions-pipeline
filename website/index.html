@@ -417,6 +417,25 @@
             </article>
           </div>
 
+          <article class="card record-card">
+            <div class="card-head">
+              <h2><svg class="icon"><use href="#i-eye"/></svg>Last record</h2>
+              <span class="chip" id="last-record-chip">waiting for the stream</span>
+            </div>
+            <div class="record-body" id="last-record-body">
+              <p class="empty-row">Press Start to inspect each record as it flows through the rules.</p>
+            </div>
+          </article>
+
+          <article class="card">
+            <div class="card-head">
+              <h2><svg class="icon"><use href="#i-clock"/></svg>Watermark</h2>
+              <span class="chip" id="watermark-chip">--</span>
+            </div>
+            <div class="watermark" id="watermark-gauge"></div>
+            <p class="card-sub">Event-time head, the 10-minute watermark behind it, and which windows the watermark has already closed. A window prints only once the watermark passes its end.</p>
+          </article>
+
           <article class="card timeline-card">
             <div class="card-head">
               <h2><svg class="icon"><use href="#i-window"/></svg>Window timeline</h2>
@@ -451,6 +470,76 @@
           <article class="card">
             <div class="card-head"><h2><svg class="icon"><use href="#i-gauge"/></svg>Run insights</h2><span class="chip" id="insights-chip">from the saved sample</span></div>
             <div class="insight-grid" id="insight-grid"><p class="empty-row">Run the pipeline to fill this in.</p></div>
+          </article>
+
+          <div class="analytics-grid">
+            <article class="card">
+              <div class="card-head"><h2><svg class="icon"><use href="#i-filter"/></svg>Removal distribution</h2><span class="chip" id="histogram-chip">square-root scale</span></div>
+              <div class="histogram" id="delta-histogram"><p class="empty-row">No records processed yet.</p></div>
+              <p class="card-sub">Every processed record grouped by bytes removed. The alert threshold is marked on its bucket.</p>
+            </article>
+            <article class="card">
+              <div class="card-head"><h2><svg class="icon"><use href="#i-activity"/></svg>Cumulative alerts</h2><span class="chip" id="cumulative-chip">0</span></div>
+              <svg class="spark-area" id="cumulative-chart" viewBox="0 0 300 80" preserveAspectRatio="none" role="img" aria-label="Cumulative alerts by window"></svg>
+              <p class="card-sub">Alerts accumulated over event time -- the slope shows how fast big deletions arrive.</p>
+            </article>
+            <article class="card">
+              <div class="card-head"><h2><svg class="icon"><use href="#i-user"/></svg>Editors per window</h2><span class="chip" id="editors-chip">aggregate only</span></div>
+              <div class="chart" id="editors-chart"><p class="empty-row">No alert windows yet.</p></div>
+              <p class="card-sub">Distinct editors behind each alert window, counted from one-way keys -- no handle is ever shown.</p>
+            </article>
+            <article class="card">
+              <div class="card-head"><h2><svg class="icon"><use href="#i-layers"/></svg>Pipeline funnel</h2><span class="chip" id="funnel-chip">0% kept</span></div>
+              <div class="funnel" id="pipeline-funnel"><p class="empty-row">No records processed yet.</p></div>
+              <p class="card-sub">How many records survive each stage: seen, text removed, kept alerts.</p>
+            </article>
+          </div>
+
+          <article class="card">
+            <div class="card-head"><h2><svg class="icon"><use href="#i-activity"/></svg>Live analytics</h2><span class="chip" id="analytics-chip">computed from the stream</span></div>
+            <div class="analytics-grid">
+              <figure class="analytics-figure">
+                <figcaption><strong>Throughput</strong><small id="throughput-now">0 records/s</small></figcaption>
+                <svg class="spark" id="throughput-spark" viewBox="0 0 300 64" preserveAspectRatio="none" role="img" aria-label="Records processed per second over the last samples">
+                  <path class="spark-area" id="throughput-area" d=""></path>
+                  <path class="spark-line" id="throughput-line" d=""></path>
+                </svg>
+              </figure>
+              <figure class="analytics-figure">
+                <figcaption><strong>Removal sizes</strong><small>alerts per size bucket</small></figcaption>
+                <div class="size-bars" id="size-bars"><p class="empty-row">No alerts yet.</p></div>
+              </figure>
+              <figure class="analytics-figure">
+                <figcaption><strong>Editors per window</strong><small>alerts vs distinct editors</small></figcaption>
+                <div class="editor-bars" id="editor-bars"><p class="empty-row">No windows yet.</p></div>
+              </figure>
+            </div>
+          </article>
+
+          <div class="two-col">
+            <article class="card">
+              <div class="card-head"><h2><svg class="icon"><use href="#i-layers"/></svg>Rule mix per window</h2><span class="chip" id="mix-chip">last 12 windows</span></div>
+              <div class="rule-mix" id="rule-mix" role="img" aria-label="Alerts per window stacked by rule"><p class="empty-row">No windows yet.</p></div>
+              <div class="chip-row mix-legend">
+                <span class="chip big-deletion">big-deletion</span>
+                <span class="chip page-blanked">page-blanked</span>
+                <span class="chip mass-removal">mass-removal</span>
+                <span class="chip custom">custom</span>
+              </div>
+              <p class="card-sub">Each bar is one closed window, split by the rule that kept the alert.</p>
+            </article>
+            <article class="card">
+              <div class="card-head"><h2><svg class="icon"><use href="#i-activity"/></svg>Removal CDF</h2><span class="chip" id="cdf-chip">0 alerts</span></div>
+              <svg class="cdf" id="cdf-chart" viewBox="0 0 300 120" preserveAspectRatio="none" role="img" aria-label="Share of alerts below each removal size"></svg>
+              <div class="cdf-axis"><span>0 B</span><span>removed bytes (log) &rarr;</span><span id="cdf-max">--</span></div>
+              <p class="card-sub">The share of alerts at or below a size. A steep left side means most alerts are small; the long right tail is the big deletions.</p>
+            </article>
+          </div>
+
+          <article class="card">
+            <div class="card-head"><h2><svg class="icon"><use href="#i-layers"/></svg>Page treemap</h2><span class="chip" id="treemap-chip">0 pages</span></div>
+            <svg class="treemap" id="page-treemap" viewBox="0 0 640 220" preserveAspectRatio="none" role="img" aria-label="Pages sized by bytes removed"></svg>
+            <p class="card-sub">Area is proportional to bytes removed per page; the biggest blocks are the most affected pages. Hover a block for its title and count.</p>
           </article>
 
           <article class="card">

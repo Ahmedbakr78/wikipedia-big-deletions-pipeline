@@ -253,21 +253,38 @@ const demo = {
   reasons: { "big-deletion": 0, "page-blanked": 0, "mass-removal": 0, "custom": 0 },
   windows: new Map(),
   editors: new Set(),
+  histogram: new Array(6).fill(0),
+  negatives: 0,
   timer: null,
   running: false,
 };
+
+const HIST_LABELS = ["< 1 KB", "1-2 KB", "2-5 KB", "5-10 KB", "10-20 KB", "20 KB+"];
+
+function histogramBucket(removed) {
+  if (removed < 1000) return 0;
+  if (removed < 2000) return 1;
+  if (removed < 5000) return 2;
+  if (removed < 10000) return 3;
+  if (removed < 20000) return 4;
+  return 5;
+}
 
 const consoleEl = typeof document !== "undefined" ? $("#console") : null;
 
 function addRecord(record) {
   const decision = classify(record);
   demo.seen += 1;
+  const oldlen = toInt(record.oldlen);
+  const newlen = toInt(record.newlen);
+  if (oldlen !== null && newlen !== null && newlen < oldlen) {
+    demo.negatives += 1;
+    demo.histogram[histogramBucket(oldlen - newlen)] += 1;
+  }
   if (!decision.keep) {
     demo.dropped += 1;
     return decision;
   }
-  const oldlen = toInt(record.oldlen);
-  const newlen = toInt(record.newlen);
   const delta = newlen - oldlen;
   const start = windowStart(record.timestamp);
   const alert = {
@@ -419,6 +436,10 @@ function renderStats() {
   }
 
   renderReasonBars();
+  sampleThroughput();
+  renderThroughput();
+  renderSizeBars();
+  renderEditorBars();
 
   const progress = demo.records.length ? Math.round((demo.index / demo.records.length) * 100) : 0;
   $("#progress-bar").style.width = `${progress}%`;
@@ -545,6 +566,160 @@ function renderHeatmap() {
   }
 }
 
+function renderHistogram() {
+  const host = $("#delta-histogram");
+  if (!host) return;
+  host.replaceChildren();
+  const total = demo.histogram.reduce((sum, count) => sum + count, 0);
+  const chip = $("#histogram-chip");
+  if (chip) chip.textContent = total ? `${fmtInt(total)} processed` : "square-root scale";
+  if (!total) {
+    const p = document.createElement("p");
+    p.className = "empty-row";
+    p.textContent = "No records processed yet.";
+    host.appendChild(p);
+    return;
+  }
+  const max = Math.max(...demo.histogram, 1);
+  const thresholdBucket = histogramBucket(RULES.threshold);
+  demo.histogram.forEach((count, index) => {
+    const row = document.createElement("div");
+    row.className = `hist-row${index === thresholdBucket ? " threshold" : ""}`;
+    const label = document.createElement("span");
+    label.className = "hist-label";
+    label.textContent = HIST_LABELS[index];
+    const track = document.createElement("div");
+    track.className = "hist-track";
+    const fill = document.createElement("div");
+    fill.className = "hist-fill";
+    fill.style.width = `${Math.max(2, Math.round(Math.sqrt(count / max) * 100))}%`;
+    track.appendChild(fill);
+    const value = document.createElement("span");
+    value.className = "hist-value";
+    value.textContent = fmtInt(count);
+    if (index === thresholdBucket) {
+      row.title = `The ${fmtInt(RULES.threshold)} B threshold falls in this bucket`;
+      label.textContent += " \u25c0";
+    }
+    row.append(label, track, value);
+    host.appendChild(row);
+  });
+}
+
+function renderFunnel() {
+  const host = $("#pipeline-funnel");
+  if (!host) return;
+  host.replaceChildren();
+  const chip = $("#funnel-chip");
+  if (chip) chip.textContent = `${demo.seen ? Math.round((demo.kept / demo.seen) * 100) : 0}% kept`;
+  const stages = [
+    ["Records seen", demo.seen],
+    ["Text removed", demo.negatives],
+    ["Alerts kept", demo.kept],
+  ];
+  const max = Math.max(demo.seen, 1);
+  for (const [label, value] of stages) {
+    const row = document.createElement("div");
+    row.className = "funnel-row";
+    const top = document.createElement("div");
+    top.className = "funnel-top";
+    const name = document.createElement("span");
+    name.className = "funnel-label";
+    name.textContent = label;
+    const amount = document.createElement("strong");
+    amount.className = "funnel-value";
+    amount.textContent = `${fmtInt(value)} \u00b7 ${(value / max * 100).toFixed(1)}%`;
+    top.append(name, amount);
+    const track = document.createElement("div");
+    track.className = "funnel-track";
+    const fill = document.createElement("div");
+    fill.className = "funnel-fill";
+    fill.style.width = `${Math.max(2, Math.round(Math.sqrt(value / max) * 100))}%`;
+    track.appendChild(fill);
+    row.append(top, track);
+    host.appendChild(row);
+  }
+}
+
+function renderCumulative() {
+  const svg = $("#cumulative-chart");
+  if (!svg) return;
+  svg.replaceChildren();
+  const chip = $("#cumulative-chip");
+  if (chip) chip.textContent = `${fmtInt(demo.kept)} alerts`;
+  const windows = Array.from(demo.windows.values()).sort((a, b) => a.start.localeCompare(b.start));
+  if (!windows.length) return;
+  const ns = "http://www.w3.org/2000/svg";
+  let cumulative = 0;
+  const points = windows.map((win, index) => {
+    cumulative += win.alerts;
+    const x = windows.length === 1 ? 150 : (index / (windows.length - 1)) * 300;
+    const y = 74 - (cumulative / Math.max(demo.kept, 1)) * 64;
+    return [x, y];
+  });
+  const area = document.createElementNS(ns, "path");
+  area.setAttribute("d", `M0,78 L${points.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" L")} L300,78 Z`);
+  area.setAttribute("class", "spark-area-fill");
+  const line = document.createElementNS(ns, "polyline");
+  line.setAttribute("points", points.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" "));
+  line.setAttribute("class", "spark-line");
+  svg.append(area, line);
+  const [lastX, lastY] = points[points.length - 1];
+  const dot = document.createElementNS(ns, "circle");
+  dot.setAttribute("cx", lastX.toFixed(1));
+  dot.setAttribute("cy", lastY.toFixed(1));
+  dot.setAttribute("r", "2.6");
+  dot.setAttribute("class", "spark-dot");
+  svg.appendChild(dot);
+}
+
+function renderEditorsChart() {
+  const host = $("#editors-chart");
+  if (!host) return;
+  host.replaceChildren();
+  const windows = Array.from(demo.windows.values())
+    .filter((win) => win.alerts > 0)
+    .sort((a, b) => a.start.localeCompare(b.start))
+    .slice(-12);
+  const chip = $("#editors-chip");
+  if (chip) chip.textContent = windows.length ? `${windows.length} windows` : "aggregate only";
+  if (!windows.length) {
+    const p = document.createElement("p");
+    p.className = "empty-row";
+    p.textContent = "No alert windows yet.";
+    host.appendChild(p);
+    return;
+  }
+  const max = Math.max(...windows.map((win) => (win.editors ? win.editors.size : 0)), 1);
+  for (const win of windows) {
+    const row = document.createElement("div");
+    row.className = "chart-row";
+    row.title = `${windowLabel(win.start)} \u00b7 ${win.alerts} alerts \u00b7 ${humanBytes(win.bytes)}`;
+    const time = document.createElement("span");
+    time.className = "bar-time";
+    time.textContent = windowLabel(win.start);
+    const track = document.createElement("div");
+    track.className = "bar-track";
+    const fill = document.createElement("div");
+    fill.className = "bar-fill";
+    const editors = win.editors ? win.editors.size : 0;
+    fill.style.width = `${Math.max(4, Math.round((editors / max) * 100))}%`;
+    track.appendChild(fill);
+    const label = document.createElement("span");
+    label.className = "bar-label";
+    label.textContent = `${fmtInt(editors)} ed`;
+    row.append(time, track, label);
+    host.appendChild(row);
+  }
+}
+
+function renderAnalyticsDiagrams() {
+  renderHistogram();
+  renderFunnel();
+  renderCumulative();
+  renderEditorsChart();
+}
+
 function renderChartAndWindows() {
   const chart = $("#window-chart");
   const tbody = $("#window-table tbody");
@@ -552,6 +727,7 @@ function renderChartAndWindows() {
   tbody.replaceChildren();
   renderTimeline();
   renderHeatmap();
+  renderAnalyticsDiagrams();
 
   const windows = Array.from(demo.windows.values()).sort((a, b) => a.start.localeCompare(b.start));
   if (!windows.length) {
@@ -712,6 +888,121 @@ function renderInsights() {
     note.title = tile.note;
     node.append(label, value, note);
     host.appendChild(node);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Live analytics -- throughput sparkline, removal-size histogram, editor bars
+   -------------------------------------------------------------------------- */
+const throughput = { samples: [], lastSeen: 0, lastTime: 0 };
+
+function sampleThroughput() {
+  const now = performance.now();
+  if (!throughput.lastTime) {
+    throughput.lastTime = now;
+    throughput.lastSeen = demo.seen;
+    return;
+  }
+  const elapsed = (now - throughput.lastTime) / 1000;
+  if (elapsed < 0.2) return;
+  const rate = Math.max(0, (demo.seen - throughput.lastSeen) / elapsed);
+  throughput.samples.push(rate);
+  if (throughput.samples.length > 60) throughput.samples.shift();
+  throughput.lastSeen = demo.seen;
+  throughput.lastTime = now;
+}
+
+function renderThroughput() {
+  const line = $("#throughput-line");
+  const area = $("#throughput-area");
+  if (!line || !area) return;
+  const values = throughput.samples;
+  const width = 300;
+  const height = 64;
+  const max = Math.max(1, ...values);
+  const step = values.length > 1 ? width / (values.length - 1) : width;
+  const points = values.map((value, index) => [
+    index * step,
+    height - 2 - (value / max) * (height - 8),
+  ]);
+  const path = points
+    .map(([x, y], index) => `${index ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`)
+    .join(" ");
+  line.setAttribute("d", path);
+  area.setAttribute("d", values.length ? `${path} L ${width} ${height} L 0 ${height} Z` : "");
+  const now = $("#throughput-now");
+  if (now) now.textContent = `${fmtInt(Math.round(values[values.length - 1] || 0))} records/s`;
+}
+
+const SIZE_BUCKETS = [
+  { label: "< 5 KB", max: 5000 },
+  { label: "5-10", max: 10000 },
+  { label: "10-25", max: 25000 },
+  { label: "25-50", max: 50000 },
+  { label: "50-100", max: 100000 },
+  { label: "100 KB+", max: Infinity },
+];
+
+function renderSizeBars() {
+  const host = $("#size-bars");
+  if (!host) return;
+  host.replaceChildren();
+  const counts = SIZE_BUCKETS.map(() => 0);
+  for (const alert of demo.alerts) {
+    const index = SIZE_BUCKETS.findIndex((bucket) => alert.removed < bucket.max);
+    counts[index >= 0 ? index : SIZE_BUCKETS.length - 1] += 1;
+  }
+  const max = Math.max(1, ...counts);
+  SIZE_BUCKETS.forEach((bucket, index) => {
+    const column = document.createElement("div");
+    column.className = "size-col";
+    column.title = `${bucket.label}: ${counts[index]}`;
+    const value = document.createElement("span");
+    value.className = "size-value";
+    value.textContent = counts[index] || "";
+    const bar = document.createElement("span");
+    bar.className = "size-bar";
+    bar.style.height = `${Math.round((counts[index] / max) * 100)}%`;
+    const label = document.createElement("span");
+    label.className = "size-label";
+    label.textContent = bucket.label;
+    column.append(value, bar, label);
+    host.appendChild(column);
+  });
+}
+
+function renderEditorBars() {
+  const host = $("#editor-bars");
+  if (!host) return;
+  host.replaceChildren();
+  const windows = Array.from(demo.windows.values())
+    .sort((a, b) => b.alerts - a.alerts)
+    .slice(0, 5);
+  if (!windows.length) {
+    const p = document.createElement("p");
+    p.className = "empty-row";
+    p.textContent = "No windows yet.";
+    host.appendChild(p);
+    return;
+  }
+  const max = Math.max(...windows.map((win) => win.alerts), 1);
+  for (const win of windows) {
+    const row = document.createElement("div");
+    row.className = "editor-row";
+    const time = document.createElement("span");
+    time.className = "editor-time";
+    time.textContent = new Date(win.start).toISOString().slice(11, 16);
+    const track = document.createElement("span");
+    track.className = "editor-track";
+    const fill = document.createElement("span");
+    fill.className = "editor-fill";
+    fill.style.width = `${Math.round((win.alerts / max) * 100)}%`;
+    track.appendChild(fill);
+    const count = document.createElement("span");
+    count.className = "editor-count";
+    count.textContent = `${win.alerts} alerts \u00b7 ${win.editors ? win.editors.size : 0} ed`;
+    row.append(time, track, count);
+    host.appendChild(row);
   }
 }
 
@@ -1260,6 +1551,9 @@ function resetDemo() {
   clearSession();
   windowFilter = null;
   recordsPage = 0;
+  throughput.samples = [];
+  throughput.lastSeen = 0;
+  throughput.lastTime = 0;
   const consoleSearch = $("#console-search");
   if (consoleSearch) consoleSearch.value = "";
   demo.index = 0;
@@ -1271,6 +1565,8 @@ function resetDemo() {
   demo.reasons = { "big-deletion": 0, "page-blanked": 0, "mass-removal": 0, "custom": 0 };
   demo.windows = new Map();
   demo.editors = new Set();
+  demo.histogram = new Array(6).fill(0);
+  demo.negatives = 0;
   heatmapSignature = "";
   invalidateOverview();
   consoleEl.replaceChildren();

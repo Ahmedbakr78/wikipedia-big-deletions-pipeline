@@ -1293,6 +1293,51 @@ input[type="range"]::-moz-range-thumb {
 .insight-note { font-size: .72rem; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .insight.keep .insight-value { color: var(--ok); }
 
+/* Live analytics -- throughput sparkline, removal-size histogram, editor bars */
+.analytics-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; }
+.analytics-figure {
+  display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 12px;
+  border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg-inset);
+}
+.analytics-figure figcaption { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.analytics-figure figcaption strong { font-size: .82rem; }
+.analytics-figure figcaption small { font-size: .7rem; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.spark { display: block; width: 100%; height: 64px; }
+.spark-line { fill: none; stroke: var(--accent); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.spark-area { fill: color-mix(in srgb, var(--accent) 16%, transparent); stroke: none; }
+.size-bars { display: flex; align-items: flex-end; gap: 6px; height: 74px; }
+.size-col { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: flex-end; gap: 3px; height: 100%; }
+.size-value { min-height: 10px; font: .62rem var(--font-mono); color: var(--ink-3); }
+.size-bar { width: 100%; max-width: 22px; min-height: 2px; border-radius: 4px 4px 2px 2px; background: linear-gradient(to top, var(--accent), color-mix(in srgb, var(--accent) 55%, transparent)); }
+.size-label { font: .58rem var(--font-mono); color: var(--ink-3); white-space: nowrap; }
+.editor-bars { display: flex; flex-direction: column; gap: 6px; }
+.editor-row { display: grid; grid-template-columns: 36px 1fr auto; align-items: center; gap: 8px; }
+.editor-time { font: .66rem var(--font-mono); color: var(--ink-3); }
+.editor-track { height: 8px; overflow: hidden; border-radius: 999px; background: var(--bg-soft); }
+.editor-fill { display: block; height: 100%; border-radius: 999px; background: var(--ok); }
+.editor-count { font: .62rem var(--font-mono); color: var(--ink-3); white-space: nowrap; }
+
+/* Live analytics -- rule mix, removal CDF, page treemap */
+.mix-legend { margin-top: 8px; }
+.rule-mix { display: flex; flex-direction: column; gap: 6px; }
+.mix-row { display: grid; grid-template-columns: 40px 1fr auto; align-items: center; gap: 8px; font: .64rem var(--font-mono); color: var(--ink-3); }
+.mix-track { display: flex; height: 10px; min-width: 3px; border-radius: 999px; overflow: hidden; background: var(--bg-soft); }
+.mix-seg { height: 100%; min-width: 2px; }
+.mix-seg.big-deletion { background: var(--ok); }
+.mix-seg.page-blanked { background: var(--warn); }
+.mix-seg.mass-removal { background: var(--danger); }
+.mix-seg.custom { background: var(--accent); }
+.cdf { display: block; width: 100%; height: 120px; }
+.cdf-grid { stroke: var(--line); stroke-width: 1; stroke-dasharray: 3 3; vector-effect: non-scaling-stroke; }
+.cdf-line { fill: none; stroke: var(--accent); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.cdf-dot { fill: var(--ok); stroke: var(--bg-elev); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.cdf-axis { display: flex; justify-content: space-between; gap: 8px; margin-top: 4px; font: .62rem var(--font-mono); color: var(--ink-3); }
+.treemap { display: block; width: 100%; height: 220px; }
+.tm-cell { stroke: var(--bg); stroke-width: 2; transition: opacity var(--t-fast); }
+.tm-cell:hover { opacity: .82; }
+.tm-label { fill: #fff; font: 600 10px system-ui, sans-serif; pointer-events: none; text-shadow: 0 1px 2px rgba(0, 0, 0, .45); }
+.tm-value { fill: rgba(255, 255, 255, .78); font: 9px ui-monospace, monospace; pointer-events: none; }
+
 .pin-btn.active { color: var(--warn); background: var(--warn-soft); }
 #alert-pinned-filter[aria-pressed="true"] { border-color: var(--accent); color: var(--accent-ink); background: color-mix(in srgb, var(--accent) 9%, transparent); }
 .alert-actions { display: flex; gap: 2px; justify-content: flex-end; }
