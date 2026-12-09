@@ -81,6 +81,7 @@ async function copyText(text) {
    -------------------------------------------------------------------------- */
 const SETTINGS_KEY = "wiki-deletions.settings.v1";
 const SESSION_KEY = "wiki-deletions.session.v1";
+const DIGEST_KEY = "wiki-deletions.digest.v1";
 
 const DEFAULTS = {
   theme: "system",            // light | dark | system
@@ -102,6 +103,7 @@ const DEFAULTS = {
   speed: 16,                 // ms between records (16 = Max, 0 = Instant)
   consoleLimit: 300,
   recordsPageSize: 50,       // rows per page in the Data explorer
+  alertPageSize: "25",       // rows per page in the Alerts table
   threshold: 5000,            // big-deletion cutoff in bytes
   windowMinutes: 5,           // tumbling window for the demo (1 | 5 | 15)
   sidebarCollapsed: false,
@@ -656,24 +658,33 @@ function renderAlerts() {
    -------------------------------------------------------------------------- */
 let recordsPage = 0;
 
+function recordIndex() {
+  if (recordIndexCache) return recordIndexCache;
+  const customRules = activeCustomRules();
+  recordIndexCache = demo.records.map((record, index) => {
+    const decision = classify(record, RULES.threshold, customRules);
+    const oldlen = toInt(record.oldlen);
+    const newlen = toInt(record.newlen);
+    return {
+      record, index, decision, oldlen, newlen,
+      removed: oldlen !== null && newlen !== null ? Math.max(0, oldlen - newlen) : 0,
+      time: new Date(record.timestamp).getTime() || 0,
+    };
+  });
+  return recordIndexCache;
+}
+
 function recordRows() {
   const query = ($("#records-search")?.value || "").trim().toLowerCase();
   const verdict = $("#records-filter .seg.active")?.dataset.verdict || "all";
   const sort = $("#records-sort")?.value || "time";
   const rows = [];
-  demo.records.forEach((record, index) => {
-    const decision = classify(record);
-    if (verdict === "keep" && !decision.keep) return;
-    if (verdict === "drop" && decision.keep) return;
-    if (query && !String(record.title || "").toLowerCase().includes(query)) return;
-    const oldlen = toInt(record.oldlen);
-    const newlen = toInt(record.newlen);
-    rows.push({
-      record, index, decision, oldlen, newlen,
-      removed: oldlen !== null && newlen !== null ? Math.max(0, oldlen - newlen) : 0,
-      time: new Date(record.timestamp).getTime() || 0,
-    });
-  });
+  for (const row of recordIndex()) {
+    if (verdict === "keep" && !row.decision.keep) continue;
+    if (verdict === "drop" && row.decision.keep) continue;
+    if (query && !String(row.record.title || "").toLowerCase().includes(query)) continue;
+    rows.push(row);
+  }
   if (sort === "bytes") rows.sort((a, b) => b.removed - a.removed);
   else if (sort === "title") rows.sort((a, b) => String(a.record.title || "").localeCompare(String(b.record.title || "")));
   else rows.sort((a, b) => a.time - b.time);
@@ -735,6 +746,8 @@ function renderRecords() {
   $("#records-page-label").textContent = `Page ${recordsPage + 1} / ${pageCount} \u00b7 ${fmtInt(rows.length)} records`;
   $("#records-prev").disabled = recordsPage === 0;
   $("#records-next").disabled = recordsPage >= pageCount - 1;
+  const jump = $("#records-page-jump");
+  if (jump) { jump.max = String(pageCount); jump.value = String(recordsPage + 1); }
 
   tbody.replaceChildren();
   if (!rows.length) {
@@ -810,13 +823,18 @@ function renderMiniAlerts() {
 }
 
 let overviewCache = null;
-function invalidateOverview() { overviewCache = null; }
+let recordIndexCache = null;
+function invalidateOverview() {
+  overviewCache = null;
+  recordIndexCache = null;
+}
 
 function overviewStats() {
   if (overviewCache) return overviewCache;
+  const customRules = activeCustomRules();
   const agg = { total: demo.records.length, kept: 0, dropped: 0, bytes: 0 };
   for (const record of demo.records) {
-    const decision = classify(record);
+    const decision = classify(record, RULES.threshold, customRules);
     if (decision.keep) {
       agg.kept += 1;
       agg.bytes += (toInt(record.oldlen) ?? 0) - (toInt(record.newlen) ?? 0);
@@ -909,11 +927,13 @@ function renderAll({ live = false } = {}) {
 }
 
 let renderQueued = false;
+let lastRenderAt = 0;
 function scheduleRender() {
   if (renderQueued) return;
   renderQueued = true;
-  const run = () => { renderQueued = false; renderAll({ live: true }); };
-  if (typeof requestAnimationFrame === "function") requestAnimationFrame(run);
+  const wait = Math.max(0, 120 - (Date.now() - lastRenderAt));
+  const run = () => { renderQueued = false; lastRenderAt = Date.now(); renderAll({ live: true }); };
+  if (wait > 0) setTimeout(run, wait);
   else run();
 }
 
@@ -1004,16 +1024,26 @@ function completeDemo() {
   if (demo.index >= demo.records.length) { finishDemo(); return; }
   pauseDemo();
   const started = performance.now();
-  const fragment = document.createDocumentFragment();
+  const limit = Math.max(1, Number(settings.consoleLimit) || 300);
+  const ring = new Array(limit);
+  let count = 0;
   while (demo.index < demo.records.length) {
     const record = demo.records[demo.index];
     demo.index += 1;
     const decision = addRecord(record);
-    if (settings.showDropped || decision.keep) fragment.appendChild(consoleLine(record, decision));
+    if (settings.showDropped || decision.keep) {
+      ring[count % limit] = [record, decision];
+      count += 1;
+    }
   }
-  const elapsed = performance.now() - started;
+  consoleEl.replaceChildren();
+  const fragment = document.createDocumentFragment();
+  for (let i = Math.max(0, count - limit); i < count; i += 1) {
+    const [record, decision] = ring[i % limit];
+    fragment.appendChild(consoleLine(record, decision));
+  }
   consoleEl.appendChild(fragment);
-  trimConsole();
+  const elapsed = performance.now() - started;
   if ($("#console-search")?.value.trim()) applyConsoleSearch();
   if (settings.autoScroll) consoleEl.scrollTop = consoleEl.scrollHeight;
   saveSession(true);
@@ -1061,6 +1091,15 @@ function resetDemo() {
 function finishDemo() {
   toast("Demo finished: all fallback records processed");
   if (settings.digest) {
+    storageSet(DIGEST_KEY, {
+      at: new Date().toISOString(),
+      seen: demo.seen,
+      kept: demo.kept,
+      dropped: demo.dropped,
+      bytes: demo.bytes,
+      windows: demo.windows.size,
+    });
+    renderDigest();
     toast(`Summary: ${demo.kept} kept, ${demo.dropped} dropped, ${humanBytes(demo.bytes)} removed`);
   }
   if (settings.notifications && "Notification" in window && Notification.permission === "granted") {
@@ -1068,6 +1107,18 @@ function finishDemo() {
       body: `${demo.kept} alerts kept, ${demo.dropped} records dropped.`,
     });
   }
+}
+
+function renderDigest() {
+  const node = $("#digest-last");
+  if (!node) return;
+  const digest = storageGet(DIGEST_KEY, null);
+  if (!digest) { node.textContent = "no run saved yet"; return; }
+  const when = new Date(digest.at);
+  const time = Number.isNaN(when.getTime())
+    ? ""
+    : when.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  node.textContent = `Last run ${time}: ${fmtInt(digest.kept || 0)} kept, ${fmtInt(digest.dropped || 0)} dropped, ${humanBytes(digest.bytes || 0)}.`;
 }
 
 /* --------------------------------------------------------------------------
@@ -1562,6 +1613,8 @@ function syncControls() {
   if (sourceName) sourceName.textContent = dataSourceName;
   const explorerSize = $("#records-page-size");
   if (explorerSize) explorerSize.value = String(settings.recordsPageSize);
+  const alertsSize = $("#alert-page-size");
+  if (alertsSize) alertsSize.value = String(settings.alertPageSize);
   const sidebarTheme = $("#sidebar-theme");
   if (sidebarTheme) {
     const dark = resolvedTheme() === "dark";
@@ -1606,13 +1659,30 @@ function updatePlayground() {
   renderSensitivity();
 }
 
+let keptCountCache = { records: null, rules: null, values: new Map() };
+
+function keptCount(threshold) {
+  const rulesKey = activeCustomRules()
+    .map((rule) => `${rule.id}:${rule.type}:${rule.value}:${rule.enabled !== false}`)
+    .join("|");
+  if (keptCountCache.records !== demo.records || keptCountCache.rules !== rulesKey) {
+    keptCountCache = { records: demo.records, rules: rulesKey, values: new Map() };
+  }
+  if (!keptCountCache.values.has(threshold)) {
+    let kept = 0;
+    for (const record of demo.records) if (classify(record, threshold).keep) kept += 1;
+    keptCountCache.values.set(threshold, kept);
+  }
+  return keptCountCache.values.get(threshold);
+}
+
 function renderSensitivity() {
   const host = $("#pg-sensitivity");
   if (!host) return;
   host.replaceChildren();
   const total = demo.records.length || 1;
   for (const threshold of [1000, 2500, 5000, 10000, 20000]) {
-    const kept = demo.records.reduce((n, record) => n + (classify(record, threshold).keep ? 1 : 0), 0);
+    const kept = keptCount(threshold);
     const row = document.createElement("div");
     row.className = `sens-row${threshold === RULES.threshold ? " current" : ""}`;
     const label = document.createElement("span");
@@ -1690,7 +1760,7 @@ function renderBuilder() {
     preset.classList.toggle("active", value === RULES.threshold);
     const count = $(`[data-preset-count="${value}"]`, preset);
     if (count) {
-      const kept = demo.records.reduce((n, record) => n + (classify(record, value).keep ? 1 : 0), 0);
+      const kept = keptCount(value);
       count.textContent = `${kept} kept`;
     }
   }
@@ -1890,7 +1960,7 @@ const FEATURES = [
       { icon: "#i-keyboard", title: "Command palette", desc: "Ctrl K or / to jump anywhere and run actions." },
       { icon: "#i-code", title: "Keyboard shortcuts", desc: "1-7 views, T theme, P pipeline, S step, [ sidebar, M motion." },
       { icon: "#i-play", title: "Live simulator", desc: "Start, pause, step and reset, replaying the fallback at six speeds." },
-      { icon: "#i-database", title: "Full real sample", desc: "All 11 011 saved real records are replayed, not a trimmed subset." },
+      { icon: "#i-database", title: "Full real sample", desc: "All 26 002 saved real records are replayed, not a trimmed subset." },
       { icon: "#i-gauge", title: "Measured throughput", desc: "The instant run prints how long it took and the records per second." },
       { icon: "#i-sliders", title: "Rules playground", desc: "Type oldlen and newlen and see instantly which rule fires and why." },
       { icon: "#i-clock", title: "Configurable window size", desc: "1, 5 or 15-minute tumbling windows for the demo tables." },
@@ -1905,6 +1975,8 @@ const FEATURES = [
       { icon: "#i-mobile", title: "Mobile ready", desc: "The sidebar becomes a drawer and a bottom nav appears below 960 px -- swipe the drawer away to close it." },
       { icon: "#i-database", title: "Data explorer", desc: "Browse every saved record with search, verdict filters, sorting and paging; details never show the editor." },
       { icon: "#i-upload", title: "Bring your own records", desc: "Import a MediaWiki recent-changes JSON (or an array) and replay it -- handles are replaced in memory." },
+      { icon: "#i-shield", title: "Verified data provenance", desc: "Source, save date, counts, anonymisation note and a SHA-256 of the bundled records." },
+      { icon: "#i-activity", title: "Real live sources", desc: "Stream the live Wikipedia API or the local Kafka topic through the bridge -- not only the saved replay." },
       { icon: "#i-user", title: "Editor aggregate", desc: "Distinct editors per window are counted from one-way keys; the handle itself is never stored or shown." },
       { icon: "#i-window", title: "Layout width", desc: "Contained for readable lines or wide for the whole screen." },
       { icon: "#i-info", title: "Diagnostics", desc: "Version, storage used, demo records, alerts, theme and speed, one copy button." },
@@ -2290,12 +2362,14 @@ function clearLocalData() {
   if (!confirmAction("Clear settings and the current demo from this browser?")) return;
   storageRemove(SETTINGS_KEY);
   storageRemove(SESSION_KEY);
+  storageRemove(DIGEST_KEY);
   settings = { ...DEFAULTS };
   applySettings();
   applyThreshold();
   applyWindowSize();
   syncControls();
   resetDemo();
+  renderDigest();
   toast("Local data cleared");
 }
 
@@ -2613,7 +2687,11 @@ function bindEvents() {
   $("#alert-search").addEventListener("input", renderAlerts);
   $("#alert-sort").addEventListener("change", renderAlerts);
   $("#alert-min-bytes").addEventListener("input", renderAlerts);
-  $("#alert-page-size").addEventListener("change", renderAlerts);
+  $("#alert-page-size").addEventListener("change", (event) => {
+    settings.alertPageSize = String(event.target.value);
+    saveSettings();
+    renderAlerts();
+  });
   $("#alert-pinned-filter").addEventListener("click", () => { pinnedOnly = !pinnedOnly; renderAlerts(); });
   $("#alert-window-clear").addEventListener("click", () => { windowFilter = null; renderAlerts(); });
   $("#alert-dir").addEventListener("click", () => {
@@ -2660,6 +2738,12 @@ function bindEvents() {
   }
   $("#records-prev").addEventListener("click", () => { recordsPage = Math.max(0, recordsPage - 1); renderRecords(); });
   $("#records-next").addEventListener("click", () => { recordsPage += 1; renderRecords(); });
+  $("#records-page-jump").addEventListener("change", (event) => {
+    const value = toInt(event.target.value);
+    if (value === null) return;
+    recordsPage = Math.max(0, value - 1);
+    renderRecords();
+  });
 
   // record source + pins
   $("#records-import-btn").addEventListener("click", () => $("#records-import").click());
@@ -2787,6 +2871,7 @@ function init() {
   updateLiveSourceStatus();
   renderProvenance();
   renderHeroTerminal();
+  renderDigest();
   if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
     window.addEventListener("load", () => {
       navigator.serviceWorker.register("sw.js").catch(() => {});

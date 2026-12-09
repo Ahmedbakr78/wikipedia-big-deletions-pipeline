@@ -454,7 +454,7 @@
                   <option value="10">10</option>
                   <option value="25">25</option>
                   <option value="50">50</option>
-                  <option value="all" selected>All</option>
+                  <option value="all">All</option>
                 </select>
               </label>
               <label class="field inline"><span>Sort</span>
@@ -529,6 +529,7 @@
             <div class="pager">
               <button class="btn small" type="button" id="records-prev"><svg class="icon prev-icon"><use href="#i-chevron"/></svg>Prev</button>
               <span class="pager-label" id="records-page-label">Page 1 / 1</span>
+              <label class="field inline pager-jump"><span>Go to</span><input id="records-page-jump" type="number" min="1" value="1" inputmode="numeric" aria-label="Jump to page"></label>
               <button class="btn small" type="button" id="records-next">Next<svg class="icon"><use href="#i-chevron"/></svg></button>
             </div>
           </article>
@@ -813,7 +814,7 @@
                 <input type="range" id="sound-volume" min="0" max="100" step="5" value="30" aria-label="Alert sound volume">
               </div>
               <div class="setting">
-                <div class="setting-label"><strong><svg class="icon"><use href="#i-book"/></svg>Weekly digest</strong><small>Keep a local summary of the last demo run.</small></div>
+                <div class="setting-label"><strong><svg class="icon"><use href="#i-book"/></svg>Run digest</strong><small>Keep a local summary of the last demo run. <span id="digest-last">no run saved yet</span></small></div>
                 <label class="switch"><input type="checkbox" id="digest-toggle" checked><span class="track"></span><span class="switch-label">Enable</span></label>
               </div>
             </article>

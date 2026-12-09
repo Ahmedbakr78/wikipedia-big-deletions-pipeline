@@ -17,7 +17,7 @@ website/
 ├── robots.txt            static-site crawler rules
 ├── icons/favicon.svg
 └── data/
-    ├── demo-records.json  11 011 real, privacy-safe records (fallback + a second live sample)
+    ├── demo-records.json  26 002 real, privacy-safe records (merged live samples)
     └── demo-records.js    the same data as a script (works from file://)
 ```
 
@@ -121,6 +121,9 @@ website/
   local bridge. Everything else runs from the local files and works offline.
 - A service worker caches the app for offline installs when served over
   http/https (it is skipped on `file://`).
+- The bundled set is the 11 011-record fallback plus 15 000 fresh live records
+  (`scripts/fetch_website_demo.py --pages 40`), deduplicated and pseudonymised:
+  26 002 records, 40 alerts, 25 windows.
 - Aggregates only: editor handles are anonymous pseudonyms in the demo data and
   are never shown.
 - No scrollbars anywhere -- content still scrolls with wheel, touch and

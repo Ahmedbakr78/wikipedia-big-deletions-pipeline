@@ -30,7 +30,7 @@ the only thing that grows with volume, and it is configurable.
 | Dropped | 10 978 |
 | Closed windows | 20 |
 | Fallback file | 3.4 MB |
-| Dashboard demo set | 11 011 records (full fallback) |
+| Dashboard demo set | 26 002 records (fallback + 40 live API pages) |
 | Kafka topic | 3 partitions, 33 messages per fallback pass |
 
 These are small enough that every stage runs comfortably on a laptop with

@@ -1108,6 +1108,8 @@ input[type="range"]::-moz-range-thumb {
 
 .provenance-card code { word-break: break-all; font-size: .72rem; color: var(--ink-2); }
 .provenance-card .about-list dd { max-width: 62%; }
+.pager-jump { gap: 6px; }
+.pager-jump input { width: 78px; padding: 5px 8px; }
 
 .chip.custom { color: var(--accent-ink); background: color-mix(in srgb, var(--accent) 12%, transparent); border-color: transparent; }
 

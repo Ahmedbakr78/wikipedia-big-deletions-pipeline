@@ -133,7 +133,10 @@ def main() -> int:
         source_meta = fallback_payload.get("_meta", {})
         records = clean(fallback_payload["query"]["recentchanges"])
     else:
-        records = clean(fetch(args.pages, args.limit))
+        existing = []
+        if OUT_JSON.exists():
+            existing = json.loads(OUT_JSON.read_text()).get("query", {}).get("recentchanges", [])
+        records = clean(existing + fetch(args.pages, args.limit))
     for extra in args.merge:
         payload = json.loads(Path(extra).read_text())
         extra_records = payload if isinstance(payload, list) else payload.get("query", {}).get("recentchanges", [])
