@@ -7,6 +7,7 @@ follows [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- `run.sh stop`: stop Spark, NiFi and Kafka in one go.
 - `run.sh`: one command for every stage (test, replay, kafka, topic, nifi,
   stream, consume, website, all, full, status, clean) with local tool
   auto-detection.

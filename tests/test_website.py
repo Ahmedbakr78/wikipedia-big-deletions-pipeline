@@ -9,6 +9,7 @@ rules on every demo record.
 from __future__ import annotations
 
 import json
+import re
 import shutil
 import subprocess
 from html.parser import HTMLParser
@@ -135,6 +136,14 @@ def test_all_views_and_nav_links_are_present(html):
     for view in ("overview", "pipeline", "alerts", "features", "account", "docs"):
         assert f'id="view-{view}"' in html
         assert f'data-view="{view}"' in html
+
+
+def test_js_ids_exist_in_html(html, js):
+    """Every element app.js looks up must exist in the markup."""
+    ids = sorted(set(re.findall(r'\$\("#([\w-]+)"', js)))
+    html_ids = set(re.findall(r'id="([\w-]+)"', html))
+    missing = [element for element in ids if element not in html_ids]
+    assert not missing, f"app.js references ids missing from index.html: {missing}"
 
 
 def test_silent_reload_is_the_default(html, js):

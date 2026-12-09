@@ -93,19 +93,20 @@ class Nifi:
             for entity in self.json("GET", "/flow/processor-types")["processorTypes"]
         }
 
-    def ensure_group(self, parent_id: str) -> str:
+    def ensure_group(self, parent_id: str) -> tuple[str, bool]:
+        """Return (process group id, created). Reuses an existing group."""
         groups = self.json("GET", f"/process-groups/{parent_id}/process-groups")["processGroups"]
         for entity in groups:
             if entity["component"]["name"] == GROUP_NAME:
                 print(f"process group exists: {entity['id']} ({GROUP_NAME})")
-                return entity["id"]
+                return entity["id"], False
         entity = self.json("POST", f"/process-groups/{parent_id}/process-groups", {
             "revision": {"version": 0},
             "component": {"name": GROUP_NAME, "position": {"x": 120, "y": 120}},
         })
         group_id = entity["id"]
         print(f"process group created: {group_id} ({GROUP_NAME})")
-        return group_id
+        return group_id, True
 
     def create_processor(self, group_id: str, proc: spec.Processor, bundles: dict[str, dict]) -> str:
         bundle = bundles.get(proc.cls)
@@ -234,21 +235,24 @@ class Nifi:
 
 def deploy_api(nifi: Nifi, start: bool, export: Path | None, reset: bool) -> int:
     root = nifi.root_group_id()
-    group = nifi.ensure_group(root)
-    if reset:
+    group, created = nifi.ensure_group(root)
+    if reset and not created:
         nifi.set_state(group, "STOPPED")
         nifi.drain_queues(group)
         revision = nifi.json("GET", f"/process-groups/{group}")["revision"]["version"]
         nifi.json("DELETE", f"/process-groups/{group}?version={revision}&disconnectedNodeAcknowledged=false")
         print("old process group deleted")
-        group = nifi.ensure_group(root)
-    bundles = nifi.processor_types()
-    ids: dict[str, str] = {}
-    for proc in spec.PROCESSORS:
-        ids[proc.key] = nifi.create_processor(group, proc, bundles)
-    for connection in spec.CONNECTIONS:
-        nifi.create_connection(group, ids[connection.source], connection.relationship,
-                               ids[connection.destination], int(connection.threshold))
+        group, created = nifi.ensure_group(root)
+    if created:
+        bundles = nifi.processor_types()
+        ids: dict[str, str] = {}
+        for proc in spec.PROCESSORS:
+            ids[proc.key] = nifi.create_processor(group, proc, bundles)
+        for connection in spec.CONNECTIONS:
+            nifi.create_connection(group, ids[connection.source], connection.relationship,
+                                   ids[connection.destination], int(connection.threshold))
+    else:
+        print("reusing the existing flow (processors are not recreated)")
     if export:
         nifi.export_flow(group, export)
     if start:

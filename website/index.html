@@ -57,6 +57,10 @@
     <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
     <symbol id="i-window" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="2"/><path d="M3 9.5h18M8 4.5v5"/></symbol>
     <symbol id="i-code" viewBox="0 0 24 24"><path d="m8 7-5 5 5 5M16 7l5 5-5 5"/><path d="m13.5 4-3 16"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11.5A8 8 0 1 0 19.4 17"/><path d="M20 4.5v7h-7"/></symbol>
+    <symbol id="i-contrast" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17Z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-gauge" viewBox="0 0 24 24"><path d="M4 18a9 9 0 1 1 16 0"/><path d="m12 13 4-4"/><circle cx="12" cy="14" r="1.5"/></symbol>
     <symbol id="i-type" viewBox="0 0 24 24"><path d="M5 6.5v-2h14v2"/><path d="M12 4.5v15"/><path d="M9 19.5h6"/></symbol>
     <symbol id="i-radius" viewBox="0 0 24 24"><path d="M4 20V10a6 6 0 0 1 6-6h10"/><path d="M4 20h.01"/></symbol>
     <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 13 9 5 9-5"/><path d="m3 17 9 5 9-5"/></symbol>
@@ -80,8 +84,8 @@
       <div class="brand">
         <span class="brand-mark"><svg class="icon"><use href="#i-logo"/></svg></span>
         <span class="brand-text">Deletions<span class="brand-sub">Control room</span></span>
-        <span class="brand-badge">v1.1</span>
-        <button class="icon-btn only-mobile drawer-close" id="drawer-close" type="button" aria-label="Close navigation">
+        <span class="brand-badge">v1.4</span>
+        <button class="icon-btn only-mobile drawer-close" id="sidebar-close" type="button" aria-label="Close navigation">
           <svg class="icon"><use href="#i-close"/></svg>
         </button>
       </div>
@@ -92,6 +96,7 @@
         <a href="#pipeline" class="nav-link" data-view="pipeline"><svg class="icon"><use href="#i-activity"/></svg><span>Live pipeline</span><span class="nav-dot" id="nav-live-dot" hidden></span></a>
         <a href="#alerts" class="nav-link" data-view="alerts"><svg class="icon"><use href="#i-alert"/></svg><span>Alerts</span><span class="nav-count" id="nav-alert-count">0</span></a>
         <p class="nav-section">App</p>
+        <a href="#builder" class="nav-link" data-view="builder"><svg class="icon"><use href="#i-sliders"/></svg><span>Rules builder</span></a>
         <a href="#features" class="nav-link" data-view="features"><svg class="icon"><use href="#i-grid"/></svg><span>Features</span></a>
         <a href="#account" class="nav-link" data-view="account"><svg class="icon"><use href="#i-user"/></svg><span>Account</span></a>
         <a href="#docs" class="nav-link" data-view="docs"><svg class="icon"><use href="#i-book"/></svg><span>Docs</span></a>
@@ -265,7 +270,9 @@
             <div class="toolbar-group">
               <button class="btn primary" id="demo-toggle" type="button"><svg class="icon"><use href="#i-play"/></svg><span>Start</span></button>
               <button class="btn" id="demo-step" type="button"><svg class="icon"><use href="#i-step"/></svg>Step</button>
+              <button class="btn" id="demo-finish" type="button"><svg class="icon"><use href="#i-zap"/></svg>Finish</button>
               <button class="btn" id="demo-reset" type="button"><svg class="icon"><use href="#i-reset"/></svg>Reset</button>
+              <button class="btn ghost" id="demo-soft-refresh" type="button" title="Re-render in place, no animation"><svg class="icon"><use href="#i-refresh"/></svg></button>
             </div>
             <div class="toolbar-group">
               <label class="field inline">
@@ -309,7 +316,17 @@
 
           <div class="two-col wide-left">
             <article class="card console-card">
-              <div class="card-head"><h2><svg class="icon"><use href="#i-code"/></svg>Console</h2><button class="btn small" type="button" id="console-clear"><svg class="icon"><use href="#i-trash"/></svg>Clear</button></div>
+              <div class="card-head">
+                <h2><svg class="icon"><use href="#i-code"/></svg>Console</h2>
+                <div class="toolbar-group">
+                  <div class="segmented compact" id="console-filter" role="group" aria-label="Console filter">
+                    <button type="button" class="seg active" data-console="all">All</button>
+                    <button type="button" class="seg" data-console="keep">Kept</button>
+                    <button type="button" class="seg" data-console="drop">Dropped</button>
+                  </div>
+                  <button class="btn small" type="button" id="console-clear"><svg class="icon"><use href="#i-trash"/></svg>Clear</button>
+                </div>
+              </div>
               <div class="console" id="console" role="log" aria-live="off" aria-label="Simulated pipeline console">
                 <p class="console-line dim">Press <strong>Start</strong> to stream the fallback records through the pipeline.</p>
               </div>
@@ -353,15 +370,28 @@
           <div class="toolbar card">
             <label class="field search">
               <svg class="icon"><use href="#i-search"/></svg>
-              <input id="alert-search" type="search" placeholder="Search page title&hellip;" autocomplete="off">
+              <input id="alert-search" type="search" placeholder="Search page, reason or rule&hellip;" autocomplete="off">
+            </label>
+            <label class="field inline">
+              <span>Min B</span>
+              <input id="alert-min-bytes" type="number" min="0" step="500" placeholder="0" inputmode="numeric">
             </label>
             <div class="segmented" id="reason-filter" role="group" aria-label="Filter by reason">
               <button type="button" class="seg active" data-reason="all">All</button>
               <button type="button" class="seg" data-reason="big-deletion">Big deletion</button>
               <button type="button" class="seg" data-reason="page-blanked">Blanked</button>
               <button type="button" class="seg" data-reason="mass-removal">Mass removal</button>
+              <button type="button" class="seg" data-reason="custom">Custom</button>
             </div>
             <div class="toolbar-group">
+              <label class="field inline"><span>Show</span>
+                <select id="alert-page-size">
+                  <option value="10">10</option>
+                  <option value="25">25</option>
+                  <option value="50">50</option>
+                  <option value="all" selected>All</option>
+                </select>
+              </label>
               <label class="field inline"><span>Sort</span>
                 <select id="alert-sort">
                   <option value="time">Newest</option>
@@ -388,6 +418,84 @@
           </article>
         </section>
 
+        <!-- ============================ BUILDER ============================ -->
+        <section class="view" id="view-builder" aria-labelledby="h-builder" hidden>
+          <div class="view-head">
+            <div>
+              <h1 id="h-builder">Rules builder</h1>
+              <p class="view-sub">Tune the alert threshold, add your own rules and test any record against every rule. Everything applies live to the simulator and is saved locally.</p>
+            </div>
+            <span class="chip" id="builder-rule-count">3 rules</span>
+          </div>
+
+          <article class="card">
+            <div class="card-head"><h2><svg class="icon"><use href="#i-gauge"/></svg>Threshold presets</h2><span class="chip">current: <span id="builder-threshold-label">5000 B</span></span></div>
+            <p class="card-sub">The big-deletion cutoff. A lower value catches more vandalism but keeps more noise; a higher value is quieter. Pick a preset or fine-tune it in Account.</p>
+            <div class="preset-grid" id="builder-presets">
+              <button type="button" class="preset" data-preset="2000">
+                <span class="preset-icon sensitive"><svg class="icon"><use href="#i-zap"/></svg></span>
+                <strong>Sensitive</strong>
+                <small>2 000 B &middot; catches small vandalism, more noise</small>
+                <span class="preset-count" data-preset-count="2000">-</span>
+              </button>
+              <button type="button" class="preset active" data-preset="5000">
+                <span class="preset-icon balanced"><svg class="icon"><use href="#i-shield"/></svg></span>
+                <strong>Balanced</strong>
+                <small>5 000 B &middot; the assignment default</small>
+                <span class="preset-count" data-preset-count="5000">-</span>
+              </button>
+              <button type="button" class="preset" data-preset="10000">
+                <span class="preset-icon strict"><svg class="icon"><use href="#i-filter"/></svg></span>
+                <strong>Strict</strong>
+                <small>10 000 B &middot; only large deletions</small>
+                <span class="preset-count" data-preset-count="10000">-</span>
+              </button>
+            </div>
+          </article>
+
+          <div class="two-col">
+            <article class="card">
+              <div class="card-head"><h2><svg class="icon"><use href="#i-plus"/></svg>Custom rules</h2><span class="chip" id="custom-rule-count">0 custom</span></div>
+              <p class="card-sub">Your own rule, evaluated after the three built-in ones. Disable or delete it at any time.</p>
+              <div class="builder-form">
+                <label class="field"><span>Rule name</span><input id="custom-rule-name" type="text" maxlength="34" placeholder="e.g. huge-section-wipe" autocomplete="off"></label>
+                <div class="builder-form-row">
+                  <label class="field"><span>Condition</span>
+                    <select id="custom-rule-type">
+                      <option value="min-bytes">Removed at least (B)</option>
+                      <option value="min-percent">Removed at least (%)</option>
+                      <option value="blank">Page is blanked</option>
+                    </select>
+                  </label>
+                  <label class="field"><span>Value</span><input id="custom-rule-value" type="number" min="0" step="100" value="3000" inputmode="numeric"></label>
+                </div>
+                <button class="btn primary" type="button" id="custom-rule-add"><svg class="icon"><use href="#i-plus"/></svg>Add rule</button>
+              </div>
+              <div class="custom-rule-list" id="custom-rule-list"></div>
+            </article>
+
+            <article class="card">
+              <div class="card-head"><h2><svg class="icon"><use href="#i-code"/></svg>Rule test bench</h2><span class="chip" id="bench-verdict">enter sizes</span></div>
+              <p class="card-sub">Every rule is checked in priority order. The first match is the reason shown in Alerts.</p>
+              <div class="playground-inputs">
+                <label class="field"><span>oldlen (B)</span><input id="bench-oldlen" type="number" min="0" step="1" value="9000" inputmode="numeric"></label>
+                <label class="field"><span>newlen (B)</span><input id="bench-newlen" type="number" min="0" step="1" value="1500" inputmode="numeric"></label>
+              </div>
+              <ul class="rule-results" id="bench-results"></ul>
+            </article>
+          </div>
+
+          <article class="card">
+            <div class="card-head"><h2><svg class="icon"><use href="#i-layers"/></svg>Rule priority</h2><span class="chip">deterministic</span></div>
+            <ol class="priority-list">
+              <li><span class="chip big-deletion">1</span><div><strong>Big deletion</strong><small>delta &le; -threshold &mdash; the assignment rule.</small></div></li>
+              <li><span class="chip page-blanked">2</span><div><strong>Page blanked</strong><small>newlen = 0 &mdash; the page was emptied.</small></div></li>
+              <li><span class="chip mass-removal">3</span><div><strong>Mass removal</strong><small>&ge; 80 % removed and &ge; 2 000 B.</small></div></li>
+              <li><span class="chip custom">4</span><div><strong>Custom rules</strong><small>Yours, in the order you added them.</small></div></li>
+            </ol>
+          </article>
+        </section>
+
         <!-- ============================ FEATURES ============================ -->
         <section class="view" id="view-features" aria-labelledby="h-features" hidden>
           <div class="view-head">
@@ -395,7 +503,7 @@
               <h1 id="h-features">Features</h1>
               <p class="view-sub">Everything in the control room, plus what the pipeline itself does. Search to find one fast.</p>
             </div>
-            <span class="chip">v1.1</span>
+            <span class="chip">v1.1 &middot; <span id="feature-total">0</span> features</span>
           </div>
 
           <div class="toolbar card">
@@ -414,7 +522,7 @@
               <table class="table shortcuts">
                 <tbody>
                   <tr><td><kbd>Ctrl</kbd> <kbd>K</kbd> / <kbd>/</kbd></td><td>Command palette</td></tr>
-                  <tr><td><kbd>1</kbd>&hellip;<kbd>6</kbd></td><td>Switch view (Overview, Pipeline, Alerts, Features, Account, Docs)</td></tr>
+                  <tr><td><kbd>1</kbd>&hellip;<kbd>7</kbd></td><td>Switch view (Overview, Pipeline, Alerts, Builder, Features, Account, Docs)</td></tr>
                   <tr><td><kbd>T</kbd></td><td>Toggle light / dark theme</td></tr>
                   <tr><td><kbd>L</kbd> / <kbd>D</kbd></td><td>Force light / dark theme</td></tr>
                   <tr><td><kbd>P</kbd></td><td>Start / pause the live pipeline</td></tr>
@@ -438,6 +546,14 @@
               <p class="view-sub">All controls for the app. Everything is stored locally in this browser &mdash; there is no server and no sign-in.</p>
             </div>
             <span class="chip"><svg class="icon"><use href="#i-shield"/></svg>local only</span>
+          </div>
+
+          <div class="toolbar card settings-search">
+            <label class="field search">
+              <svg class="icon"><use href="#i-search"/></svg>
+              <input id="settings-search" type="search" placeholder="Find a setting&hellip;" autocomplete="off">
+            </label>
+            <span class="chip" id="settings-search-count">all settings</span>
           </div>
 
           <div class="account-grid">
@@ -495,6 +611,20 @@
                 <div class="segmented" id="density-seg" role="group" aria-label="Density">
                   <button type="button" class="seg" data-density="comfortable">Comfortable</button>
                   <button type="button" class="seg" data-density="compact">Compact</button>
+                </div>
+              </div>
+              <div class="setting">
+                <div class="setting-label"><strong><svg class="icon"><use href="#i-contrast"/></svg>Contrast</strong><small>Stronger text and borders for bright rooms or weak screens.</small></div>
+                <div class="segmented" id="contrast-seg" role="group" aria-label="Contrast">
+                  <button type="button" class="seg" data-contrast="normal">Normal</button>
+                  <button type="button" class="seg" data-contrast="high">High</button>
+                </div>
+              </div>
+              <div class="setting">
+                <div class="setting-label"><strong><svg class="icon"><use href="#i-layers"/></svg>Sidebar on desktop</strong><small>Full labels or a compact icon rail.</small></div>
+                <div class="segmented" id="sidebar-seg" role="group" aria-label="Sidebar">
+                  <button type="button" class="seg" data-sidebar="expanded">Expanded</button>
+                  <button type="button" class="seg" data-sidebar="collapsed">Icon rail</button>
                 </div>
               </div>
               <div class="setting">
@@ -558,6 +688,7 @@
                   <option value="overview">Overview</option>
                   <option value="pipeline">Live pipeline</option>
                   <option value="alerts">Alerts</option>
+                  <option value="builder">Rules builder</option>
                   <option value="features">Features</option>
                   <option value="account">Account</option>
                   <option value="docs">Docs</option>
@@ -593,6 +724,10 @@
               <div class="setting">
                 <div class="setting-label"><strong><svg class="icon"><use href="#i-arrow-down"/></svg>Auto-scroll console</strong><small>Follow the newest line while streaming.</small></div>
                 <label class="switch"><input type="checkbox" id="autoscroll-toggle" checked><span class="track"></span><span class="switch-label">Follow output</span></label>
+              </div>
+              <div class="setting">
+                <div class="setting-label"><strong><svg class="icon"><use href="#i-filter"/></svg>Show dropped records</strong><small>Print filtered-out records too, or only kept alerts.</small></div>
+                <label class="switch"><input type="checkbox" id="showdropped-toggle" checked><span class="track"></span><span class="switch-label">Show every record</span></label>
               </div>
               <div class="setting">
                 <div class="setting-label"><strong><svg class="icon"><use href="#i-clock"/></svg>24-hour clock</strong><small>Times in the console, window and topbar clock.</small></div>
@@ -711,7 +846,7 @@ spark-submit spark/wiki_deletions_stream.py \
     <button type="button" class="bottom-link active" data-view="overview"><svg class="icon"><use href="#i-home"/></svg><span>Home</span></button>
     <button type="button" class="bottom-link" data-view="pipeline"><svg class="icon"><use href="#i-activity"/></svg><span>Live</span></button>
     <button type="button" class="bottom-link" data-view="alerts"><svg class="icon"><use href="#i-alert"/></svg><span>Alerts</span></button>
-    <button type="button" class="bottom-link" data-view="features"><svg class="icon"><use href="#i-grid"/></svg><span>Features</span></button>
+    <button type="button" class="bottom-link" data-view="builder"><svg class="icon"><use href="#i-sliders"/></svg><span>Builder</span></button>
     <button type="button" class="bottom-link" data-view="account"><svg class="icon"><use href="#i-user"/></svg><span>Account</span></button>
   </nav>
 

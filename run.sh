@@ -106,7 +106,9 @@ cmd_replay() {
   mkdir -p "$RUN_DIR"
   spark-submit --master 'local[*]' --conf spark.ui.enabled=false \
     spark/wiki_deletions_stream.py --replay data/fallback_recentchanges.json | tee "$RUN_DIR/replay.out"
-  ok "replay finished (expected: 12 alerts in 5 windows)"
+  local kept
+  kept=$(python3 -c "import json; print(json.load(open('data/expected_counts.json'))['kept'])")
+  ok "replay finished (expected: $kept alerts)"
 }
 
 cmd_kafka() {
@@ -145,7 +147,7 @@ cmd_consume() {
   need_kafka
   kafka_up || die "Kafka is not running -- run: ./run.sh kafka"
   say "Consuming wiki-deletions (Ctrl+C to stop)"
-  (cd kafka && BOOTSTRAP="$KAFKA_BROKERS" ./consume.sh)
+  (cd kafka && BOOTSTRAP="$KAFKA_BROKERS" ./consume.sh "$@")
 }
 
 cmd_stream() {
@@ -163,10 +165,26 @@ cmd_nifi() {
     (cd "$NIFI_HOME" && ./bin/nifi.sh start)
     wait_for 360 nifi_up || die "NiFi did not answer at $NIFI_URL"
   fi
-  say "Deploying the flow to NiFi"
+  say "Deploying the flow to NiFi (reuses an existing flow unless --reset)"
   : "${NIFI_PASSWORD:?set NIFI_PASSWORD (and optionally NIFI_USER, default admin)}"
   python3 nifi/deploy_flow.py --url "$NIFI_URL" --user "${NIFI_USER:-admin}" \
-    --password "$NIFI_PASSWORD" --start --export nifi/wiki-deletions-flow.json
+    --password "$NIFI_PASSWORD" --start --export nifi/wiki-deletions-flow.json "$@"
+}
+
+cmd_stop() {
+  say "Stopping everything this project started"
+  local stopped=0
+  for pid in $(pgrep -f "SparkSubmi[t]" 2>/dev/null || true); do
+    kill -TERM "$pid" 2>/dev/null && { ok "stopped Spark ($pid)"; stopped=1; }
+  done
+  if [ -n "${NIFI_HOME:-}" ] && [ -x "$NIFI_HOME/bin/nifi.sh" ] && nifi_up; then
+    (cd "$NIFI_HOME" && ./bin/nifi.sh stop) >/dev/null 2>&1 && { ok "NiFi stopped"; stopped=1; } || warn "NiFi did not stop cleanly"
+  fi
+  if [ -n "${KAFKA_HOME:-}" ] && kafka_up; then
+    "$KAFKA_HOME/bin/kafka-server-stop.sh" >/dev/null 2>&1 && { ok "Kafka stop requested"; stopped=1; } || warn "Kafka did not stop cleanly"
+  fi
+  [ "$stopped" = "0" ] && ok "nothing was running"
+  return 0
 }
 
 cmd_website() {
@@ -216,11 +234,12 @@ Commands
   produce    Send the 12 sample alert messages to Kafka
   consume    Print the Kafka topic from the beginning
   stream     Run Spark Structured Streaming against Kafka
-  nifi       Deploy the NiFi template to a running NiFi and start it
+  nifi       Deploy the NiFi flow (reuses it; --reset recreates it)
   website    Serve the dashboard on http://localhost:8080
   all        test + replay  (everything that needs no services)
   full       kafka + topic + nifi + stream  (the whole pipeline)
   status     Show which tools were found and what is running
+  stop       Stop Spark, NiFi and Kafka if they are running
   clean      Remove caches, checkpoints and temporary logs
 
 Environment (all optional -- local installs are auto-detected)
@@ -239,11 +258,13 @@ case "${1:-help}" in
   produce) cmd_produce ;;
   consume) cmd_consume ;;
   stream)  shift; cmd_stream "$@" ;;
-  nifi)    cmd_nifi ;;
+  nifi)    shift; cmd_nifi "$@" ;;
+  consume) shift; cmd_consume "$@" ;;
   website) cmd_website ;;
   all)     cmd_all ;;
   full)    cmd_full ;;
   status)  cmd_status ;;
+  stop)    cmd_stop ;;
   clean)   cmd_clean ;;
   help|-h|--help) usage ;;
   *) die "unknown command '$1' -- run ./run.sh --help" ;;

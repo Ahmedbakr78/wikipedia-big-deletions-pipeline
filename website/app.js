@@ -4,6 +4,8 @@
    ========================================================================== */
 "use strict";
 
+const APP_VERSION = "1.1.0";
+
 /* --------------------------------------------------------------------------
    Helpers
    -------------------------------------------------------------------------- */
@@ -58,32 +60,52 @@ function download(filename, content, type = "application/json") {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    const area = document.createElement("textarea");
+    area.value = text;
+    document.body.appendChild(area);
+    area.select();
+    document.execCommand("copy");
+    area.remove();
+    return true;
+  }
+}
+
 /* --------------------------------------------------------------------------
    Storage + settings
    -------------------------------------------------------------------------- */
 const SETTINGS_KEY = "wiki-deletions.settings.v1";
+const SESSION_KEY = "wiki-deletions.session.v1";
 
 const DEFAULTS = {
   theme: "system",            // light | dark | system
-  accent: "violet",           // violet | blue | teal | amber | rose
+  accent: "violet",           // violet | blue | teal | amber | rose | custom
+  accentCustom: "#7c5cff",
   density: "comfortable",     // comfortable | compact
+  corners: "rounded",         // rounded | soft | sharp
+  font: "ui",                 // ui | mono
   fontScale: 100,             // 85 .. 120
   motion: true,
+  transparency: true,
   silentReload: true,
   notifications: false,
   sound: false,
+  soundVolume: 30,            // 0 .. 100
   digest: true,
-  autoStart: false,
+  autoStart: true,
   speed: 600,
   consoleLimit: 300,
-  threshold: 5000,          // big-deletion cutoff in bytes
+  threshold: 5000,            // big-deletion cutoff in bytes
   sidebarCollapsed: false,
-  contrast: "normal",        // normal | high
   defaultView: "overview",
   autoScroll: true,
-  showDropped: true,
+  clock24: true,
+  remember: true,
   confirmActions: true,
-  customRules: [],           // [{ id, name, type, value, enabled }]
   displayName: "Ahmed Abobakr",
   role: "Pipeline engineer",
 };
@@ -122,10 +144,19 @@ function applySettings() {
   root.dataset.theme = resolvedTheme();
   root.dataset.accent = settings.accent;
   root.dataset.density = settings.density;
-  root.dataset.contrast = settings.contrast;
+  root.dataset.corners = settings.corners;
+  root.dataset.font = settings.font;
+  root.dataset.transparency = settings.transparency ? "on" : "off";
   root.dataset.motion = settings.motion ? "full" : "reduced";
   root.dataset.sidebar = settings.sidebarCollapsed ? "collapsed" : "expanded";
   root.style.setProperty("--font-scale", String(settings.fontScale / 100));
+  if (settings.accent === "custom") {
+    root.style.setProperty("--accent", settings.accentCustom);
+    root.style.setProperty("--accent-strong", `color-mix(in srgb, ${settings.accentCustom} 84%, black)`);
+  } else {
+    root.style.removeProperty("--accent");
+    root.style.removeProperty("--accent-strong");
+  }
 
   const bg = getComputedStyle(root).getPropertyValue("--bg").trim();
   const meta = $('meta[name="theme-color"]');
@@ -141,27 +172,9 @@ const REASON_LABEL = {
   "big-deletion": "Big deletion",
   "page-blanked": "Page blanked",
   "mass-removal": "Mass removal",
-  "custom": "Custom rule",
 };
 
-function activeCustomRules() {
-  return (settings.customRules || []).filter((rule) => rule && rule.enabled !== false);
-}
-
-function ruleMatches(record, rule) {
-  const oldlen = toInt(record.oldlen);
-  const newlen = toInt(record.newlen);
-  if (oldlen === null || newlen === null) return false;
-  const delta = newlen - oldlen;
-  if (delta >= 0) return false;
-  const removed = -delta;
-  if (rule.type === "blank") return newlen === 0;
-  if (rule.type === "min-bytes") return removed >= Number(rule.value || 0);
-  if (rule.type === "min-percent") return oldlen > 0 && removed * 100 >= oldlen * Number(rule.value || 0);
-  return false;
-}
-
-function classify(record, threshold = RULES.threshold, customRules = activeCustomRules()) {
+function classify(record, threshold = RULES.threshold) {
   const oldlen = toInt(record.oldlen);
   const newlen = toInt(record.newlen);
   if (oldlen === null || newlen === null) return { keep: false, reason: null };
@@ -175,11 +188,6 @@ function classify(record, threshold = RULES.threshold, customRules = activeCusto
     delta <= -RULES.massMinBytes
   ) {
     return { keep: true, reason: "mass-removal" };
-  }
-  for (const rule of customRules) {
-    if (rule && rule.enabled !== false && ruleMatches(record, rule)) {
-      return { keep: true, reason: "custom", rule: rule.name };
-    }
   }
   return { keep: false, reason: null };
 }
@@ -202,7 +210,7 @@ const demo = {
   dropped: 0,
   bytes: 0,
   alerts: [],
-  reasons: { "big-deletion": 0, "page-blanked": 0, "mass-removal": 0, "custom": 0 },
+  reasons: { "big-deletion": 0, "page-blanked": 0, "mass-removal": 0 },
   windows: new Map(),
   timer: null,
   running: false,
@@ -224,7 +232,6 @@ function addRecord(record) {
   const alert = {
     title: String(record.title || "(untitled)"),
     reason: decision.reason,
-    rule: decision.rule || null,
     delta,
     removed: -delta,
     oldlen,
@@ -254,7 +261,6 @@ function addRecord(record) {
 }
 
 function appendConsole(record, decision) {
-  if (!settings.showDropped && !decision.keep) return;
   const line = document.createElement("p");
   line.className = `console-line ${decision.keep ? "keep" : "drop"}`;
   const time = timeLabel(record.timestamp);
@@ -297,6 +303,7 @@ function renderStats() {
   $("#live-kept").textContent = fmtInt(demo.kept);
   $("#live-dropped").textContent = fmtInt(demo.dropped);
   $("#live-bytes").textContent = humanBytes(demo.bytes);
+  $("#live-rate").textContent = `${demo.seen ? Math.round((demo.kept / demo.seen) * 100) : 0}%`;
 
   const total = demo.kept + demo.dropped;
   const pct = total ? Math.round((demo.kept / total) * 100) : 0;
@@ -328,6 +335,7 @@ function renderStats() {
 
   $("#nav-alert-count").textContent = fmtInt(demo.kept);
   $("#alerts-count-chip").textContent = `${fmtInt(demo.kept)} alerts`;
+  renderDiagnostics();
 }
 
 function renderChartAndWindows() {
@@ -389,25 +397,24 @@ function renderChartAndWindows() {
   }
 }
 
+let alertDir = "desc";
+
 function alertMatches(alert) {
   const query = $("#alert-search").value.trim().toLowerCase();
   const reason = $("#reason-filter .seg.active")?.dataset.reason || "all";
-  const minBytes = toInt($("#alert-min-bytes").value) || 0;
-  if (alert.removed < minBytes) return false;
   if (reason !== "all" && alert.reason !== reason) return false;
   if (!query) return true;
-  const haystack = [alert.title, alert.reason, REASON_LABEL[alert.reason], alert.rule].filter(Boolean).join(" ").toLowerCase();
+  const haystack = [alert.title, alert.reason, REASON_LABEL[alert.reason]].filter(Boolean).join(" ").toLowerCase();
   return haystack.includes(query);
 }
 
 function renderAlerts() {
   const sort = $("#alert-sort").value;
-  let rows = demo.alerts.filter(alertMatches).slice();
-  if (sort === "bytes") rows.sort((a, b) => b.removed - a.removed);
-  else if (sort === "title") rows.sort((a, b) => a.title.localeCompare(b.title));
-  else rows.reverse();
-  const pageSize = $("#alert-page-size").value;
-  if (pageSize !== "all") rows = rows.slice(0, Number(pageSize));
+  const rows = demo.alerts.filter(alertMatches).slice();
+  const dir = alertDir === "desc" ? -1 : 1;
+  if (sort === "bytes") rows.sort((a, b) => (a.removed - b.removed) * dir);
+  else if (sort === "title") rows.sort((a, b) => a.title.localeCompare(b.title) * dir);
+  else rows.sort((a, b) => (new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime()) * dir);
 
   const tbody = $("#alert-table tbody");
   tbody.replaceChildren();
@@ -415,7 +422,7 @@ function renderAlerts() {
     const tr = document.createElement("tr");
     tr.className = "empty-row";
     const td = document.createElement("td");
-    td.colSpan = 5;
+    td.colSpan = 6;
     td.textContent = demo.alerts.length ? "No alert matches the filter." : "No alerts yet. Run the live pipeline first.";
     tr.appendChild(td);
     tbody.appendChild(tr);
@@ -436,15 +443,23 @@ function renderAlerts() {
       if (text === null) {
         const chip = document.createElement("span");
         chip.className = `chip ${alert.reason}`;
-        chip.textContent = alert.reason === "custom" && alert.rule
-          ? `${REASON_LABEL.custom} · ${alert.rule}`
-          : REASON_LABEL[alert.reason] || alert.reason;
+        chip.textContent = REASON_LABEL[alert.reason] || alert.reason;
         td.appendChild(chip);
       } else {
         td.textContent = text;
       }
       tr.appendChild(td);
     }
+    const actionTd = document.createElement("td");
+    const details = document.createElement("button");
+    details.type = "button";
+    details.className = "icon-btn";
+    details.title = "Alert details";
+    details.setAttribute("aria-label", `Details for ${alert.title}`);
+    details.innerHTML = '<svg class="icon"><use href="#i-more"/></svg>';
+    details.addEventListener("click", () => openAlertDialog(alert));
+    actionTd.appendChild(details);
+    tr.appendChild(actionTd);
     tbody.appendChild(tr);
   }
 }
@@ -466,9 +481,7 @@ function renderMiniAlerts() {
     title.textContent = alert.title;
     const chip = document.createElement("span");
     chip.className = `chip ${alert.reason}`;
-    chip.textContent = alert.reason === "custom" && alert.rule
-      ? `${REASON_LABEL.custom} · ${alert.rule}`
-      : REASON_LABEL[alert.reason];
+    chip.textContent = REASON_LABEL[alert.reason];
     const meta = document.createElement("span");
     meta.className = "ma-meta";
     meta.textContent = humanBytes(alert.removed);
@@ -521,9 +534,11 @@ function updateDemoControls() {
 function startDemo() {
   if (demo.running) return;
   if (demo.index >= demo.records.length) resetDemo();
+  const speed = Number(settings.speed);
+  if (speed === 0) { completeDemo(); return; }
   demo.running = true;
   clearInterval(demo.timer);
-  demo.timer = setInterval(tick, Number(settings.speed) || 600);
+  demo.timer = setInterval(tick, speed || 600);
   updateDemoControls();
 }
 
@@ -547,6 +562,7 @@ function tick() {
   demo.index += 1;
   const decision = addRecord(record);
   appendConsole(record, decision);
+  saveSession();
   renderAll();
   if (decision.keep && settings.sound) playClick();
 }
@@ -557,6 +573,7 @@ function stepDemo() {
   demo.index += 1;
   const decision = addRecord(record);
   appendConsole(record, decision);
+  saveSession();
   renderAll();
   updateDemoControls();
 }
@@ -571,27 +588,22 @@ function completeDemo() {
     const decision = addRecord(record);
     appendConsole(record, decision);
   }
+  saveSession();
   renderAll();
   updateDemoControls();
   finishDemo();
 }
 
-function softRefresh() {
-  renderAll();
-  renderBuilder();
-  updateDemoControls();
-  toast("View refreshed in place");
-}
-
 function resetDemo() {
   pauseDemo();
+  clearSession();
   demo.index = 0;
   demo.seen = 0;
   demo.kept = 0;
   demo.dropped = 0;
   demo.bytes = 0;
   demo.alerts = [];
-  demo.reasons = { "big-deletion": 0, "page-blanked": 0, "mass-removal": 0, "custom": 0 };
+  demo.reasons = { "big-deletion": 0, "page-blanked": 0, "mass-removal": 0 };
   demo.windows = new Map();
   consoleEl.replaceChildren();
   const welcome = document.createElement("p");
@@ -616,13 +628,15 @@ function finishDemo() {
 
 let audioCtx = null;
 function playClick() {
+  const volume = Math.max(0, Math.min(100, Number(settings.soundVolume) || 0)) / 100;
+  if (!volume) return;
   try {
     audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
     const osc = audioCtx.createOscillator();
     const gain = audioCtx.createGain();
     osc.frequency.value = 880;
     gain.gain.setValueAtTime(0.0001, audioCtx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.03, audioCtx.currentTime + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.03 * volume, audioCtx.currentTime + 0.01);
     gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.08);
     osc.connect(gain).connect(audioCtx.destination);
     osc.start();
@@ -631,10 +645,34 @@ function playClick() {
 }
 
 /* --------------------------------------------------------------------------
+   Session memory -- rebuild progress by replaying records silently
+   -------------------------------------------------------------------------- */
+function saveSession() {
+  if (!settings.remember) return;
+  storageSet(SESSION_KEY, { index: demo.index, threshold: settings.threshold });
+}
+
+function restoreSession() {
+  if (!settings.remember) return;
+  const saved = storageGet(SESSION_KEY, null);
+  if (!saved || !Number.isInteger(saved.index) || saved.index <= 0) return;
+  if (Number(saved.threshold) !== Number(settings.threshold)) return;
+  const limit = Math.min(saved.index, demo.records.length);
+  for (let i = 0; i < limit; i += 1) addRecord(demo.records[i]);
+  demo.index = limit;
+  const line = document.createElement("p");
+  line.className = "console-line dim";
+  line.textContent = `Resumed the previous session at record ${limit} of ${demo.records.length}.`;
+  consoleEl.appendChild(line);
+}
+
+function clearSession() { storageRemove(SESSION_KEY); }
+
+/* --------------------------------------------------------------------------
    Views + drawer
    -------------------------------------------------------------------------- */
-const VIEWS = ["overview", "pipeline", "alerts", "builder", "features", "account", "docs"];
-const VIEW_LABEL = { overview: "Overview", pipeline: "Live pipeline", alerts: "Alerts", builder: "Rules builder", features: "Features", account: "Account", docs: "Docs" };
+const VIEWS = ["overview", "pipeline", "alerts", "features", "account", "docs"];
+const VIEW_LABEL = { overview: "Overview", pipeline: "Live pipeline", alerts: "Alerts", features: "Features", account: "Account", docs: "Docs" };
 
 function showView(id, { push = true } = {}) {
   if (!VIEWS.includes(id)) id = "overview";
@@ -644,13 +682,12 @@ function showView(id, { push = true } = {}) {
     view.classList.toggle("active", active);
   }
   for (const link of $$(".nav-link")) link.classList.toggle("active", link.dataset.view === id);
-  for (const link of $$(".mobile-nav-link")) link.classList.toggle("active", link.dataset.view === id);
+  for (const link of $$(".bottom-link")) link.classList.toggle("active", link.dataset.view === id);
   $("#crumb-current").textContent = VIEW_LABEL[id];
   document.title = `${VIEW_LABEL[id]} · Wiki Deletions Control Room`;
   if (push) history.replaceState(null, "", `#${id}`);
   closeDrawer();
   window.scrollTo({ top: 0, behavior: "instant" });
-  if (id === "builder") renderBuilder();
   if (id === "pipeline" && settings.autoStart && !demo.running && demo.index === 0) startDemo();
 }
 
@@ -678,27 +715,45 @@ function toggleTheme() {
   syncControls();
 }
 
+function setTheme(theme) {
+  settings.theme = theme;
+  saveSettings();
+  applySettings();
+  syncControls();
+}
+
+/* --------------------------------------------------------------------------
+   Sync every control with the saved settings
+   -------------------------------------------------------------------------- */
 function syncControls() {
-  // theme segment
   for (const seg of $$("#theme-seg .seg")) seg.classList.toggle("active", seg.dataset.theme === settings.theme);
-  // accent
   for (const sw of $$("#accent-swatches .swatch")) sw.classList.toggle("active", sw.dataset.accent === settings.accent);
-  // density
+  $("#accent-custom").value = settings.accentCustom;
   for (const seg of $$("#density-seg .seg")) seg.classList.toggle("active", seg.dataset.density === settings.density);
-  // inputs
+  for (const seg of $$("#corners-seg .seg")) seg.classList.toggle("active", seg.dataset.corners === settings.corners);
+  for (const seg of $$("#font-seg .seg")) seg.classList.toggle("active", seg.dataset.font === settings.font);
   $("#font-scale").value = settings.fontScale;
   $("#font-scale-label").textContent = settings.fontScale;
   $("#motion-toggle").checked = settings.motion;
+  $("#transparency-toggle").checked = settings.transparency;
   $("#silent-toggle").checked = settings.silentReload;
   $("#notify-toggle").checked = settings.notifications;
   $("#sound-toggle").checked = settings.sound;
+  $("#sound-volume").value = settings.soundVolume;
+  $("#sound-volume-label").textContent = settings.soundVolume;
   $("#digest-toggle").checked = settings.digest;
+  $("#default-view").value = settings.defaultView;
   $("#autostart-toggle").checked = settings.autoStart;
   $("#default-speed").value = String(settings.speed);
   $("#demo-speed").value = String(settings.speed);
   $("#console-limit").value = String(settings.consoleLimit);
+  $("#autoscroll-toggle").checked = settings.autoScroll;
+  $("#clock-toggle").checked = settings.clock24;
+  $("#remember-toggle").checked = settings.remember;
+  $("#confirm-toggle").checked = settings.confirmActions;
   $("#threshold-range").value = String(settings.threshold);
   $("#threshold-label").textContent = fmtInt(settings.threshold);
+  $("#alert-dir use").setAttribute("href", alertDir === "desc" ? "#i-arrow-down" : "#i-arrow-up");
   updateRuleLabels();
   updatePlayground();
   $("#profile-name").value = settings.displayName;
@@ -707,17 +762,6 @@ function syncControls() {
     .split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0].toUpperCase()).join("") || "?";
   $("#profile-avatar").textContent = initials;
   $("#avatar-btn").textContent = initials;
-  // contrast + sidebar segments
-  for (const seg of $$("#contrast-seg .seg")) seg.classList.toggle("active", seg.dataset.contrast === settings.contrast);
-  for (const seg of $$("#sidebar-seg .seg")) {
-    seg.classList.toggle("active", seg.dataset.sidebar === (settings.sidebarCollapsed ? "collapsed" : "expanded"));
-  }
-  // behaviour controls
-  $("#default-view").value = settings.defaultView;
-  $("#autoscroll-toggle").checked = settings.autoScroll;
-  $("#showdropped-toggle").checked = settings.showDropped;
-  $("#confirm-toggle").checked = settings.confirmActions;
-  renderBuilder();
 }
 
 /* --------------------------------------------------------------------------
@@ -781,189 +825,6 @@ function renderSensitivity() {
 }
 
 /* --------------------------------------------------------------------------
-   Rules builder -- presets, custom rules, test bench
-   -------------------------------------------------------------------------- */
-function setThreshold(value) {
-  const next = Number(value);
-  if (!Number.isFinite(next) || next <= 0) return;
-  settings.threshold = next;
-  applyThreshold();
-  saveSettings();
-  syncControls();
-  resetDemo();
-  toast(`Alert threshold set to ${fmtInt(settings.threshold)} B`);
-}
-
-function ruleCondition(rule) {
-  if (rule.type === "blank") return "newlen = 0";
-  if (rule.type === "min-bytes") return `removed \u2265 ${fmtInt(Number(rule.value) || 0)} B`;
-  return `removed \u2265 ${Number(rule.value) || 0}%`;
-}
-
-function newRuleId() {
-  return `rule-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
-}
-
-function renderBuilder() {
-  const thresholdLabel = $("#builder-threshold-label");
-  if (!thresholdLabel) return;
-  thresholdLabel.textContent = `${fmtInt(RULES.threshold)} B`;
-  for (const preset of $$("#builder-presets .preset")) {
-    const value = Number(preset.dataset.preset);
-    preset.classList.toggle("active", value === RULES.threshold);
-    const count = $(`[data-preset-count="${value}"]`, preset);
-    if (count) {
-      const kept = demo.records.reduce((n, record) => n + (classify(record, value).keep ? 1 : 0), 0);
-      count.textContent = `${kept} kept`;
-    }
-  }
-  $("#builder-rule-count").textContent = `${3 + activeCustomRules().length} rules`;
-  renderCustomRules();
-  renderBench();
-}
-
-function renderCustomRules() {
-  const host = $("#custom-rule-list");
-  host.replaceChildren();
-  const rules = settings.customRules || [];
-  $("#custom-rule-count").textContent = `${rules.length} custom`;
-  if (!rules.length) {
-    const p = document.createElement("p");
-    p.className = "empty-row";
-    p.textContent = "No custom rules yet -- add one above.";
-    host.appendChild(p);
-    return;
-  }
-  for (const rule of rules) {
-    const row = document.createElement("div");
-    row.className = `custom-rule${rule.enabled === false ? " off" : ""}`;
-    const body = document.createElement("div");
-    body.className = "cr-body";
-    const strong = document.createElement("strong");
-    strong.textContent = rule.name;
-    const small = document.createElement("small");
-    small.textContent = ruleCondition(rule);
-    body.append(strong, small);
-    const toggle = document.createElement("label");
-    toggle.className = "switch";
-    toggle.title = rule.enabled === false ? "Enable rule" : "Disable rule";
-    const checkbox = document.createElement("input");
-    checkbox.type = "checkbox";
-    checkbox.checked = rule.enabled !== false;
-    checkbox.addEventListener("change", () => toggleCustomRule(rule.id, checkbox.checked));
-    const track = document.createElement("span");
-    track.className = "track";
-    toggle.append(checkbox, track);
-    const del = document.createElement("button");
-    del.type = "button";
-    del.className = "icon-btn";
-    del.title = "Delete rule";
-    del.setAttribute("aria-label", `Delete rule ${rule.name}`);
-    del.innerHTML = '<svg class="icon"><use href="#i-trash"/></svg>';
-    del.addEventListener("click", () => removeCustomRule(rule.id));
-    row.append(body, toggle, del);
-    host.appendChild(row);
-  }
-}
-
-function benchRows(record) {
-  const oldlen = toInt(record.oldlen);
-  const newlen = toInt(record.newlen);
-  if (oldlen === null || newlen === null || oldlen < 0 || newlen < 0) return null;
-  const delta = newlen - oldlen;
-  const rows = [
-    { label: "Big deletion", hit: delta <= -RULES.threshold, meta: `delta \u2264 -${fmtInt(RULES.threshold)} B` },
-    { label: "Page blanked", hit: newlen === 0 && delta < 0, meta: "newlen = 0" },
-    { label: "Mass removal", hit: oldlen > 0 && newlen * 100 <= oldlen * (100 - RULES.massRatioPercent) && delta <= -RULES.massMinBytes, meta: "\u2265 80% removed & \u2265 2000 B" },
-  ];
-  for (const rule of activeCustomRules()) {
-    rows.push({ label: rule.name, hit: ruleMatches(record, rule), meta: ruleCondition(rule), custom: true });
-  }
-  return rows;
-}
-
-function renderBench() {
-  const host = $("#bench-results");
-  const verdict = $("#bench-verdict");
-  if (!host || !verdict) return;
-  host.replaceChildren();
-  const oldlen = toInt($("#bench-oldlen").value);
-  const newlen = toInt($("#bench-newlen").value);
-  if (oldlen === null || newlen === null || oldlen < 0 || newlen < 0) {
-    verdict.className = "chip";
-    verdict.textContent = "enter sizes";
-    return;
-  }
-  const record = { oldlen, newlen };
-  const decision = classify(record);
-  let firstHit = false;
-  for (const row of benchRows(record)) {
-    const li = document.createElement("li");
-    if (row.hit && !firstHit) { li.className = "hit"; firstHit = true; }
-    const icon = document.createElement("span");
-    icon.className = "rr-icon";
-    icon.innerHTML = `<svg class="icon"><use href="#${row.hit ? "i-check" : "i-close"}"/></svg>`;
-    const label = document.createElement("span");
-    label.textContent = row.label;
-    const meta = document.createElement("span");
-    meta.className = "rr-meta";
-    meta.textContent = row.meta;
-    li.append(icon, label, meta);
-    host.appendChild(li);
-  }
-  verdict.className = `chip${decision.keep ? ` ${decision.reason}` : ""}`;
-  verdict.textContent = decision.keep
-    ? `keep \u00b7 ${decision.reason === "custom" ? decision.rule : REASON_LABEL[decision.reason]}`
-    : "drop";
-}
-
-function addCustomRule() {
-  const nameInput = $("#custom-rule-name");
-  const type = $("#custom-rule-type").value;
-  const value = toInt($("#custom-rule-value").value) ?? 0;
-  const name = nameInput.value.trim() || `${type} ${value}`;
-  if (type !== "blank" && value <= 0) { toast("Enter a value greater than 0"); return; }
-  if ((settings.customRules || []).some((rule) => rule.name.toLowerCase() === name.toLowerCase())) {
-    toast("A rule with that name already exists");
-    return;
-  }
-  settings.customRules = [...(settings.customRules || []), { id: newRuleId(), name, type, value, enabled: true }];
-  saveSettings();
-  nameInput.value = "";
-  syncControls();
-  resetDemo();
-  toast(`Rule "${name}" added`);
-}
-
-function removeCustomRule(id) {
-  settings.customRules = (settings.customRules || []).filter((rule) => rule.id !== id);
-  saveSettings();
-  syncControls();
-  resetDemo();
-  toast("Rule deleted");
-}
-
-function toggleCustomRule(id, enabled) {
-  settings.customRules = (settings.customRules || []).map((rule) =>
-    rule.id === id ? { ...rule, enabled } : rule);
-  saveSettings();
-  syncControls();
-  resetDemo();
-}
-
-function filterSettings(query) {
-  const q = query.trim().toLowerCase();
-  const nodes = $$("#view-account .setting");
-  let shown = 0;
-  for (const node of nodes) {
-    const match = !q || node.textContent.toLowerCase().includes(q);
-    node.hidden = !match;
-    if (match) shown += 1;
-  }
-  $("#settings-search-count").textContent = q ? `${shown} of ${nodes.length} settings` : "all settings";
-}
-
-/* --------------------------------------------------------------------------
    Features
    -------------------------------------------------------------------------- */
 const FEATURES = [
@@ -987,38 +848,34 @@ const FEATURES = [
       { icon: "#i-check", title: "Absolute threshold", desc: "delta <= -5 000 B -- the assignment rule, inclusive at the boundary." },
       { icon: "#i-check", title: "Page blanked", desc: "newlen = 0 catches a fully emptied page even when it was small." },
       { icon: "#i-check", title: "Mass removal", desc: ">= 80 % removed and >= 2 000 B catches targeted vandalism." },
-      { icon: "#i-sliders", title: "Configurable", desc: "The threshold is a CLI option (--threshold) and a NiFi property." },
+      { icon: "#i-sliders", title: "Configurable", desc: "The threshold is a CLI option (--threshold) and a NiFi property, and a slider here." },
       { icon: "#i-clock", title: "Deterministic priority", desc: "big-deletion > page-blanked > mass-removal, in NiFi and Spark alike." },
     ],
   },
   {
-    title: "This dashboard", icon: "#i-grid",
+    title: "The control room", icon: "#i-grid",
     items: [
-      { icon: "#i-sun", title: "Light, dark and system themes", desc: "Every colour is a token; the theme follows the OS unless you choose one." },
-      { icon: "#i-palette", title: "Five accent colours", desc: "Violet, blue, teal, amber and rose, applied live." },
-      { icon: "#i-sliders", title: "Density and font scale", desc: "Compact layout and 85-120 % text size for your screen." },
+      { icon: "#i-sun", title: "Light, dark, system", desc: "Every colour is a token; the theme follows the OS unless you choose one." },
+      { icon: "#i-sparkles", title: "Quick presets", desc: "Midnight, ocean, paper and sunset set theme and accent in one click." },
+      { icon: "#i-palette", title: "Five accents + custom", desc: "Violet, blue, teal, amber, rose -- or any colour you pick." },
+      { icon: "#i-radius", title: "Corners and fonts", desc: "Rounded, soft or sharp corners; interface or monospace; 85-120 % text size." },
+      { icon: "#i-layers", title: "Density and transparency", desc: "Comfortable or compact layout, frosted glass on or off." },
       { icon: "#i-zap", title: "Silent reload", desc: "Data updates in place -- no flicker, no entrance animations, no layout jump." },
       { icon: "#i-keyboard", title: "Command palette", desc: "Ctrl K or / to jump anywhere and run actions." },
-      { icon: "#i-code", title: "Keyboard shortcuts", desc: "1-6 switch views, T toggles theme, P starts the pipeline." },
-      { icon: "#i-play", title: "Live simulator", desc: "Start, pause, step, reset and four speeds, replaying the fallback data." },
+      { icon: "#i-code", title: "Keyboard shortcuts", desc: "1-6 views, T theme, P pipeline, S step, [ sidebar, M motion." },
+      { icon: "#i-play", title: "Live simulator", desc: "Start, pause, step and reset, replaying the fallback at six speeds." },
       { icon: "#i-sliders", title: "Rules playground", desc: "Type oldlen and newlen and see instantly which rule fires and why." },
       { icon: "#i-filter", title: "Configurable threshold", desc: "Move the big-deletion cutoff from 1 000 to 20 000 B and watch the demo re-classify." },
       { icon: "#i-sort", title: "Threshold sensitivity", desc: "See how many records each threshold would keep, to justify the choice." },
-      { icon: "#i-chevron", title: "Collapsible sidebar", desc: "Desktop sidebar folds to an icon rail; on mobile it is a drawer." },
-      { icon: "#i-window", title: "Per-window charts", desc: "Bytes removed per window as a bar chart plus a summary table." },
-      { icon: "#i-alert", title: "Alerts explorer", desc: "Search, filter by reason, sort and inspect every kept record." },
-      { icon: "#i-download", title: "Export", desc: "Alerts as JSON or CSV; settings as a backup file; import them back." },
-      { icon: "#i-user", title: "Account controls", desc: "Profile, appearance, notifications, behaviour, backup and reset." },
-      { icon: "#i-monitor", title: "Mobile ready", desc: "The sidebar becomes a drawer, tables scroll, everything fits a phone." },
-      { icon: "#i-mobile", title: "Mobile bottom navigation", desc: "Five primary destinations stay within thumb reach on small screens." },
-      { icon: "#i-plus", title: "Rules builder", desc: "Add your own alert rules -- minimum bytes, minimum percentage or blanked pages -- and delete or disable them at any time." },
-      { icon: "#i-gauge", title: "Threshold presets", desc: "Sensitive, balanced and strict presets, each showing how many fallback records it would keep." },
-      { icon: "#i-code", title: "Rule test bench", desc: "Type any oldlen/newlen pair and see every rule checked in priority order with the exact reason." },
-      { icon: "#i-contrast", title: "High contrast mode", desc: "A stronger light and dark palette for bright rooms and weak screens." },
-      { icon: "#i-filter", title: "Console filters", desc: "Show all, kept or dropped lines; control auto-scroll and whether dropped records print at all." },
-      { icon: "#i-search", title: "Settings search", desc: "Find any setting in Account instantly instead of scrolling." },
-      { icon: "#i-layers", title: "Default view", desc: "Choose where the app opens when there is no link hash." },
-      { icon: "#i-alert", title: "Alert explorer upgrades", desc: "Minimum removed bytes, page size, expandable counts and a custom-reason filter." },
+      { icon: "#i-clock", title: "UTC clock", desc: "A 24-hour or 12-hour UTC clock in the topbar." },
+      { icon: "#i-alert", title: "Alerts explorer", desc: "Search, filter by reason, sort any direction and open every alert in a details dialog." },
+      { icon: "#i-download", title: "Export", desc: "Alerts as JSON or CSV; settings or a full backup; import them back." },
+      { icon: "#i-save", title: "Remember last session", desc: "Reopen the page and the demo resumes exactly where it stopped." },
+      { icon: "#i-eye", title: "Console autoscroll", desc: "Follow the newest line while streaming -- or freeze the view." },
+      { icon: "#i-volume", title: "Sound with volume", desc: "A tiny click on kept alerts, with its own volume slider." },
+      { icon: "#i-mobile", title: "Mobile ready", desc: "The sidebar becomes a drawer and a bottom nav appears below 960 px." },
+      { icon: "#i-info", title: "Diagnostics", desc: "Version, storage used, demo records, alerts, theme and speed, one copy button." },
+      { icon: "#i-download", title: "Installable", desc: "Install the control room as an app from the browser (PWA manifest)." },
       { icon: "#i-shield", title: "No trackers", desc: "No external assets, fonts, analytics or network calls -- works offline." },
     ],
   },
@@ -1034,10 +891,18 @@ const FEATURES = [
   },
 ];
 
-function renderFeatures() {
+function renderFeatures(query = "") {
+  const q = query.trim().toLowerCase();
   const host = $("#feature-groups");
   host.replaceChildren();
+  let shown = 0;
+  let total = 0;
   for (const group of FEATURES) {
+    total += group.items.length;
+    const items = group.items.filter(
+      (item) => !q || `${item.title} ${item.desc}`.toLowerCase().includes(q));
+    shown += items.length;
+    if (!items.length) continue;
     const card = document.createElement("article");
     card.className = "card feature-card";
     const head = document.createElement("div");
@@ -1054,10 +919,10 @@ function renderFeatures() {
     h2.append(iconWrap, document.createTextNode(group.title));
     const count = document.createElement("span");
     count.className = "chip";
-    count.textContent = `${group.items.length} items`;
+    count.textContent = `${items.length} items`;
     head.append(h2, count);
     card.appendChild(head);
-    for (const item of group.items) {
+    for (const item of items) {
       const row = document.createElement("div");
       row.className = "feature";
       const check = document.createElementNS("http://www.w3.org/2000/svg", "svg");
@@ -1076,7 +941,57 @@ function renderFeatures() {
     }
     host.appendChild(card);
   }
-  $("#feature-total").textContent = fmtInt(FEATURES.reduce((n, group) => n + group.items.length, 0));
+  if (!shown) {
+    const p = document.createElement("p");
+    p.className = "empty-row";
+    p.textContent = "No feature matches that search.";
+    host.appendChild(p);
+  }
+  $("#feature-count").textContent = q ? `${shown} of ${total} features` : `${total} features`;
+}
+
+/* --------------------------------------------------------------------------
+   Alert details dialog
+   -------------------------------------------------------------------------- */
+let dialogAlert = null;
+
+function openAlertDialog(alert) {
+  dialogAlert = alert;
+  $("#alert-dialog-title").textContent = alert.title;
+  const body = $("#alert-dialog-body");
+  body.replaceChildren();
+  const list = document.createElement("dl");
+  list.className = "about-list";
+  const rows = [
+    ["Reason", REASON_LABEL[alert.reason] || alert.reason],
+    ["Window", alert.window ? windowLabel(alert.window) : "-"],
+    ["Timestamp", alert.timestamp || "-"],
+    ["Old size", `${fmtInt(alert.oldlen)} B`],
+    ["New size", `${fmtInt(alert.newlen)} B`],
+    ["Delta", `${alert.delta > 0 ? "+" : ""}${fmtInt(alert.delta)} B`],
+    ["Bytes removed", humanBytes(alert.removed)],
+  ];
+  for (const [key, value] of rows) {
+    const div = document.createElement("div");
+    const dt = document.createElement("dt");
+    dt.textContent = key;
+    const dd = document.createElement("dd");
+    dd.textContent = value;
+    div.append(dt, dd);
+    list.appendChild(div);
+  }
+  body.appendChild(list);
+  const dialog = $("#alert-dialog");
+  if (!dialog.open) {
+    if (typeof dialog.showModal === "function") dialog.showModal();
+    else dialog.setAttribute("open", "");
+  }
+}
+
+function closeAlertDialog() {
+  const dialog = $("#alert-dialog");
+  if (typeof dialog.close === "function") dialog.close();
+  else dialog.removeAttribute("open");
 }
 
 /* --------------------------------------------------------------------------
@@ -1084,20 +999,24 @@ function renderFeatures() {
    -------------------------------------------------------------------------- */
 const COMMANDS = [
   ...VIEWS.map((view, index) => ({
-    label: `Go to ${VIEW_LABEL[view]}`, hint: String(index + 1), icon: ["#i-home", "#i-activity", "#i-alert", "#i-sliders", "#i-grid", "#i-user", "#i-book"][index],
+    label: `Go to ${VIEW_LABEL[view]}`, hint: String(index + 1), icon: ["#i-home", "#i-activity", "#i-alert", "#i-grid", "#i-user", "#i-book"][index],
     run: () => showView(view),
   })),
   { label: "Toggle light / dark theme", hint: "T", icon: "#i-sun", run: () => toggleTheme() },
-  { label: "Toggle high contrast", icon: "#i-contrast", run: () => {
-    settings.contrast = settings.contrast === "high" ? "normal" : "high";
-    saveSettings(); applySettings(); syncControls();
-  } },
+  { label: "Force light theme", hint: "L", icon: "#i-sun", run: () => setTheme("light") },
+  { label: "Force dark theme", hint: "D", icon: "#i-moon", run: () => setTheme("dark") },
   { label: "Start / pause the live pipeline", hint: "P", icon: "#i-play", run: () => { showView("pipeline"); toggleDemo(); } },
   { label: "Step one record", hint: "S", icon: "#i-step", run: () => { showView("pipeline"); stepDemo(); } },
-  { label: "Finish the demo instantly", hint: "F", icon: "#i-zap", run: () => { showView("pipeline"); completeDemo(); } },
   { label: "Reset the demo", hint: "Shift R", icon: "#i-reset", run: () => resetDemo() },
+  { label: "Toggle animations", hint: "M", icon: "#i-zap", run: () => {
+    settings.motion = !settings.motion; saveSettings(); applySettings(); syncControls();
+  } },
+  { label: "Collapse / expand the sidebar", hint: "[", icon: "#i-chevron", run: () => {
+    settings.sidebarCollapsed = !settings.sidebarCollapsed; saveSettings(); applySettings(); syncControls();
+  } },
   { label: "Export settings", icon: "#i-download", run: () => exportSettings() },
   { label: "Export alerts as JSON", icon: "#i-download", run: () => exportAlerts("json") },
+  { label: "Copy diagnostics", icon: "#i-copy", run: () => copyDiagnostics() },
   { label: "Clear local data", icon: "#i-trash", run: () => clearLocalData() },
 ];
 
@@ -1208,21 +1127,37 @@ function exportAlerts(format) {
   toast("Alerts exported");
 }
 
+function exportBackup() {
+  const payload = {
+    app: "Wiki Deletions Control Room",
+    version: APP_VERSION,
+    exported_at: new Date().toISOString(),
+    settings,
+    alerts: demo.alerts.map(({ title, reason, oldlen, newlen, removed, timestamp, window }) =>
+      ({ title, reason, oldlen, newlen, removed_bytes: removed, timestamp, window })),
+  };
+  download("wiki-deletions-backup.json", JSON.stringify(payload, null, 2));
+  toast("Full backup exported");
+}
+
 function importSettings(file) {
   const reader = new FileReader();
   reader.onload = () => {
     try {
       const data = JSON.parse(String(reader.result));
       if (!data || typeof data !== "object") throw new Error("not an object");
+      const source = data.settings && typeof data.settings === "object" ? data.settings : data;
       const next = { ...DEFAULTS };
-      for (const key of Object.keys(DEFAULTS)) if (key in data) next[key] = data[key];
+      for (const key of Object.keys(DEFAULTS)) if (key in source) next[key] = source[key];
       settings = next;
       saveSettings();
       applySettings();
       applyThreshold();
       syncControls();
       resetDemo();
-      toast("Settings imported");
+      toast(Array.isArray(data.alerts) && data.alerts.length
+        ? `Settings imported (${data.alerts.length} saved alerts were not restored)`
+        : "Settings imported");
     } catch {
       toast("That file is not a settings backup");
     }
@@ -1248,6 +1183,7 @@ function resetSettings() {
 function clearLocalData() {
   if (!confirmAction("Clear settings and the current demo from this browser?")) return;
   storageRemove(SETTINGS_KEY);
+  storageRemove(SESSION_KEY);
   settings = { ...DEFAULTS };
   applySettings();
   applyThreshold();
@@ -1255,6 +1191,81 @@ function clearLocalData() {
   resetDemo();
   toast("Local data cleared");
 }
+
+function clearAlerts() {
+  if (!demo.alerts.length) { toast("No alerts to clear"); return; }
+  if (!confirmAction("Clear all collected alerts?")) return;
+  demo.alerts = [];
+  demo.kept = 0;
+  demo.bytes = 0;
+  demo.reasons = { "big-deletion": 0, "page-blanked": 0, "mass-removal": 0 };
+  demo.windows = new Map();
+  renderAll();
+  saveSession();
+  toast("Alerts cleared");
+}
+
+/* --------------------------------------------------------------------------
+   Diagnostics
+   -------------------------------------------------------------------------- */
+function storageBytes() {
+  let total = 0;
+  try {
+    for (let i = 0; i < localStorage.length; i += 1) {
+      const key = localStorage.key(i) || "";
+      total += (key.length + (localStorage.getItem(key) || "").length) * 2;
+    }
+  } catch { /* private mode */ }
+  return total;
+}
+
+function renderDiagnostics() {
+  const version = $("#diag-version");
+  if (!version) return;
+  version.textContent = APP_VERSION;
+  $("#diag-storage").textContent = humanBytes(storageBytes());
+  $("#diag-records").textContent = fmtInt(demo.records.length);
+  $("#diag-alerts").textContent = fmtInt(demo.alerts.length);
+  $("#diag-theme").textContent = resolvedTheme();
+  $("#diag-speed").textContent = Number(settings.speed) === 0 ? "instant" : `${settings.speed} ms`;
+}
+
+function diagnosticsText() {
+  return [
+    `App: Wiki Deletions Control Room ${APP_VERSION}`,
+    `Theme: ${resolvedTheme()} · accent: ${settings.accent} · density: ${settings.density}`,
+    `Speed: ${Number(settings.speed) === 0 ? "instant" : `${settings.speed} ms`} · threshold: ${settings.threshold} B`,
+    `Demo records: ${demo.records.length} · collected alerts: ${demo.alerts.length}`,
+    `Storage used: ${humanBytes(storageBytes())}`,
+    "Privacy: aggregates only, no handles, no telemetry",
+  ].join("\n");
+}
+
+async function copyDiagnostics() {
+  await copyText(diagnosticsText());
+  toast("Diagnostics copied");
+}
+
+/* --------------------------------------------------------------------------
+   UTC clock
+   -------------------------------------------------------------------------- */
+function updateClock() {
+  const node = $("#utc-clock");
+  if (!node) return;
+  const now = new Date();
+  const minutes = String(now.getUTCMinutes()).padStart(2, "0");
+  if (settings.clock24) {
+    node.textContent = `${String(now.getUTCHours()).padStart(2, "0")}:${minutes} UTC`;
+  } else {
+    const hour = now.getUTCHours() % 12 || 12;
+    node.textContent = `${hour}:${minutes} ${now.getUTCHours() < 12 ? "AM" : "PM"} UTC`;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Install prompt
+   -------------------------------------------------------------------------- */
+let installPrompt = null;
 
 /* --------------------------------------------------------------------------
    Events
@@ -1264,13 +1275,13 @@ function bindEvents() {
   for (const link of $$(".nav-link")) {
     link.addEventListener("click", (event) => { event.preventDefault(); showView(link.dataset.view); });
   }
+  for (const link of $$(".bottom-link")) {
+    link.addEventListener("click", () => showView(link.dataset.view));
+  }
   for (const button of $$("[data-goto]")) {
     button.addEventListener("click", () => showView(button.dataset.goto));
   }
-  for (const button of $$(".mobile-nav-link")) {
-    button.addEventListener("click", () => showView(button.dataset.view));
-  }
-  $("#sidebar-close").addEventListener("click", closeDrawer);
+  $("#drawer-close").addEventListener("click", closeDrawer);
   $("#menu-btn").addEventListener("click", () => $("#sidebar").classList.contains("open") ? closeDrawer() : openDrawer());
   $("#overlay").addEventListener("click", closeDrawer);
 
@@ -1278,65 +1289,46 @@ function bindEvents() {
   $("#theme-toggle").addEventListener("click", toggleTheme);
   $("#sidebar-theme").addEventListener("click", toggleTheme);
   $("#avatar-btn").addEventListener("click", () => showView("account"));
-  darkQuery.addEventListener("change", () => { if (settings.theme === "system") { applySettings(); } });
-
-  // demo
-  $("#demo-toggle").addEventListener("click", toggleDemo);
-  $("#demo-step").addEventListener("click", stepDemo);
-  $("#demo-finish").addEventListener("click", completeDemo);
-  $("#demo-reset").addEventListener("click", resetDemo);
-  $("#demo-soft-refresh").addEventListener("click", softRefresh);
-  $("#demo-speed").addEventListener("change", (event) => {
-    settings.speed = Number(event.target.value);
-    saveSettings();
-    $("#default-speed").value = String(settings.speed);
-    if (demo.running) { clearInterval(demo.timer); demo.timer = setInterval(tick, settings.speed); }
-  });
-  $("#console-clear").addEventListener("click", () => consoleEl.replaceChildren());
-  for (const seg of $$("#console-filter .seg")) {
-    seg.addEventListener("click", () => {
-      for (const other of $$("#console-filter .seg")) other.classList.remove("active");
-      seg.classList.add("active");
-      consoleEl.dataset.filter = seg.dataset.console;
-    });
-  }
-
-  // alerts explorer
-  $("#alert-search").addEventListener("input", renderAlerts);
-  $("#alert-sort").addEventListener("change", renderAlerts);
-  $("#alert-min-bytes").addEventListener("input", renderAlerts);
-  $("#alert-page-size").addEventListener("change", renderAlerts);
-  for (const seg of $$("#reason-filter .seg")) {
-    seg.addEventListener("click", () => {
-      for (const other of $$("#reason-filter .seg")) other.classList.remove("active");
-      seg.classList.add("active");
-      renderAlerts();
-    });
-  }
-  $("#export-json").addEventListener("click", () => exportAlerts("json"));
-  $("#export-csv").addEventListener("click", () => exportAlerts("csv"));
-  $("#alerts-export").addEventListener("click", () => exportAlerts("json"));
-
-  // appearance
+  darkQuery.addEventListener("change", () => { if (settings.theme === "system") { applySettings(); renderDiagnostics(); } });
   for (const seg of $$("#theme-seg .seg")) {
-    seg.addEventListener("click", () => { settings.theme = seg.dataset.theme; saveSettings(); applySettings(); syncControls(); });
+    seg.addEventListener("click", () => setTheme(seg.dataset.theme));
   }
-  for (const sw of $$("#accent-swatches .swatch")) {
-    sw.addEventListener("click", () => { settings.accent = sw.dataset.accent; saveSettings(); applySettings(); syncControls(); });
-  }
-  for (const seg of $$("#density-seg .seg")) {
-    seg.addEventListener("click", () => { settings.density = seg.dataset.density; saveSettings(); applySettings(); syncControls(); });
-  }
-  for (const seg of $$("#contrast-seg .seg")) {
-    seg.addEventListener("click", () => { settings.contrast = seg.dataset.contrast; saveSettings(); applySettings(); syncControls(); });
-  }
-  for (const seg of $$("#sidebar-seg .seg")) {
-    seg.addEventListener("click", () => {
-      settings.sidebarCollapsed = seg.dataset.sidebar === "collapsed";
+  for (const preset of $$("#theme-presets .preset")) {
+    preset.addEventListener("click", () => {
+      const map = {
+        midnight: { theme: "dark", accent: "violet" },
+        ocean: { theme: "dark", accent: "blue" },
+        paper: { theme: "light", accent: "teal" },
+        sunset: { theme: "light", accent: "amber" },
+      };
+      const choice = map[preset.dataset.preset];
+      if (!choice) return;
+      settings.theme = choice.theme;
+      settings.accent = choice.accent;
       saveSettings();
       applySettings();
       syncControls();
+      toast(`${preset.textContent.trim()} applied`);
     });
+  }
+  for (const sw of $$("#accent-swatches .swatch[data-accent]")) {
+    sw.addEventListener("click", () => { settings.accent = sw.dataset.accent; saveSettings(); applySettings(); syncControls(); });
+  }
+  $("#accent-custom").addEventListener("input", (event) => {
+    settings.accent = "custom";
+    settings.accentCustom = event.target.value;
+    saveSettings();
+    applySettings();
+    syncControls();
+  });
+  for (const seg of $$("#density-seg .seg")) {
+    seg.addEventListener("click", () => { settings.density = seg.dataset.density; saveSettings(); applySettings(); syncControls(); });
+  }
+  for (const seg of $$("#corners-seg .seg")) {
+    seg.addEventListener("click", () => { settings.corners = seg.dataset.corners; saveSettings(); applySettings(); syncControls(); });
+  }
+  for (const seg of $$("#font-seg .seg")) {
+    seg.addEventListener("click", () => { settings.font = seg.dataset.font; saveSettings(); applySettings(); syncControls(); });
   }
   $("#font-scale").addEventListener("input", (event) => {
     settings.fontScale = Number(event.target.value);
@@ -1345,7 +1337,10 @@ function bindEvents() {
     saveSettings();
   });
   $("#motion-toggle").addEventListener("change", (event) => { settings.motion = event.target.checked; saveSettings(); applySettings(); });
+  $("#transparency-toggle").addEventListener("change", (event) => { settings.transparency = event.target.checked; saveSettings(); applySettings(); });
   $("#silent-toggle").addEventListener("change", (event) => { settings.silentReload = event.target.checked; saveSettings(); });
+
+  // notifications
   $("#notify-toggle").addEventListener("change", async (event) => {
     settings.notifications = event.target.checked;
     if (settings.notifications && "Notification" in window && Notification.permission === "default") {
@@ -1355,30 +1350,43 @@ function bindEvents() {
     saveSettings();
   });
   $("#sound-toggle").addEventListener("change", (event) => { settings.sound = event.target.checked; saveSettings(); });
+  $("#sound-volume").addEventListener("input", (event) => {
+    settings.soundVolume = Number(event.target.value);
+    $("#sound-volume-label").textContent = settings.soundVolume;
+    saveSettings();
+  });
   $("#digest-toggle").addEventListener("change", (event) => { settings.digest = event.target.checked; saveSettings(); });
-  $("#autostart-toggle").addEventListener("change", (event) => { settings.autoStart = event.target.checked; saveSettings(); });
-  $("#default-speed").addEventListener("change", (event) => { settings.speed = Number(event.target.value); saveSettings(); $("#demo-speed").value = String(settings.speed); });
-  $("#console-limit").addEventListener("change", (event) => { settings.consoleLimit = Number(event.target.value); saveSettings(); });
-  $("#default-view").addEventListener("change", (event) => { settings.defaultView = event.target.value; saveSettings(); });
-  $("#autoscroll-toggle").addEventListener("change", (event) => { settings.autoScroll = event.target.checked; saveSettings(); });
-  $("#showdropped-toggle").addEventListener("change", (event) => { settings.showDropped = event.target.checked; saveSettings(); });
-  $("#confirm-toggle").addEventListener("change", (event) => { settings.confirmActions = event.target.checked; saveSettings(); });
-  $("#settings-search").addEventListener("input", (event) => filterSettings(event.target.value));
 
-  // rules builder
-  for (const preset of $$("#builder-presets .preset")) {
-    preset.addEventListener("click", () => setThreshold(preset.dataset.preset));
-  }
-  $("#custom-rule-add").addEventListener("click", addCustomRule);
-  $("#bench-oldlen").addEventListener("input", renderBench);
-  $("#bench-newlen").addEventListener("input", renderBench);
+  // data & behaviour
+  $("#default-view").addEventListener("change", (event) => { settings.defaultView = event.target.value; saveSettings(); });
+  $("#autostart-toggle").addEventListener("change", (event) => { settings.autoStart = event.target.checked; saveSettings(); });
+  $("#default-speed").addEventListener("change", (event) => {
+    settings.speed = Number(event.target.value);
+    saveSettings();
+    $("#demo-speed").value = String(settings.speed);
+    if (demo.running) { clearInterval(demo.timer); demo.timer = setInterval(tick, settings.speed || 600); }
+  });
+  $("#console-limit").addEventListener("change", (event) => { settings.consoleLimit = Number(event.target.value); saveSettings(); });
+  $("#autoscroll-toggle").addEventListener("change", (event) => { settings.autoScroll = event.target.checked; saveSettings(); });
+  $("#clock-toggle").addEventListener("change", (event) => { settings.clock24 = event.target.checked; saveSettings(); updateClock(); });
+  $("#remember-toggle").addEventListener("change", (event) => {
+    settings.remember = event.target.checked;
+    saveSettings();
+    if (!settings.remember) clearSession();
+  });
+  $("#confirm-toggle").addEventListener("change", (event) => { settings.confirmActions = event.target.checked; saveSettings(); });
 
   // threshold + playground
   $("#threshold-range").addEventListener("input", (event) => {
     $("#threshold-label").textContent = fmtInt(Number(event.target.value));
   });
   $("#threshold-range").addEventListener("change", (event) => {
-    setThreshold(event.target.value);
+    settings.threshold = Number(event.target.value);
+    applyThreshold();
+    saveSettings();
+    syncControls();
+    resetDemo();
+    toast(`Alert threshold set to ${fmtInt(settings.threshold)} B`);
   });
   $("#pg-oldlen").addEventListener("input", updatePlayground);
   $("#pg-newlen").addEventListener("input", updatePlayground);
@@ -1389,6 +1397,48 @@ function bindEvents() {
     syncControls();
   });
 
+  // demo
+  $("#demo-toggle").addEventListener("click", toggleDemo);
+  $("#demo-step").addEventListener("click", stepDemo);
+  $("#demo-reset").addEventListener("click", resetDemo);
+  $("#demo-speed").addEventListener("change", (event) => {
+    settings.speed = Number(event.target.value);
+    saveSettings();
+    $("#default-speed").value = String(settings.speed);
+    if (demo.running) { clearInterval(demo.timer); demo.timer = setInterval(tick, settings.speed || 600); }
+  });
+  $("#console-clear").addEventListener("click", () => consoleEl.replaceChildren());
+
+  // alerts explorer
+  $("#alert-search").addEventListener("input", renderAlerts);
+  $("#alert-sort").addEventListener("change", renderAlerts);
+  $("#alert-dir").addEventListener("click", () => {
+    alertDir = alertDir === "desc" ? "asc" : "desc";
+    $("#alert-dir use").setAttribute("href", alertDir === "desc" ? "#i-arrow-down" : "#i-arrow-up");
+    renderAlerts();
+  });
+  for (const seg of $$("#reason-filter .seg")) {
+    seg.addEventListener("click", () => {
+      for (const other of $$("#reason-filter .seg")) other.classList.remove("active");
+      seg.classList.add("active");
+      renderAlerts();
+    });
+  }
+  $("#export-json").addEventListener("click", () => exportAlerts("json"));
+  $("#export-csv").addEventListener("click", () => exportAlerts("csv"));
+  $("#alerts-export").addEventListener("click", () => exportAlerts("json"));
+  $("#alerts-clear").addEventListener("click", clearAlerts);
+  for (const node of $$("[data-close-dialog]")) node.addEventListener("click", closeAlertDialog);
+  $("#alert-dialog-copy").addEventListener("click", async () => {
+    if (!dialogAlert) return;
+    const { title, reason, oldlen, newlen, removed, timestamp, window } = dialogAlert;
+    await copyText(JSON.stringify({ title, reason, oldlen, newlen, removed_bytes: removed, timestamp, window }, null, 2));
+    toast("Alert JSON copied");
+  });
+
+  // features
+  $("#feature-search").addEventListener("input", (event) => renderFeatures(event.target.value));
+
   // profile
   $("#profile-name").addEventListener("input", (event) => { settings.displayName = event.target.value; saveSettings(); syncControls(); });
   $("#profile-role").addEventListener("input", (event) => { settings.role = event.target.value; saveSettings(); });
@@ -1397,24 +1447,30 @@ function bindEvents() {
   $("#settings-export").addEventListener("click", exportSettings);
   $("#settings-import-btn").addEventListener("click", () => $("#settings-import").click());
   $("#settings-import").addEventListener("change", (event) => { const file = event.target.files[0]; if (file) importSettings(file); event.target.value = ""; });
+  $("#backup-export").addEventListener("click", exportBackup);
   $("#reset-settings").addEventListener("click", resetSettings);
   $("#clear-data").addEventListener("click", clearLocalData);
+  $("#copy-diagnostics").addEventListener("click", copyDiagnostics);
+
+  // install
+  window.addEventListener("beforeinstallprompt", (event) => {
+    event.preventDefault();
+    installPrompt = event;
+    $("#install-btn").hidden = false;
+  });
+  $("#install-btn").addEventListener("click", async () => {
+    if (!installPrompt) return;
+    installPrompt.prompt();
+    await installPrompt.userChoice;
+    installPrompt = null;
+    $("#install-btn").hidden = true;
+  });
 
   // copy buttons in docs
   for (const button of $$("[data-copy]")) {
     button.addEventListener("click", async () => {
-      try {
-        await navigator.clipboard.writeText(button.dataset.copy);
-        toast("Copied to clipboard");
-      } catch {
-        const area = document.createElement("textarea");
-        area.value = button.dataset.copy;
-        document.body.appendChild(area);
-        area.select();
-        document.execCommand("copy");
-        area.remove();
-        toast("Copied to clipboard");
-      }
+      await copyText(button.dataset.copy);
+      toast("Copied to clipboard");
     });
   }
 
@@ -1432,20 +1488,34 @@ function bindEvents() {
   document.addEventListener("keydown", (event) => {
     const typing = event.target.matches("input, textarea, select") || event.target.isContentEditable;
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") { event.preventDefault(); openPalette(); return; }
-    if (event.key === "Escape") { closePalette(); closeDrawer(); return; }
+    if (event.key === "Escape") { closePalette(); closeDrawer(); closeAlertDialog(); return; }
     if (typing) return;
     const key = event.key;
+    const k = key.toLowerCase();
     if (key === "/") { event.preventDefault(); openPalette(); }
-    else if (key.toLowerCase() === "t") toggleTheme();
-    else if (key.toLowerCase() === "p") toggleDemo();
-    else if (key.toLowerCase() === "s") stepDemo();
-    else if (key.toLowerCase() === "f") completeDemo();
+    else if (k === "t") toggleTheme();
+    else if (k === "l") setTheme("light");
+    else if (k === "d") setTheme("dark");
+    else if (k === "p") toggleDemo();
+    else if (k === "s") stepDemo();
     else if (key === "R") resetDemo();
+    else if (key === "[") {
+      settings.sidebarCollapsed = !settings.sidebarCollapsed;
+      saveSettings(); applySettings(); syncControls();
+    }
+    else if (k === "m") {
+      settings.motion = !settings.motion;
+      saveSettings(); applySettings(); syncControls();
+    }
     else if (key === "?") showView("features");
-    else if (/^[1-7]$/.test(key)) showView(VIEWS[Number(key) - 1]);
+    else if (/^[1-6]$/.test(key)) showView(VIEWS[Number(key) - 1]);
   });
 
   window.addEventListener("resize", () => { if (window.innerWidth > 960) closeDrawer(); }, { passive: true });
+
+  // clock
+  updateClock();
+  setInterval(updateClock, 15000);
 }
 
 /* --------------------------------------------------------------------------
@@ -1458,6 +1528,7 @@ function init() {
   bindEvents();
   renderFeatures();
   renderOverviewStats();
+  restoreSession();
   showView(location.hash ? location.hash.slice(1) : settings.defaultView, { push: false });
   renderAll();
   updateDemoControls();

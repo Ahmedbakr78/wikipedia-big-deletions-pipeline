@@ -124,6 +124,7 @@ Prerequisites: JDK 21, NiFi 1.28.1, one Kafka broker, Spark 3.5.1, Python 3.
 ./run.sh consume    # check what NiFi published
 ./run.sh stream     # Spark Structured Streaming
 ./run.sh website    # the dashboard on http://localhost:8080
+./run.sh stop       # stop Spark, NiFi and Kafka
 ```
 
 `./run.sh --help` lists every command and the environment variables.
