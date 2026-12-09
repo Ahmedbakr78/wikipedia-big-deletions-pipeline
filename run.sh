@@ -208,6 +208,83 @@ cmd_logs() {
   tail -n 60 "$RUN_DIR/$file.out"
 }
 
+cmd_topics() {
+  need_kafka
+  kafka_up || die "Kafka is not running -- run: ./run.sh kafka"
+  kafka-topics.sh --bootstrap-server "$KAFKA_BROKERS" --list
+}
+
+cmd_reset_topic() {
+  need_kafka
+  kafka_up || die "Kafka is not running -- run: ./run.sh kafka"
+  say "Resetting the wiki-deletions topic"
+  kafka-topics.sh --bootstrap-server "$KAFKA_BROKERS" --delete --topic wiki-deletions >/dev/null 2>&1 || true
+  local i
+  for i in $(seq 1 30); do
+    kafka-topics.sh --bootstrap-server "$KAFKA_BROKERS" --list 2>/dev/null | grep -qx wiki-deletions || break
+    sleep 1
+  done
+  (cd kafka && BOOTSTRAP="$KAFKA_BROKERS" ./create-topics.sh >/dev/null)
+  ok "topic recreated and empty (deletion completed after ~${i}s)"
+}
+
+cmd_spark_reset() {
+  say "Removing Spark checkpoints"
+  rm -rf checkpoints "$RUN_DIR/checkpoints"
+  ok "checkpoints removed -- the next stream starts from --starting-offsets"
+}
+
+cmd_nifi_admin() {
+  need_java
+  detect_nifi_url
+  nifi_up || die "NiFi is not running -- run: ./run.sh nifi"
+  : "${NIFI_PASSWORD:?set NIFI_PASSWORD (and optionally NIFI_USER, default admin)}"
+  python3 nifi/deploy_flow.py --url "$NIFI_URL" --user "${NIFI_USER:-admin}" \
+    --password "$NIFI_PASSWORD" "$@"
+}
+
+cmd_open() {
+  local target="${1:-files}"
+  detect_nifi_url
+  local url
+  case "$target" in
+    files|links) url="file://$ROOT/website/files.html" ;;
+    app|dashboard) url="file://$ROOT/website/index.html" ;;
+    nifi) url="${NIFI_URL%/nifi-api}/nifi" ;;
+    spark) url="http://localhost:4040" ;;
+    github) url="https://github.com/Ahmedbakr78/wikipedia-big-deletions-pipeline" ;;
+    *) die "unknown target '$target' -- use: files, app, nifi, spark, github" ;;
+  esac
+  if have xdg-open; then
+    xdg-open "$url" >/dev/null 2>&1 &
+    ok "opened $url"
+  else
+    ok "$url"
+  fi
+}
+
+cmd_version() {
+  say "Versions"
+  [ -n "${JAVA_HOME:-}" ] && ok "Java:   $("$JAVA_HOME/bin/java" -version 2>&1 | head -1)"
+  [ -n "${SPARK_HOME:-}" ] && ok "Spark:  $(head -1 "$SPARK_HOME/RELEASE" 2>/dev/null || basename "$SPARK_HOME")"
+  [ -n "${KAFKA_HOME:-}" ] && ok "Kafka:  $(kafka-topics.sh --version 2>/dev/null | head -1)"
+  [ -n "${NIFI_HOME:-}" ] && ok "NiFi:   $(basename "$NIFI_HOME")"
+  ok "Python: $(python3 --version 2>&1)"
+  ok "Node:   $(node --version 2>/dev/null || echo 'not installed')"
+}
+
+cmd_doctor() {
+  say "Doctor"
+  detect_java
+  if [ -n "${JAVA_HOME:-}" ]; then ok "Java found: $JAVA_HOME"; else warn "Java missing (set JAVA_HOME)"; fi
+  if kafka_up; then ok "Kafka broker: $KAFKA_BROKERS"; else warn "Kafka broker not running (./run.sh kafka)"; fi
+  detect_nifi_url
+  if nifi_up; then ok "NiFi API: $NIFI_URL"; else warn "NiFi not running (./run.sh nifi)"; fi
+  if curl -s -o /dev/null -m 3 http://localhost:4040 2>/dev/null; then ok "Spark UI: http://localhost:4040"; else warn "Spark UI not running (start ./run.sh stream)"; fi
+  [ -f data/fallback_recentchanges.json ] && ok "fallback data present" || warn "fallback data missing"
+  [ -f website/index.html ] && ok "website present" || warn "website missing"
+}
+
 cmd_stop() {
   say "Stopping everything this project started"
   local stopped=0
@@ -225,8 +302,9 @@ cmd_stop() {
 }
 
 cmd_website() {
-  say "Serving the dashboard on http://localhost:8080 (Ctrl+C to stop)"
-  python3 -m http.server 8080 --directory website
+  local port="${1:-8080}"
+  say "Serving the dashboard on http://localhost:$port (Ctrl+C to stop)"
+  python3 -m http.server "$port" --directory website
 }
 
 cmd_status() {
@@ -291,14 +369,22 @@ Commands
   topic      Create the wiki-deletions topic
   produce    Send the 12 sample alert messages to Kafka
   consume    Print the Kafka topic from the beginning
+  topics     List the Kafka topics
+  reset-topic  Delete and recreate wiki-deletions (empty)
   stream     Run Spark Structured Streaming against Kafka
+  spark-reset  Remove Spark checkpoints (start from scratch)
   demo [s]   Unattended run: produce samples, stream for s seconds, show output
   logs [x]   Show the last demo console (or another .run log file)
   nifi       Deploy the NiFi flow (reuses it; --reset recreates it)
-  website    Serve the dashboard on http://localhost:8080
+  nifi-status  Show the deployed NiFi flow status
+  nifi-stop  Stop the deployed NiFi flow
+  website [port]  Serve the dashboard (default http://localhost:8080)
+  open [x]   Open a local link: files, app, nifi, spark, github
   all        test + replay  (everything that needs no services)
   full       kafka + topic + nifi + stream  (the whole pipeline)
   links      Print every local URL (dashboard, files, NiFi, Spark, Kafka)
+  version    Print the tool versions
+  doctor     Check the local setup
   status     Show which tools were found and what is running
   stop       Stop Spark, NiFi and Kafka if they are running
   clean      Remove caches, checkpoints and temporary logs
@@ -321,12 +407,20 @@ case "${1:-help}" in
   stream)  shift; cmd_stream "$@" ;;
   nifi)    shift; cmd_nifi "$@" ;;
   consume) shift; cmd_consume "$@" ;;
+  topics)  cmd_topics ;;
+  reset-topic) cmd_reset_topic ;;
+  spark-reset) cmd_spark_reset ;;
   demo)    shift; cmd_demo "$@" ;;
   logs)    shift; cmd_logs "$@" ;;
-  website) cmd_website ;;
+  website) shift; cmd_website "$@" ;;
+  open)    shift; cmd_open "$@" ;;
+  version) cmd_version ;;
+  doctor)  cmd_doctor ;;
   all)     cmd_all ;;
   full)    shift; cmd_full "$@" ;;
   links)   cmd_links ;;
+  nifi-status) cmd_nifi_admin --status ;;
+  nifi-stop)   cmd_nifi_admin --stop ;;
   status)  cmd_status ;;
   stop)    cmd_stop ;;
   clean)   cmd_clean ;;

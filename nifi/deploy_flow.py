@@ -105,13 +105,19 @@ class Nifi:
             for entity in self.json("GET", "/flow/processor-types")["processorTypes"]
         }
 
-    def ensure_group(self, parent_id: str) -> tuple[str, bool]:
-        """Return (process group id, created). Reuses an existing group."""
+    def find_group(self, parent_id: str) -> str | None:
         groups = self.json("GET", f"/process-groups/{parent_id}/process-groups")["processGroups"]
         for entity in groups:
             if entity["component"]["name"] == GROUP_NAME:
-                print(f"process group exists: {entity['id']} ({GROUP_NAME})")
-                return entity["id"], False
+                return entity["id"]
+        return None
+
+    def ensure_group(self, parent_id: str) -> tuple[str, bool]:
+        """Return (process group id, created). Reuses an existing group."""
+        existing = self.find_group(parent_id)
+        if existing:
+            print(f"process group exists: {existing} ({GROUP_NAME})")
+            return existing, False
         entity = self.json("POST", f"/process-groups/{parent_id}/process-groups", {
             "revision": {"version": 0},
             "component": {"name": GROUP_NAME, "position": {"x": 120, "y": 120}},
@@ -288,6 +294,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--password", default=os.environ.get("NIFI_PASSWORD"))
     parser.add_argument("--mode", choices=("api", "template"), default="api")
     parser.add_argument("--start", action="store_true")
+    parser.add_argument("--stop", action="store_true", help="stop the deployed flow")
+    parser.add_argument("--status", action="store_true", help="print the flow status and exit")
     parser.add_argument("--reset", action="store_true", help="api mode: delete and recreate the process group")
     parser.add_argument("--export", default=None, help="api mode: write the flow definition JSON here")
     parser.add_argument("--template", default=str(DEFAULT_TEMPLATE))
@@ -299,6 +307,15 @@ def main(argv: list[str] | None = None) -> int:
 
     nifi = Nifi(args.url)
     nifi.login(args.user, args.password)
+    if args.status or args.stop:
+        group = nifi.find_group(nifi.root_group_id())
+        if group is None:
+            print(f"no flow named {GROUP_NAME!r} is deployed")
+            return 1
+        if args.stop:
+            nifi.set_state(group, "STOPPED")
+        print(json.dumps(nifi.group_status(group), indent=2))
+        return 0
     if args.mode == "template":
         return deploy_template(nifi, Path(args.template), args.start)
     return deploy_api(nifi, args.start, Path(args.export) if args.export else None, args.reset)
