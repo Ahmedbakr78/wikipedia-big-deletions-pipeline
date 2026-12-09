@@ -96,7 +96,7 @@
         <a href="#account" class="nav-link" data-view="account"><svg class="icon"><use href="#i-user"/></svg><span>Account</span></a>
         <a href="#docs" class="nav-link" data-view="docs"><svg class="icon"><use href="#i-book"/></svg><span>Docs</span></a>
 
-        <p class="nav-section">Files</p>
+                <p class="nav-section">Files</p>
         <a class="nav-link" id="nav-files-link" href="files.html" target="_blank" rel="noopener"
            title="All local files (opens in a new tab)">
           <svg class="icon"><use href="#i-layers"/></svg>
@@ -112,6 +112,86 @@
           <svg class="icon"><use href="#i-activity"/></svg>
           <span>Spark UI</span>
         </a>
+        <details class="nav-details">
+          <summary class="nav-link">
+            <svg class="icon"><use href="#i-book"/></svg>
+            <span>Documents</span>
+            <span class="nav-count">16</span>
+          </summary>
+          <div class="nav-sub">
+            <a href="../README.md">README</a>
+            <a href="../CHANGELOG.md">CHANGELOG</a>
+            <a href="../docs/ARCHITECTURE.md">Architecture</a>
+            <a href="../docs/SETUP.md">Setup</a>
+            <a href="../docs/TEST_EVIDENCE.md">Test evidence</a>
+            <a href="../docs/PRESENTATION.md">Presentation</a>
+            <a href="../docs/DEMO_SCRIPT.md">Demo script</a>
+            <a href="../docs/DATA_DICTIONARY.md">Data dictionary</a>
+            <a href="../docs/DIAGRAMS.md">Diagrams</a>
+            <a href="../docs/FAQ.md">FAQ</a>
+            <a href="../docs/GLOSSARY.md">Glossary</a>
+            <a href="../docs/PERFORMANCE.md">Performance</a>
+            <a href="../docs/ROADMAP.md">Roadmap</a>
+            <a href="../docs/ETHICS.md">Ethics & privacy</a>
+            <a href="../docs/COVER_SHEET.md">Cover sheet</a>
+            <a href="README.md">Website README</a>
+          </div>
+        </details>
+        <details class="nav-details">
+          <summary class="nav-link">
+            <svg class="icon"><use href="#i-code"/></svg>
+            <span>Code</span>
+            <span class="nav-count">19</span>
+          </summary>
+          <div class="nav-sub">
+            <a href="../run.sh">run.sh</a>
+            <a href="../nifi/build_template.py">NiFi flow spec</a>
+            <a href="../nifi/deploy_flow.py">NiFi deploy</a>
+            <a href="../nifi/wiki-deletions-flow.xml">NiFi template</a>
+            <a href="../nifi/wiki-deletions-flow.json">NiFi flow JSON</a>
+            <a href="../nifi/README.md">NiFi guide</a>
+            <a href="../spark/wiki_deletions_stream.py">Spark job</a>
+            <a href="../spark/wiki_deletions_lib.py">Rules library</a>
+            <a href="../spark/run_stream.sh">Spark submit</a>
+            <a href="../spark/README.md">Spark guide</a>
+            <a href="../kafka/create-topics.sh">Create topic</a>
+            <a href="../kafka/consume.sh">Console consumer</a>
+            <a href="../kafka/produce-sample.sh">Sample producer</a>
+            <a href="../kafka/sample-messages.jsonl">Sample alerts</a>
+            <a href="../scripts/smoke_test_source.sh">Source smoke test</a>
+            <a href="../scripts/fetch_fallback.sh">Save fallback</a>
+            <a href="../scripts/verify_all.sh">Verify everything</a>
+            <a href="../Makefile">Makefile</a>
+            <a href="../requirements-dev.txt">Dev requirements</a>
+          </div>
+        </details>
+        <details class="nav-details">
+          <summary class="nav-link">
+            <svg class="icon"><use href="#i-database"/></svg>
+            <span>Data</span>
+            <span class="nav-count">4</span>
+          </summary>
+          <div class="nav-sub">
+            <a href="../data/fallback_recentchanges.json">Fallback response</a>
+            <a href="../data/sample_known_records.json">Known sample</a>
+            <a href="../data/expected_counts.json">Expected counts</a>
+            <a href="data/demo-records.json">Demo records</a>
+          </div>
+        </details>
+        <details class="nav-details">
+          <summary class="nav-link">
+            <svg class="icon"><use href="#i-layers"/></svg>
+            <span>Diagrams</span>
+            <span class="nav-count">5</span>
+          </summary>
+          <div class="nav-sub">
+            <a href="../docs/diagrams/architecture.svg">Architecture</a>
+            <a href="../docs/diagrams/data-flow.svg">Data flow</a>
+            <a href="../docs/diagrams/nifi-flow.svg">NiFi flow</a>
+            <a href="../docs/diagrams/pipeline-sequence.svg">Pipeline sequence</a>
+            <a href="../docs/diagrams/rules-decision.svg">Rules decision</a>
+          </div>
+        </details>
       </nav>
 
       <div class="sidebar-footer">
