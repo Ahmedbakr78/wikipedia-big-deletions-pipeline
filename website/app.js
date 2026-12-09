@@ -707,6 +707,51 @@ function restoreSession() {
 function clearSession() { storageRemove(SESSION_KEY); }
 
 /* --------------------------------------------------------------------------
+   Speed dropdown (a styled listbox -- a native select popup cannot be styled)
+   -------------------------------------------------------------------------- */
+function speedLabel(value) {
+  const option = $$("#speed-list .dropdown-option")
+    .find((entry) => Number(entry.dataset.value) === Number(value));
+  return option ? option.querySelector("span").textContent : "Normal";
+}
+
+function renderSpeed() {
+  $("#speed-value").textContent = speedLabel(settings.speed);
+  for (const option of $$("#speed-list .dropdown-option")) {
+    option.setAttribute("aria-selected", String(Number(option.dataset.value) === Number(settings.speed)));
+  }
+  const fallback = $("#default-speed");
+  if (fallback) fallback.value = String(settings.speed);
+}
+
+function setSpeed(value) {
+  settings.speed = Number(value);
+  saveSettings();
+  renderSpeed();
+  if (demo.running) {
+    clearInterval(demo.timer);
+    demo.timer = setInterval(tick, Number(settings.speed) || 600);
+  }
+}
+
+function openSpeedMenu() {
+  $("#speed-list").hidden = false;
+  $("#speed-trigger").setAttribute("aria-expanded", "true");
+  const selected = $('#speed-list .dropdown-option[aria-selected="true"]') || $("#speed-list .dropdown-option");
+  if (selected) selected.focus();
+}
+
+function closeSpeedMenu() {
+  $("#speed-list").hidden = true;
+  $("#speed-trigger").setAttribute("aria-expanded", "false");
+}
+
+function toggleSpeedMenu() {
+  if ($("#speed-list").hidden) openSpeedMenu();
+  else closeSpeedMenu();
+}
+
+/* --------------------------------------------------------------------------
    Views + drawer
    -------------------------------------------------------------------------- */
 const VIEWS = ["overview", "pipeline", "alerts", "builder", "features", "account", "docs"];
@@ -784,7 +829,7 @@ function syncControls() {
   $("#default-view").value = settings.defaultView;
   $("#autostart-toggle").checked = settings.autoStart;
   $("#default-speed").value = String(settings.speed);
-  $("#demo-speed").value = String(settings.speed);
+  renderSpeed();
   $("#console-limit").value = String(settings.consoleLimit);
   $("#autoscroll-toggle").checked = settings.autoScroll;
   $("#clock-toggle").checked = settings.clock24;
@@ -1600,7 +1645,7 @@ function bindEvents() {
   $("#default-speed").addEventListener("change", (event) => {
     settings.speed = Number(event.target.value);
     saveSettings();
-    $("#demo-speed").value = String(settings.speed);
+    renderSpeed();
     if (demo.running) { clearInterval(demo.timer); demo.timer = setInterval(tick, settings.speed || 600); }
   });
   $("#console-limit").addEventListener("change", (event) => { settings.consoleLimit = Number(event.target.value); saveSettings(); });
@@ -1646,11 +1691,36 @@ function bindEvents() {
   $("#demo-toggle").addEventListener("click", toggleDemo);
   $("#demo-step").addEventListener("click", stepDemo);
   $("#demo-reset").addEventListener("click", resetDemo);
-  $("#demo-speed").addEventListener("change", (event) => {
-    settings.speed = Number(event.target.value);
-    saveSettings();
-    $("#default-speed").value = String(settings.speed);
-    if (demo.running) { clearInterval(demo.timer); demo.timer = setInterval(tick, settings.speed || 600); }
+
+  // modern speed dropdown
+  $("#speed-trigger").addEventListener("click", (event) => { event.stopPropagation(); toggleSpeedMenu(); });
+  $("#speed-trigger").addEventListener("keydown", (event) => {
+    if (["ArrowDown", "ArrowUp", "Enter", " "].includes(event.key)) { event.preventDefault(); openSpeedMenu(); }
+  });
+  $("#speed-list").addEventListener("click", (event) => {
+    const option = event.target.closest(".dropdown-option");
+    if (!option) return;
+    setSpeed(option.dataset.value);
+    closeSpeedMenu();
+    $("#speed-trigger").focus();
+  });
+  $("#speed-list").addEventListener("keydown", (event) => {
+    const options = $$("#speed-list .dropdown-option");
+    const index = options.indexOf(document.activeElement);
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      const next = event.key === "ArrowDown" ? Math.min(index + 1, options.length - 1) : Math.max(index - 1, 0);
+      options[next].focus();
+    } else if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      if (index >= 0) { setSpeed(options[index].dataset.value); closeSpeedMenu(); $("#speed-trigger").focus(); }
+    } else if (event.key === "Escape" || event.key === "Tab") {
+      closeSpeedMenu();
+      $("#speed-trigger").focus();
+    }
+  });
+  document.addEventListener("click", (event) => {
+    if (!$("#speed-dropdown").contains(event.target)) closeSpeedMenu();
   });
   $("#console-clear").addEventListener("click", () => consoleEl.replaceChildren());
   $("#demo-finish").addEventListener("click", completeDemo);

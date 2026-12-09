@@ -270,17 +270,24 @@
               <button class="btn ghost" id="demo-soft-refresh" type="button" title="Re-render in place, no animation"><svg class="icon"><use href="#i-refresh"/></svg></button>
             </div>
             <div class="toolbar-group">
-              <label class="field inline">
-                <span>Speed</span>
-                <select id="demo-speed">
-                  <option value="0">Instant</option>
-                  <option value="16">Max</option>
-                  <option value="60">Turbo</option>
-                  <option value="250">Fast</option>
-                  <option value="600" selected>Normal</option>
-                  <option value="1200">Slow</option>
-                </select>
-              </label>
+              <div class="speed-field">
+                <span class="speed-label">Speed</span>
+                <div class="dropdown" id="speed-dropdown">
+                  <button class="dropdown-trigger" id="speed-trigger" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="speed-list">
+                    <svg class="icon"><use href="#i-zap"/></svg>
+                    <span id="speed-value">Normal</span>
+                    <svg class="icon chevron"><use href="#i-chevron"/></svg>
+                  </button>
+                  <ul class="dropdown-menu" id="speed-list" role="listbox" aria-label="Simulation speed" hidden>
+                    <li class="dropdown-option" role="option" tabindex="-1" data-value="0" aria-selected="false"><span>Instant</span><small>no delay</small></li>
+                    <li class="dropdown-option" role="option" tabindex="-1" data-value="16" aria-selected="false"><span>Max</span><small>16 ms</small></li>
+                    <li class="dropdown-option" role="option" tabindex="-1" data-value="60" aria-selected="false"><span>Turbo</span><small>60 ms</small></li>
+                    <li class="dropdown-option" role="option" tabindex="-1" data-value="250" aria-selected="false"><span>Fast</span><small>250 ms</small></li>
+                    <li class="dropdown-option" role="option" tabindex="-1" data-value="600" aria-selected="true"><span>Normal</span><small>600 ms</small></li>
+                    <li class="dropdown-option" role="option" tabindex="-1" data-value="1200" aria-selected="false"><span>Slow</span><small>1.2 s</small></li>
+                  </ul>
+                </div>
+              </div>
               <span class="progress" title="Records processed"><span class="progress-bar" id="progress-bar"></span></span>
               <span class="progress-label" id="progress-label">0 / 400</span>
             </div>
