@@ -512,16 +512,50 @@ function drillIntoWindow(start) {
   renderAlerts();
 }
 
+let heatmapSignature = "";
+
+function renderHeatmap() {
+  const host = $("#window-heatmap");
+  if (!host) return;
+  const windows = Array.from(demo.windows.values()).sort((a, b) => a.start.localeCompare(b.start));
+  const signature = `${windows.length}:${Math.round(demo.bytes)}`;
+  if (signature === heatmapSignature) return;
+  heatmapSignature = signature;
+  host.replaceChildren();
+  if (!windows.length) {
+    const span = document.createElement("span");
+    span.className = "empty-row";
+    span.textContent = "No windows yet.";
+    host.appendChild(span);
+    return;
+  }
+  const max = Math.max(...windows.map((win) => win.bytes), 1);
+  for (const win of windows) {
+    const cell = document.createElement("button");
+    cell.type = "button";
+    cell.className = "heat-cell";
+    const intensity = win.bytes / max;
+    cell.style.background = `color-mix(in srgb, var(--accent) ${Math.round(14 + intensity * 86)}%, var(--bg-soft))`;
+    cell.title = `${windowLabel(win.start)} \u00b7 ${win.alerts} alerts \u00b7 ${humanBytes(win.bytes)} \u00b7 ${win.pages.size} pages`;
+    cell.setAttribute("aria-label", cell.title);
+    cell.addEventListener("click", () => {
+      windowFilter = win.start;
+      showView("alerts");
+      renderAlerts();
+    });
+    host.appendChild(cell);
+  }
+}
+
 function renderChartAndWindows() {
   const chart = $("#window-chart");
   const tbody = $("#window-table tbody");
   chart.replaceChildren();
   tbody.replaceChildren();
   renderTimeline();
+  renderHeatmap();
 
   const windows = Array.from(demo.windows.values()).sort((a, b) => a.start.localeCompare(b.start));
-  const heat = $("#window-heatmap");
-  if (heat) heat.replaceChildren();
   if (!windows.length) {
     const p = document.createElement("p");
     p.className = "empty-row";
@@ -647,6 +681,53 @@ function renderPageLeaderboard() {
     bytes.textContent = `${humanBytes(data.bytes)} · ${data.deletions}`;
     row.append(button, track, bytes);
     host.appendChild(row);
+  }
+}
+
+function renderInsights() {
+  const host = $("#insight-grid");
+  if (!host) return;
+  const pages = new Map();
+  for (const alert of demo.alerts) {
+    const page = pages.get(alert.title) || { deletions: 0, bytes: 0 };
+    page.deletions += 1;
+    page.bytes += alert.removed;
+    pages.set(alert.title, page);
+  }
+  const topPage = Array.from(pages.entries()).sort((a, b) => b[1].bytes - a[1].bytes)[0];
+  const biggest = demo.alerts.reduce((best, alert) => (!best || alert.removed > best.removed ? alert : best), null);
+  const busiest = Array.from(demo.windows.values()).sort((a, b) => b.bytes - a.bytes)[0];
+  const average = demo.alerts.length ? Math.round(demo.bytes / demo.alerts.length) : 0;
+  const span = datasetSpan();
+  const reasons = Object.entries(demo.reasons).filter(([, count]) => count)
+    .map(([key, count]) => `${count} ${key}`).join(" \u00b7 ") || "none yet";
+  const hour = (value) => new Date(value).toISOString().slice(11, 16);
+  const tiles = [
+    { label: "Biggest deletion", value: biggest ? humanBytes(biggest.removed) : "-", note: biggest ? biggest.title : "no alerts yet", keep: true },
+    { label: "Most affected page", value: topPage ? humanBytes(topPage[1].bytes) : "-", note: topPage ? `${topPage[0]} \u00b7 ${topPage[1].deletions} alerts` : "no pages yet" },
+    { label: "Busiest window", value: busiest ? humanBytes(busiest.bytes) : "-", note: busiest ? windowLabel(busiest.start) : "no windows yet" },
+    { label: "Average per alert", value: humanBytes(average), note: `${fmtInt(demo.alerts.length)} alerts` },
+    { label: "Alerts by rule", value: fmtInt(demo.kept), note: reasons },
+    { label: "Distinct editors", value: fmtInt(demo.editors.size), note: "one-way keys only" },
+    { label: "Pages affected", value: fmtInt(pages.size), note: `${fmtInt(demo.windows.size)} windows` },
+    { label: "Sample span", value: span ? `${((span.last - span.first) / 3600000).toFixed(1)} h` : "-", note: span ? `${hour(span.first)} \u2192 ${hour(span.last)} UTC \u00b7 ${fmtInt(demo.records.length)} records` : "no saved records" },
+  ];
+  host.replaceChildren();
+  for (const tile of tiles) {
+    const node = document.createElement("div");
+    node.className = `insight${tile.keep ? " keep" : ""}`;
+    const label = document.createElement("span");
+    label.className = "insight-label";
+    label.textContent = tile.label;
+    const value = document.createElement("strong");
+    value.className = "insight-value";
+    value.textContent = tile.value;
+    const note = document.createElement("small");
+    note.className = "insight-note";
+    note.textContent = tile.note;
+    note.title = tile.note;
+    node.append(label, value, note);
+    host.appendChild(node);
   }
 }
 
@@ -1047,6 +1128,7 @@ function renderAll({ live = false } = {}) {
   if (!live || viewVisible("pipeline")) {
     renderChartAndWindows();
     renderPageLeaderboard();
+    renderInsights();
   }
   if (!live || viewVisible("alerts")) renderAlerts();
   if (!live || viewVisible("records")) renderRecords();
@@ -1205,6 +1287,7 @@ function resetDemo() {
   demo.reasons = { "big-deletion": 0, "page-blanked": 0, "mass-removal": 0, "custom": 0 };
   demo.windows = new Map();
   demo.editors = new Set();
+  heatmapSignature = "";
   invalidateOverview();
   consoleEl.replaceChildren();
   const welcome = document.createElement("p");
@@ -1649,7 +1732,7 @@ function showView(id, { push = true } = {}) {
   if (id === "alerts") renderAlerts();
   if (id === "records") renderRecords();
   if (id === "overview") { renderMiniAlerts(); renderOverviewStats(); }
-  if (id === "pipeline") { renderChartAndWindows(); renderPageLeaderboard(); }
+  if (id === "pipeline") { renderChartAndWindows(); renderPageLeaderboard(); renderInsights(); }
   if (id === "pipeline" && settings.autoStart && !demo.running && demo.index === 0) startDemo();
 }
 
@@ -2100,6 +2183,10 @@ const FEATURES = [
       { icon: "#i-clock", title: "Configurable window size", desc: "1, 5 or 15-minute tumbling windows for the demo tables." },
       { icon: "#i-filter", title: "Configurable threshold", desc: "Move the big-deletion cutoff from 1 000 to 20 000 B and watch the demo re-classify." },
       { icon: "#i-sort", title: "Threshold sensitivity", desc: "See how many records each threshold would keep, to justify the choice." },
+      { icon: "#i-window", title: "Window timeline", desc: "Event-time columns per closed window, quiet gaps marked, tallest removal first." },
+      { icon: "#i-layers", title: "Reason bars", desc: "The alert mix by rule -- big deletion, blanked, mass removal, custom -- as proportional bars." },
+      { icon: "#i-grid", title: "Window heatmap", desc: "One cell per window, shaded by bytes removed; click a cell to open its alerts." },
+      { icon: "#i-gauge", title: "Run insights", desc: "Biggest deletion, busiest window, top page, average size, editors, pages and sample span at a glance." },
       { icon: "#i-clock", title: "UTC clock", desc: "A 24-hour or 12-hour UTC clock in the topbar." },
       { icon: "#i-alert", title: "Alerts explorer", desc: "Search, filter by reason, sort any direction and open every alert in a details dialog." },
       { icon: "#i-download", title: "Export", desc: "Alerts as JSON or CSV; settings or a full backup; import them back." },
