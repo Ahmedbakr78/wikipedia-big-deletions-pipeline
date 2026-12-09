@@ -69,7 +69,7 @@ identical to the installed one.
 
 ```bash
 pip install -r requirements-dev.txt   # pytest
-python3 -m pytest tests -q            # 97 tests: rules, fallback counts, NiFi XML, Spark contracts, website
+python3 -m pytest tests -q            # 104 tests: rules, fallback counts, NiFi XML, Spark contracts, website
 ./scripts/verify_all.sh              # all offline checks
 ```
 
