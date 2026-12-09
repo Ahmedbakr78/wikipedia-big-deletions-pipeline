@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark" data-accent="violet">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b0e13">
+  <title>All local files · Wiki Deletions</title>
+  <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    .files-page { max-width: 1000px; margin: 0 auto; padding: 42px 20px 70px; display: flex; flex-direction: column; gap: 22px; }
+    .files-head { display: flex; flex-direction: column; gap: 10px; }
+    .files-head h1 { font-size: clamp(1.7rem, 1.3rem + 1.6vw, 2.5rem); }
+    .files-head .hero-actions { margin-top: 6px; }
+    .files-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)); gap: 10px; }
+    .file-link {
+      display: flex; align-items: center; gap: 10px;
+      padding: 12px 14px;
+      border: 1px solid var(--line); border-radius: var(--radius);
+      background: var(--bg-inset); color: var(--ink);
+      font-weight: 550; font-size: .86rem;
+      text-decoration: none;
+      transition: border-color var(--t-fast), background var(--t-fast), transform var(--t-fast);
+    }
+    .file-link:hover { border-color: var(--accent); background: var(--bg-soft); text-decoration: none; }
+    .file-link .icon { width: 16px; height: 16px; color: var(--accent); flex: none; }
+    .file-link small { display: block; color: var(--ink-3); font-weight: 450; font-size: .72rem; }
+    .file-link > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .back-link { display: inline-flex; align-items: center; gap: 6px; }
+    .back-link .icon { width: 14px; height: 14px; transform: rotate(180deg); }
+  </style>
+</head>
+<body>
+  <main class="files-page">
+    <header class="files-head">
+      <p class="eyebrow"><span class="eyebrow-dot"></span> Project resources &middot; 21 files</p>
+      <h1>All local files</h1>
+      <p class="hero-sub">Every document and diagram of the Wikipedia Big Deletions Alert project. Links open in this tab; use your browser's back button to come back here.</p>
+      <div class="hero-actions">
+        <a class="btn back-link" href="index.html#overview">
+          <svg class="icon"><use href="#i-chevron"/></svg>Back to the control room
+        </a>
+        <button class="btn" id="theme-toggle" type="button">
+          <svg class="icon"><use href="#i-sun"/></svg><span>Toggle theme</span>
+        </button>
+      </div>
+    </header>
+
+    <article class="card">
+      <div class="card-head"><h2><svg class="icon"><use href="#i-book"/></svg>Documents</h2><span class="chip">16</span></div>
+      <div class="files-grid">
+        <a class="file-link" href="../README.md"><svg class="icon"><use href="#i-book"/></svg><span>README<small>project overview</small></span></a>
+        <a class="file-link" href="../CHANGELOG.md"><svg class="icon"><use href="#i-book"/></svg><span>CHANGELOG<small>release history</small></span></a>
+        <a class="file-link" href="../docs/ARCHITECTURE.md"><svg class="icon"><use href="#i-window"/></svg><span>Architecture<small>components and data model</small></span></a>
+        <a class="file-link" href="../docs/SETUP.md"><svg class="icon"><use href="#i-sliders"/></svg><span>Setup<small>install and run</small></span></a>
+        <a class="file-link" href="../docs/TEST_EVIDENCE.md"><svg class="icon"><use href="#i-check"/></svg><span>Test evidence<small>the six checklist tests</small></span></a>
+        <a class="file-link" href="../docs/PRESENTATION.md"><svg class="icon"><use href="#i-monitor"/></svg><span>Presentation<small>slide outline and questions</small></span></a>
+        <a class="file-link" href="../docs/DEMO_SCRIPT.md"><svg class="icon"><use href="#i-play"/></svg><span>Demo script<small>live demo commands</small></span></a>
+        <a class="file-link" href="../docs/DATA_DICTIONARY.md"><svg class="icon"><use href="#i-database"/></svg><span>Data dictionary<small>every field explained</small></span></a>
+        <a class="file-link" href="../docs/DIAGRAMS.md"><svg class="icon"><use href="#i-grid"/></svg><span>Diagrams<small>all diagrams in one place</small></span></a>
+        <a class="file-link" href="../docs/FAQ.md"><svg class="icon"><use href="#i-info"/></svg><span>FAQ<small>common questions</small></span></a>
+        <a class="file-link" href="../docs/GLOSSARY.md"><svg class="icon"><use href="#i-type"/></svg><span>Glossary<small>terms and definitions</small></span></a>
+        <a class="file-link" href="../docs/PERFORMANCE.md"><svg class="icon"><use href="#i-gauge"/></svg><span>Performance<small>timings and notes</small></span></a>
+        <a class="file-link" href="../docs/ROADMAP.md"><svg class="icon"><use href="#i-activity"/></svg><span>Roadmap<small>what comes next</small></span></a>
+        <a class="file-link" href="../docs/ETHICS.md"><svg class="icon"><use href="#i-shield"/></svg><span>Ethics &amp; privacy<small>what we never store</small></span></a>
+        <a class="file-link" href="../docs/COVER_SHEET.md"><svg class="icon"><use href="#i-user"/></svg><span>Cover sheet<small>team and topic</small></span></a>
+        <a class="file-link" href="README.md"><svg class="icon"><use href="#i-code"/></svg><span>Website README<small>this dashboard</small></span></a>
+      </div>
+    </article>
+
+    <article class="card">
+      <div class="card-head"><h2><svg class="icon"><use href="#i-layers"/></svg>Diagrams</h2><span class="chip">5</span></div>
+      <div class="files-grid">
+        <a class="file-link" href="../docs/diagrams/architecture.svg"><svg class="icon"><use href="#i-grid"/></svg><span>Architecture<small>system overview</small></span></a>
+        <a class="file-link" href="../docs/diagrams/data-flow.svg"><svg class="icon"><use href="#i-activity"/></svg><span>Data flow<small>one record end to end</small></span></a>
+        <a class="file-link" href="../docs/diagrams/nifi-flow.svg"><svg class="icon"><use href="#i-window"/></svg><span>NiFi flow<small>processor graph</small></span></a>
+        <a class="file-link" href="../docs/diagrams/pipeline-sequence.svg"><svg class="icon"><use href="#i-clock"/></svg><span>Pipeline sequence<small>stage by stage</small></span></a>
+        <a class="file-link" href="../docs/diagrams/rules-decision.svg"><svg class="icon"><use href="#i-filter"/></svg><span>Rules decision<small>keep or drop</small></span></a>
+      </div>
+    </article>
+  </main>
+
+  <!-- Same icon sprite as the app (subset). -->
+  <svg xmlns="http://www.w3.org/2000/svg" class="sprite" aria-hidden="true">
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M18.7 5.3l-1.4 1.4M6.7 17.3l-1.4 1.4"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M5 4.5h9a3 3 0 0 1 3 3V20a3 3 0 0 0-3-3H5V4.5Z"/><path d="M5 17h9a3 3 0 0 1 3 3"/><path d="M17 7.5h2v12h-2"/></symbol>
+    <symbol id="i-window" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="2"/><path d="M3 9.5h18M8 4.5v5"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m4.5 12.5 5 5 10-11"/></symbol>
+    <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M9 20h6M12 16.5V20"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5-13-7.5Z"/></symbol>
+    <symbol id="i-database" viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7.5" ry="3"/><path d="M4.5 6v6c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3V6"/><path d="M4.5 12v6c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3v-6"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5"/><path d="M12 7.8v.01"/></symbol>
+    <symbol id="i-type" viewBox="0 0 24 24"><path d="M5 6.5v-2h14v2"/><path d="M12 4.5v15"/><path d="M9 19.5h6"/></symbol>
+    <symbol id="i-gauge" viewBox="0 0 24 24"><path d="M4 18a9 9 0 1 1 16 0"/><path d="m12 13 4-4"/><circle cx="12" cy="14" r="1.5"/></symbol>
+    <symbol id="i-activity" viewBox="0 0 24 24"><path d="M3 12h4l2.5-6L14 18l2.5-6H21"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 5 6v5.5c0 4.5 3 7.9 7 9.5 4-1.6 7-5 7-9.5V6l-7-3Z"/><path d="m8.8 12 2.2 2.2 4.2-4.4"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c.7-4 3.7-6 7.5-6s6.8 2 7.5 6"/></symbol>
+    <symbol id="i-code" viewBox="0 0 24 24"><path d="m8 7-5 5 5 5M16 7l5 5-5 5"/><path d="m13.5 4-3 16"/></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 13 9 5 9-5"/><path d="m3 17 9 5 9-5"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+    <symbol id="i-filter" viewBox="0 0 24 24"><path d="M3.5 5h17L14 12.5V19l-4 1.5v-8L3.5 5Z"/></symbol>
+  </svg>
+
+  <script>
+    (() => {
+      const KEY = "wiki-deletions.settings.v1";
+      const systemDark = () => window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+      const read = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
+      const apply = (settings) => {
+        const theme = settings.theme || "system";
+        document.documentElement.dataset.theme = theme === "system" ? (systemDark() ? "dark" : "light") : theme;
+        if (settings.accent) document.documentElement.dataset.accent = settings.accent;
+      };
+      apply(read());
+      document.getElementById("theme-toggle").addEventListener("click", () => {
+        const settings = read();
+        settings.theme = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+        try { localStorage.setItem(KEY, JSON.stringify(settings)); } catch { /* private mode */ }
+        apply(settings);
+      });
+    })();
+  </script>
+</body>
+</html>
