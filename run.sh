@@ -251,6 +251,18 @@ cmd_clean() {
 
 cmd_all() { cmd_test; cmd_replay; }
 
+cmd_links() {
+  detect_nifi_url
+  say "Local links"
+  printf '%s\n' \
+    "  Dashboard    http://localhost:8080            (./run.sh website)" \
+    "  Files page   file://$ROOT/website/files.html" \
+    "  Control room file://$ROOT/website/index.html" \
+    "  NiFi UI      ${NIFI_URL%/nifi-api}/nifi" \
+    "  Spark UI     http://localhost:4040            (while Spark runs)" \
+    "  Kafka        $KAFKA_BROKERS (CLI: ./run.sh consume)"
+}
+
 cmd_full() {
   say "FULL PIPELINE: Kafka -> topic -> NiFi -> Spark"
   cmd_kafka
@@ -259,7 +271,9 @@ cmd_full() {
     cmd_nifi
   else
     warn "NIFI_PASSWORD not set -- skipping the NiFi deploy (the flow may already be running)"
+    warn "to include it: NIFI_PASSWORD='...' ./run.sh full"
   fi
+  cmd_links
   say "Starting Spark Structured Streaming (Ctrl+C to stop)"
   cmd_stream "$@"
 }
@@ -284,6 +298,7 @@ Commands
   website    Serve the dashboard on http://localhost:8080
   all        test + replay  (everything that needs no services)
   full       kafka + topic + nifi + stream  (the whole pipeline)
+  links      Print every local URL (dashboard, files, NiFi, Spark, Kafka)
   status     Show which tools were found and what is running
   stop       Stop Spark, NiFi and Kafka if they are running
   clean      Remove caches, checkpoints and temporary logs
@@ -311,6 +326,7 @@ case "${1:-help}" in
   website) cmd_website ;;
   all)     cmd_all ;;
   full)    shift; cmd_full "$@" ;;
+  links)   cmd_links ;;
   status)  cmd_status ;;
   stop)    cmd_stop ;;
   clean)   cmd_clean ;;
