@@ -7,6 +7,19 @@ follows [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- **Documentation overhaul**: the README is now the full project story --
+  at-a-glance facts, design principles, a one-record walkthrough, rule
+  boundary table, stage-by-stage details, CLI reference, FAQ, roadmap and
+  release history -- and `docs/ARCHITECTURE.md` gained system context,
+  responsibility boundaries, restart semantics, data contracts and a
+  design-decision log.
+- **Four new SVG diagrams** (`docs/diagrams/`): the rules decision tree, the
+  end-to-end sequence, the Spark job internals and the local deployment
+  topology -- plus `docs/DIAGRAMS.md`, an index of every diagram.
+- **New documents**: `docs/DATA_DICTIONARY.md` (every field and saved file
+  shape), `docs/GLOSSARY.md` (all project terms), `docs/FAQ.md`,
+  `docs/PERFORMANCE.md` (cost shape, tuning and scaling) and
+  `docs/ROADMAP.md`.
 - `run.sh stop`: stop Spark, NiFi and Kafka in one go.
 - `run.sh`: one command for every stage (test, replay, kafka, topic, nifi,
   stream, consume, website, all, full, status, clean) with local tool
