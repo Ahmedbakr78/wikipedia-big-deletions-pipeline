@@ -17,6 +17,8 @@ README.
 | [`spark-internals.svg`](diagrams/spark-internals.svg) | The Spark job: schema, clean, watermark, the windowed queries, checkpoints and append mode | README |
 | [`deployment.svg`](diagrams/deployment.svg) | The local deployment: NiFi :8443, Kafka :9092, Spark local, the static dashboard, and the only external call (the API) | README |
 | [`website-views.svg`](diagrams/website-views.svg) | The eight control-room views and the four shared layers behind them, plus the desktop/mobile chrome | [FEATURES.md](FEATURES.md), `website/README.md` |
+| [`repo-map.svg`](diagrams/repo-map.svg) | Where everything lives: pipeline, product and tooling folders, plus the GitHub side | README |
+| [`privacy-flow.svg`](diagrams/privacy-flow.svg) | One editor field across five stages, and what is stored, hashed or never requested | README, [ETHICS.md](ETHICS.md) |
 
 ## Mermaid diagrams (rendered by GitHub)
 

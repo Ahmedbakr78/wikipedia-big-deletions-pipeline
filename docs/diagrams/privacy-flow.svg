@@ -1,0 +1,105 @@
+<!-- احمد ابوبكر حنفى عبدالخالق -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1060 470" role="img" aria-labelledby="t d">
+  <title id="t">Privacy flow of one editor field</title>
+  <desc id="d">The MediaWiki API returns a user handle. NiFi evaluates it as an attribute and publishes a whitelisted JSON record to Kafka. Spark parses it with an explicit schema, hashes the handle with SHA-256, uses the key only for distinct counts, and drops the handle before any aggregation or output. The console prints counts only. Saved samples are pre-anonymised with stable pseudonyms and contain no comments or page ids.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 10 5 0 10Z" fill="#9aa1b2"/>
+    </marker>
+    <style>
+      .title { font: 650 17px Inter, -apple-system, "Segoe UI", sans-serif; fill: #14161c; }
+      .sub { font: 450 11.5px Inter, -apple-system, "Segoe UI", sans-serif; fill: #6b7280; }
+      .lane { font: 650 10.5px Inter, -apple-system, "Segoe UI", sans-serif; fill: #7c8294; letter-spacing: .09em; }
+      .stage { fill: #ffffff; stroke: #d7dbe4; stroke-width: 1.5; }
+      .stageName { font: 650 12.5px Inter, sans-serif; fill: #14161c; }
+      .stageMeta { font: 450 10px Inter, sans-serif; fill: #6b7280; }
+      .mono { font: 550 10px "JetBrains Mono", ui-monospace, monospace; fill: #4338ca; }
+      .note { font: 450 10.5px Inter, sans-serif; fill: #6b7280; }
+      .chipStore { fill: #eef7f2; stroke: #bfe6d4; }
+      .chipHash { fill: #fff7e8; stroke: #f0d9a8; }
+      .chipNever { fill: #fdeeee; stroke: #f3c9c9; }
+      .chipText { font: 550 10.5px Inter, sans-serif; fill: #374151; }
+      .edge { stroke: #9aa1b2; stroke-width: 1.4; fill: none; marker-end: url(#arrow); }
+      .ok { fill: #0f9d6a; }
+    </style>
+  </defs>
+
+  <rect width="1060" height="470" fill="#f7f8fb"/>
+  <text x="30" y="38" class="title">Privacy flow -- what happens to the editor field</text>
+  <text x="30" y="58" class="sub">One identifier, five stages: it is counted, never named, and never printed.</text>
+
+  <!-- Stages -->
+  <rect x="30" y="86" width="184" height="96" rx="11" class="stage"/>
+  <text x="44" y="106" class="stageName">MediaWiki API</text>
+  <text x="44" y="122" class="stageMeta">the public source</text>
+  <text x="44" y="142" class="mono">user: "JaneDoe"</text>
+  <text x="44" y="158" class="stageMeta">comment never requested</text>
+  <text x="44" y="172" class="stageMeta">page id never requested</text>
+
+  <rect x="234" y="86" width="184" height="96" rx="11" class="stage"/>
+  <text x="248" y="106" class="stageName">NiFi</text>
+  <text x="248" y="122" class="stageMeta">EvaluateJsonPath attribute</text>
+  <text x="248" y="142" class="mono">user_key = hash(user)</text>
+  <text x="248" y="158" class="stageMeta">SHA-256 before Kafka -- the</text>
+  <text x="248" y="172" class="stageMeta">handle never leaves NiFi</text>
+
+  <rect x="438" y="86" width="184" height="96" rx="11" class="stage"/>
+  <text x="452" y="106" class="stageName">Kafka topic</text>
+  <text x="452" y="122" class="stageMeta">wiki-deletions, 1 JSON</text>
+  <text x="452" y="138" class="stageMeta">record per message</text>
+  <text x="452" y="158" class="mono">{"user_key": "9f86d0...", ...}</text>
+  <text x="452" y="174" class="stageMeta">one-way key only, no handle</text>
+
+  <rect x="642" y="86" width="184" height="96" rx="11" class="stage"/>
+  <text x="656" y="106" class="stageName">Spark</text>
+  <text x="656" y="122" class="stageMeta">sha2(user_key, 256)</text>
+  <text x="656" y="138" class="mono">-&gt; editor_key (defence in depth)</text>
+  <text x="656" y="158" class="stageMeta">approx_count_distinct</text>
+  <text x="656" y="174" class="stageMeta">drop("user") before output</text>
+
+  <rect x="846" y="86" width="184" height="96" rx="11" class="stage"/>
+  <text x="860" y="106" class="stageName">Console / dashboard</text>
+  <text x="860" y="122" class="stageMeta">aggregates only</text>
+  <text x="860" y="142" class="mono">editors: 3</text>
+  <text x="860" y="158" class="stageMeta">never a handle, never</text>
+  <text x="860" y="172" class="stageMeta">a key, never a name</text>
+
+  <!-- Edges -->
+  <path d="M214 134 H228" class="edge"/>
+  <path d="M418 134 H432" class="edge"/>
+  <path d="M622 134 H636" class="edge"/>
+  <path d="M826 134 H840" class="edge"/>
+
+  <!-- Field disposition -->
+  <text x="30" y="222" class="lane">WHAT IS KEPT, HASHED OR NEVER TOUCHED</text>
+
+  <rect x="30" y="234" width="312" height="118" rx="12" fill="#ffffff" stroke="#d7dbe4" stroke-width="1.5"/>
+  <rect x="44" y="248" width="92" height="20" rx="10" class="chipStore"/>
+  <text x="58" y="262" class="chipText">Stored</text>
+  <text x="44" y="288" class="note">title, oldlen, newlen, delta, timestamp, revid, reason</text>
+  <text x="44" y="306" class="note">Needed to rank pages and windows;</text>
+  <text x="44" y="322" class="note">the title is public page content.</text>
+  <text x="44" y="340" class="note">No comment, no page id.</text>
+
+  <rect x="358" y="234" width="312" height="118" rx="12" fill="#ffffff" stroke="#d7dbe4" stroke-width="1.5"/>
+  <rect x="372" y="248" width="122" height="20" rx="10" class="chipHash"/>
+  <text x="386" y="262" class="chipText">Hashed, then dropped</text>
+  <text x="372" y="288" class="note">user (the editor handle)</text>
+  <text x="372" y="306" class="note">Hashed in NiFi to user_key, hashed again in Spark,</text>
+  <text x="372" y="322" class="note">used only for distinct counts. Never printed,</text>
+  <text x="372" y="340" class="note">grouped or stored in the output.</text>
+
+  <rect x="686" y="234" width="344" height="118" rx="12" fill="#ffffff" stroke="#d7dbe4" stroke-width="1.5"/>
+  <rect x="700" y="248" width="112" height="20" rx="10" class="chipNever"/>
+  <text x="714" y="262" class="chipText">Never requested</text>
+  <text x="700" y="288" class="note">edit comment, page id, IP address, tokens</text>
+  <text x="700" y="306" class="note">Not in the API query, not in the saved samples,</text>
+  <text x="700" y="322" class="note">not in the Kafka messages, not in the console.</text>
+  <text x="700" y="340" class="note">Pseudonyms in saved data are not reversible.</text>
+
+  <!-- Note -->
+  <rect x="30" y="368" width="1000" height="72" rx="12" fill="#fffdf5" stroke="#f0d9a8" stroke-width="1.5"/>
+  <text x="46" y="390" class="lane" fill="#92400e">NOTE</text>
+  <text x="46" y="410" class="note">Saved samples (fallback + dashboard) are pre-anonymised: every handle is a stable pseudonym such as editor-1a2b3c, which cannot be reversed to the person.</text>
+  <text x="46" y="428" class="note">The editor handle is hashed in NiFi before Kafka, so the topic never holds it; the one-way key is dropped before any output.</text>
+</svg>

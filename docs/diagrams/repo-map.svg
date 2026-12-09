@@ -1,0 +1,95 @@
+<!-- احمد ابوبكر حنفى عبدالخالق -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1060 560" role="img" aria-labelledby="t d">
+  <title id="t">Repository map</title>
+  <desc id="d">The repository root contains the one-command runner, the Makefile, the license and the changelog. Four pipeline folders hold the NiFi flow, the Kafka scripts, the Spark job and the saved data. Three product folders hold the dashboard website, the documentation and the offline test suite. The scripts and the GitHub workflow hold the tooling. Every folder has its own README.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 10 5 0 10Z" fill="#9aa1b2"/>
+    </marker>
+    <style>
+      .title { font: 650 17px Inter, -apple-system, "Segoe UI", sans-serif; fill: #14161c; }
+      .sub { font: 450 11.5px Inter, -apple-system, "Segoe UI", sans-serif; fill: #6b7280; }
+      .lane { font: 650 10.5px Inter, -apple-system, "Segoe UI", sans-serif; fill: #7c8294; letter-spacing: .09em; }
+      .root { fill: #f4f2ff; stroke: #7c5cff; stroke-width: 1.8; }
+      .rootName { font: 650 13.5px Inter, sans-serif; fill: #312e81; }
+      .rootMeta { font: 450 10.5px Inter, sans-serif; fill: #6d28d9; }
+      .folder { fill: #ffffff; stroke: #d7dbe4; stroke-width: 1.5; }
+      .folderName { font: 650 12px "JetBrains Mono", ui-monospace, monospace; fill: #14161c; }
+      .folderDesc { font: 450 10.5px Inter, sans-serif; fill: #6b7280; }
+      .edge { stroke: #9aa1b2; stroke-width: 1.4; fill: none; marker-end: url(#arrow); }
+      .chip { fill: #eef7f2; stroke: #bfe6d4; }
+      .chipText { font: 550 10px Inter, sans-serif; fill: #0f6a4a; }
+    </style>
+  </defs>
+
+  <rect width="1060" height="560" fill="#f7f8fb"/>
+  <text x="30" y="38" class="title">Repository map -- where everything lives</text>
+  <text x="30" y="58" class="sub">One repo, no build step: the pipeline, the dashboard, the docs and the tests. Every folder has its own README.</text>
+
+  <!-- Root -->
+  <rect x="30" y="92" width="250" height="56" rx="13" class="root"/>
+  <text x="46" y="115" class="rootName">wikipedia-big-deletions-pipeline</text>
+  <text x="46" y="133" class="rootMeta">AGPL-3.0 · Python 3 · shell · vanilla JS</text>
+
+  <!-- Root files -->
+  <rect x="30" y="166" width="250" height="40" rx="10" class="folder"/>
+  <text x="44" y="184" class="folderName">run.sh · Makefile</text>
+  <text x="44" y="197" class="folderDesc">one command for every stage</text>
+  <rect x="30" y="212" width="250" height="40" rx="10" class="folder"/>
+  <text x="44" y="230" class="folderName">README.md · CHANGELOG.md</text>
+  <text x="44" y="243" class="folderDesc">the story and the release notes</text>
+  <rect x="30" y="258" width="250" height="40" rx="10" class="folder"/>
+  <text x="44" y="276" class="folderName">index.html · .nojekyll</text>
+  <text x="44" y="289" class="folderDesc">GitHub Pages redirect to website/</text>
+
+  <!-- Lane: pipeline -->
+  <text x="340" y="86" class="lane">PIPELINE</text>
+  <rect x="340" y="96" width="340" height="52" rx="11" class="folder"/>
+  <text x="354" y="114" class="folderName">nifi/</text>
+  <text x="354" y="129" class="folderDesc">build_template.py -> flow XML/JSON · deploy_flow.py · README</text>
+  <rect x="340" y="154" width="340" height="52" rx="11" class="folder"/>
+  <text x="354" y="172" class="folderName">kafka/</text>
+  <text x="354" y="187" class="folderDesc">create-topics.sh · consume.sh · produce-sample.sh · README</text>
+  <rect x="340" y="212" width="340" height="52" rx="11" class="folder"/>
+  <text x="354" y="230" class="folderName">spark/</text>
+  <text x="354" y="245" class="folderDesc">wiki_deletions_stream.py · wiki_deletions_lib.py · run_stream.sh</text>
+  <rect x="340" y="270" width="340" height="52" rx="11" class="folder"/>
+  <text x="354" y="288" class="folderName">data/</text>
+  <text x="354" y="303" class="folderDesc">fallback_recentchanges.json · sample_known_records.json · expected_counts.json</text>
+
+  <!-- Lane: product -->
+  <text x="724" y="86" class="lane">PRODUCT</text>
+  <rect x="724" y="96" width="306" height="52" rx="11" class="folder"/>
+  <text x="738" y="114" class="folderName">website/</text>
+  <text x="738" y="129" class="folderDesc">index.html · app.js · styles.css · icons/ · data/</text>
+  <rect x="724" y="154" width="306" height="52" rx="11" class="folder"/>
+  <text x="738" y="172" class="folderName">docs/</text>
+  <text x="738" y="187" class="folderDesc">ARCHITECTURE · SETUP · TEST_EVIDENCE · diagrams/ · screenshots/</text>
+  <rect x="724" y="212" width="306" height="52" rx="11" class="folder"/>
+  <text x="738" y="230" class="folderName">tests/</text>
+  <text x="738" y="245" class="folderDesc">test_rules · test_spark_contract · test_flow_template · test_website</text>
+  <rect x="724" y="270" width="306" height="52" rx="11" class="folder"/>
+  <text x="738" y="288" class="folderName">scripts/</text>
+  <text x="738" y="303" class="folderDesc">fetch_fallback.sh · fetch_website_demo.py · verify_all.sh · smoke_test_source.sh</text>
+
+  <!-- Edges -->
+  <path d="M280 120 H330 V122 H340" class="edge"/>
+  <path d="M280 120 H310 V178 H340" class="edge"/>
+  <path d="M280 120 H310 V236 H340" class="edge"/>
+  <path d="M280 120 H310 V294 H340" class="edge"/>
+  <path d="M280 120 H312 V122 H724" class="edge"/>
+  <path d="M280 120 H312 V178 H724" class="edge"/>
+  <path d="M280 120 H312 V236 H724" class="edge"/>
+  <path d="M280 120 H312 V294 H724" class="edge"/>
+
+  <!-- Bottom notes -->
+  <rect x="30" y="352" width="1000" height="76" rx="12" fill="#ffffff" stroke="#d7dbe4" stroke-width="1.5"/>
+  <text x="46" y="374" class="lane">EVERYWHERE</text>
+  <text x="46" y="394" class="folderDesc">Each folder ships a README: README.md · spark/README.md · kafka/README.md · nifi/README.md · website/README.md · scripts/README.md · tests/README.md</text>
+  <text x="46" y="412" class="folderDesc">The same rules live in three places (NiFi EL, Spark Python, website JS) and the tests keep them equal. No data-generator script: only the live API and saved real responses.</text>
+
+  <rect x="30" y="444" width="1000" height="76" rx="12" fill="#ffffff" stroke="#d7dbe4" stroke-width="1.5"/>
+  <text x="46" y="466" class="lane">GITHUB</text>
+  <text x="46" y="486" class="folderDesc">Private repository · GitHub Pages site · 20+ topics · tagged releases · CI workflow (.github/workflows/ci.yml: offline tests, template check, compile)</text>
+  <text x="46" y="504" class="folderDesc">Docs: ARCHITECTURE · APP_GUIDE · DATA_DICTIONARY · DIAGRAMS · ETHICS · FAQ · GLOSSARY · PERFORMANCE · PRESENTATION · ROADMAP · SETUP · TEST_EVIDENCE</text>
+</svg>

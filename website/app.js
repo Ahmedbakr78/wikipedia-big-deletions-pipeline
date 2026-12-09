@@ -275,6 +275,11 @@ const consoleEl = typeof document !== "undefined" ? $("#console") : null;
 function addRecord(record) {
   const decision = classify(record);
   demo.seen += 1;
+  demo.last = { record, decision };
+  const eventMs = new Date(record.timestamp).getTime();
+  if (Number.isFinite(eventMs)) {
+    demo.maxEvent = Math.max(demo.maxEvent || 0, eventMs);
+  }
   const oldlen = toInt(record.oldlen);
   const newlen = toInt(record.newlen);
   if (oldlen !== null && newlen !== null && newlen < oldlen) {
@@ -440,6 +445,8 @@ function renderStats() {
   renderThroughput();
   renderSizeBars();
   renderEditorBars();
+  renderRuleMix();
+  renderCdf();
 
   const progress = demo.records.length ? Math.round((demo.index / demo.records.length) * 100) : 0;
   $("#progress-bar").style.width = `${progress}%`;
@@ -572,7 +579,7 @@ function renderHistogram() {
   host.replaceChildren();
   const total = demo.histogram.reduce((sum, count) => sum + count, 0);
   const chip = $("#histogram-chip");
-  if (chip) chip.textContent = total ? `${fmtInt(total)} processed` : "square-root scale";
+  if (chip) chip.textContent = total ? `${fmtInt(total)} removals` : "square-root scale";
   if (!total) {
     const p = document.createElement("p");
     p.className = "empty-row";
@@ -611,7 +618,7 @@ function renderFunnel() {
   if (!host) return;
   host.replaceChildren();
   const chip = $("#funnel-chip");
-  if (chip) chip.textContent = `${demo.seen ? Math.round((demo.kept / demo.seen) * 100) : 0}% kept`;
+  if (chip) chip.textContent = `${demo.seen ? ((demo.kept / demo.seen) * 100).toFixed(1) : "0.0"}% kept`;
   const stages = [
     ["Records seen", demo.seen],
     ["Text removed", demo.negatives],
@@ -720,12 +727,150 @@ function renderAnalyticsDiagrams() {
   renderEditorsChart();
 }
 
+function renderLastRecord() {
+  const host = $("#last-record-body");
+  const chip = $("#last-record-chip");
+  if (!host) return;
+  host.replaceChildren();
+  if (!demo.last) {
+    if (chip) { chip.className = "chip"; chip.textContent = "waiting for the stream"; }
+    const p = document.createElement("p");
+    p.className = "empty-row";
+    p.textContent = "Press Start to inspect each record as it flows through the rules.";
+    host.appendChild(p);
+    return;
+  }
+  const { record, decision } = demo.last;
+  const oldlen = toInt(record.oldlen) ?? 0;
+  const newlen = toInt(record.newlen) ?? 0;
+  const delta = newlen - oldlen;
+  const scale = Math.max(oldlen, newlen, 1);
+  const oldPct = (oldlen / scale) * 100;
+  const newPct = (newlen / scale) * 100;
+
+  if (chip) {
+    chip.className = `chip ${decision.keep ? decision.reason : ""}`;
+    chip.textContent = decision.keep
+      ? `kept · ${decision.reason === "custom" && decision.rule ? decision.rule : REASON_LABEL[decision.reason] || decision.reason}`
+      : "dropped";
+  }
+
+  const title = document.createElement("p");
+  title.className = "record-title";
+  title.textContent = String(record.title || "(untitled)");
+
+  const compare = document.createElement("div");
+  compare.className = "size-compare";
+  for (const [label, pct, cls] of [["old", oldPct, "old"], ["new", newPct, "new"]]) {
+    const row = document.createElement("div");
+    row.className = "size-row";
+    const name = document.createElement("span");
+    name.className = "size-label";
+    name.textContent = label;
+    const track = document.createElement("div");
+    track.className = "size-track";
+    const fill = document.createElement("div");
+    fill.className = `size-fill ${cls}`;
+    fill.style.width = `${cls === "new" && delta > 0 ? oldPct : pct}%`;
+    track.appendChild(fill);
+    if (cls === "new" && delta < 0) {
+      const removed = document.createElement("div");
+      removed.className = "size-fill removed";
+      removed.style.width = `${oldPct - newPct}%`;
+      track.appendChild(removed);
+    } else if (cls === "new" && delta > 0) {
+      const added = document.createElement("div");
+      added.className = "size-fill added";
+      added.style.width = `${newPct - oldPct}%`;
+      track.appendChild(added);
+    }
+    const value = document.createElement("span");
+    value.className = "size-value";
+    value.textContent = humanBytes(cls === "old" ? oldlen : newlen);
+    row.append(name, track, value);
+    compare.appendChild(row);
+  }
+
+  const detail = document.createElement("dl");
+  detail.className = "record-detail";
+  const start = windowStart(record.timestamp);
+  for (const [key, value] of [
+    ["delta", `${delta > 0 ? "+" : ""}${fmtInt(delta)} B`],
+    ["removed", humanBytes(Math.max(0, -delta))],
+    ["window", start ? windowLabel(start) : "-"],
+    ["event time", String(record.timestamp || "-")],
+  ]) {
+    const div = document.createElement("div");
+    const dt = document.createElement("dt");
+    dt.textContent = key;
+    const dd = document.createElement("dd");
+    dd.textContent = value;
+    div.append(dt, dd);
+    detail.appendChild(div);
+  }
+  host.append(title, compare, detail);
+}
+
+function renderWatermark() {
+  const host = $("#watermark-gauge");
+  const chip = $("#watermark-chip");
+  if (!host) return;
+  host.replaceChildren();
+  const windows = Array.from(demo.windows.values());
+  if (!windows.length || !demo.maxEvent) {
+    const p = document.createElement("p");
+    p.className = "empty-row";
+    p.textContent = "The watermark appears here once records flow.";
+    host.appendChild(p);
+    if (chip) chip.textContent = "--";
+    return;
+  }
+  const watermark = demo.maxEvent - 10 * 60000;
+  const first = Math.min(...windows.map((win) => new Date(win.start).getTime()));
+  const span = Math.max(demo.maxEvent - first, 1);
+  const rail = document.createElement("div");
+  rail.className = "wm-rail";
+  let closed = 0;
+  for (const win of windows) {
+    const start = new Date(win.start).getTime();
+    const end = start + RULES.windowMinutes * 60000;
+    const isClosed = end <= watermark;
+    const tick = document.createElement("span");
+    tick.className = `wm-tick ${isClosed ? "closed" : "open"}`;
+    tick.style.left = `${Math.min(100, Math.max(0, ((start - first) / span) * 100))}%`;
+    tick.title = `${windowLabel(win.start)} · ${isClosed ? "closed by the watermark" : "still open"}`;
+    rail.appendChild(tick);
+    if (isClosed) closed += 1;
+  }
+  const marker = document.createElement("span");
+  marker.className = "wm-marker";
+  marker.style.left = `${Math.min(100, Math.max(0, ((watermark - first) / span) * 100))}%`;
+  marker.title = `watermark ${timeLabel(new Date(watermark).toISOString())} UTC`;
+  rail.appendChild(marker);
+  const scale = document.createElement("div");
+  scale.className = "wm-scale";
+  for (const [text, cls] of [
+    [timeLabel(new Date(first).toISOString()), ""],
+    [`watermark ${timeLabel(new Date(watermark).toISOString())}`, "wm-scale-mid"],
+    [`head ${timeLabel(new Date(demo.maxEvent).toISOString())}`, "head"],
+  ]) {
+    const node = document.createElement("span");
+    if (cls) node.className = cls;
+    node.textContent = text;
+    scale.appendChild(node);
+  }
+  host.append(rail, scale);
+  if (chip) chip.textContent = `${closed} / ${windows.length} windows closed`;
+}
+
 function renderChartAndWindows() {
   const chart = $("#window-chart");
   const tbody = $("#window-table tbody");
   chart.replaceChildren();
   tbody.replaceChildren();
   renderTimeline();
+  renderLastRecord();
+  renderWatermark();
   renderHeatmap();
   renderAnalyticsDiagrams();
 
@@ -867,6 +1012,8 @@ function renderInsights() {
     { label: "Most affected page", value: topPage ? humanBytes(topPage[1].bytes) : "-", note: topPage ? `${topPage[0]} \u00b7 ${topPage[1].deletions} alerts` : "no pages yet" },
     { label: "Busiest window", value: busiest ? humanBytes(busiest.bytes) : "-", note: busiest ? windowLabel(busiest.start) : "no windows yet" },
     { label: "Average per alert", value: humanBytes(average), note: `${fmtInt(demo.alerts.length)} alerts` },
+    { label: "Median deletion", value: humanBytes(percentile(alertSizes(), 0.5)), note: `p95 ${humanBytes(percentile(alertSizes(), 0.95))}` },
+    { label: "Alerts per window", value: demo.windows.size ? (demo.alerts.length / demo.windows.size).toFixed(1) : "0", note: `${fmtInt(demo.windows.size)} windows closed` },
     { label: "Alerts by rule", value: fmtInt(demo.kept), note: reasons },
     { label: "Distinct editors", value: fmtInt(demo.editors.size), note: "one-way keys only" },
     { label: "Pages affected", value: fmtInt(pages.size), note: `${fmtInt(demo.windows.size)} windows` },
@@ -889,6 +1036,143 @@ function renderInsights() {
     node.append(label, value, note);
     host.appendChild(node);
   }
+}
+
+function renderDecisionMap() {
+  const svg = $("#decision-map");
+  if (!svg) return;
+  const rows = recordIndex();
+  const signature = `${rows.length}:${RULES.threshold}:${activeCustomRules().map((rule) => `${rule.id}:${rule.value}:${rule.value2 || 0}`).join(",")}`;
+  if (signature === decisionMapSignature) return;
+  decisionMapSignature = signature;
+  svg.replaceChildren();
+
+  const W = 520, H = 300, left = 48, right = 14, top = 14, bottom = 36;
+  const plotW = W - left - right, plotH = H - top - bottom;
+  let maxSize = 1;
+  for (const row of rows) {
+    if (row.oldlen !== null) maxSize = Math.max(maxSize, row.oldlen);
+    if (row.newlen !== null) maxSize = Math.max(maxSize, row.newlen);
+  }
+  const px = (value) => left + Math.sqrt(Math.max(0, value) / maxSize) * plotW;
+  const py = (value) => top + plotH - Math.sqrt(Math.max(0, value) / maxSize) * plotH;
+  const add = (name, attrs, text) => {
+    const node = svgNode(name, attrs);
+    if (text !== undefined) node.textContent = text;
+    svg.appendChild(node);
+    return node;
+  };
+
+  for (let i = 0; i <= 4; i += 1) {
+    add("line", { x1: left + (plotW * i) / 4, y1: top, x2: left + (plotW * i) / 4, y2: top + plotH, class: "dm-grid" });
+    add("line", { x1: left, y1: top + (plotH * i) / 4, x2: left + plotW, y2: top + (plotH * i) / 4, class: "dm-grid" });
+  }
+  add("line", { x1: px(0), y1: py(0), x2: px(maxSize), y2: py(maxSize), class: "dm-diagonal" });
+  add("line", {
+    x1: px(RULES.threshold), y1: py(0),
+    x2: px(maxSize), y2: py(Math.max(0, maxSize - RULES.threshold)),
+    class: "dm-threshold",
+  });
+
+  add("text", { x: left - 8, y: top + plotH + 4, class: "dm-axis", "text-anchor": "end" }, "0");
+  add("text", { x: left - 8, y: top + 4, class: "dm-axis", "text-anchor": "end" }, humanBytes(maxSize));
+  add("text", { x: left + plotW, y: top + plotH + 16, class: "dm-axis", "text-anchor": "end" }, humanBytes(maxSize));
+  add("text", { x: left + plotW / 2, y: H - 6, class: "dm-axis", "text-anchor": "middle" }, "oldlen (B) \u2192");
+  add("text", {
+    x: 12, y: top + plotH / 2, class: "dm-axis", "text-anchor": "middle",
+    transform: `rotate(-90 12 ${top + plotH / 2})`,
+  }, "newlen (B) \u2192");
+  add("text", {
+    x: px(maxSize) - 4, y: py(Math.max(0, maxSize - RULES.threshold)) - 6,
+    class: "dm-label", "text-anchor": "end",
+  }, `-${fmtInt(RULES.threshold)} B`);
+
+  const kept = rows.filter((row) => row.decision.keep && row.oldlen !== null && row.newlen !== null);
+  const rest = rows.filter((row) => !row.decision.keep && row.oldlen !== null && row.newlen !== null);
+  const cap = Math.max(1, 420 - kept.length);
+  const step = Math.max(1, Math.ceil(rest.length / cap));
+  const sample = kept.slice();
+  for (let i = 0; i < rest.length; i += step) sample.push(rest[i]);
+  for (const row of sample) {
+    const circle = add("circle", {
+      cx: px(row.oldlen).toFixed(1), cy: py(row.newlen).toFixed(1),
+      r: row.decision.keep ? 3.4 : 1.8,
+      class: row.decision.keep ? "dm-kept" : "dm-dropped",
+    });
+    const title = svgNode("title");
+    const verdict = row.decision.keep ? (REASON_LABEL[row.decision.reason] || row.decision.reason) : "dropped";
+    title.textContent = `${row.record.title} \u00b7 ${fmtInt(row.oldlen)} \u2192 ${fmtInt(row.newlen)} B \u00b7 ${verdict}`;
+    circle.appendChild(title);
+  }
+  const chip = $("#decision-map-chip");
+  if (chip) chip.textContent = `${fmtInt(kept.length)} kept \u00b7 ${fmtInt(rest.length)} dropped`;
+}
+
+function renderPageTreemap() {
+  const svg = $("#page-treemap");
+  if (!svg) return;
+  svg.replaceChildren();
+  const pages = new Map();
+  for (const alert of demo.alerts) {
+    const page = pages.get(alert.title) || { deletions: 0, bytes: 0 };
+    page.deletions += 1;
+    page.bytes += alert.removed;
+    pages.set(alert.title, page);
+  }
+  const chip = $("#treemap-chip");
+  if (chip) chip.textContent = `${fmtInt(pages.size)} page${pages.size === 1 ? "" : "s"}`;
+  if (!pages.size) {
+    const text = svgNode("text", { x: 260, y: 150, class: "dm-axis", "text-anchor": "middle" });
+    text.textContent = "Run the pipeline to map the affected pages.";
+    svg.appendChild(text);
+    return;
+  }
+  const entries = Array.from(pages.entries()).sort((a, b) => b[1].bytes - a[1].bytes);
+  const top = entries.slice(0, 10);
+  const rest = entries.slice(10);
+  if (rest.length) {
+    top.push([`${rest.length} more page${rest.length === 1 ? "" : "s"}`, {
+      bytes: rest.reduce((sum, [, data]) => sum + data.bytes, 0),
+      deletions: rest.reduce((sum, [, data]) => sum + data.deletions, 0),
+      grouped: true,
+    }]);
+  }
+  const total = top.reduce((sum, [, data]) => sum + data.bytes, 0) || 1;
+  const W = 520, H = 300;
+  let x = 0, y = 0, w = W, h = H, vertical = true;
+  top.forEach(([title, data], index) => {
+    const share = data.bytes / total;
+    const rw = vertical ? w * share : w;
+    const rh = vertical ? h : h * share;
+    const rect = svgNode("rect", {
+      x: x.toFixed(1), y: y.toFixed(1),
+      width: Math.max(0, rw - 1.5).toFixed(1), height: Math.max(0, rh - 1.5).toFixed(1),
+      rx: 4, fill: "var(--accent)",
+      "fill-opacity": Math.max(0.34, 0.92 - index * 0.055).toFixed(2),
+    });
+    const tip = svgNode("title");
+    tip.textContent = `${title} \u00b7 ${humanBytes(data.bytes)} \u00b7 ${fmtInt(data.deletions)} alert${data.deletions === 1 ? "" : "s"}`;
+    rect.appendChild(tip);
+    if (!data.grouped) {
+      rect.addEventListener("click", () => {
+        $("#alert-search").value = title;
+        showView("alerts");
+        renderAlerts();
+      });
+    }
+    svg.appendChild(rect);
+    if (rw > 78 && rh > 30) {
+      const room = Math.floor((rw - 12) / 6.2);
+      const short = title.length > room ? `${title.slice(0, Math.max(5, room - 1))}\u2026` : title;
+      const name = svgNode("text", { x: (x + 7).toFixed(1), y: (y + 16).toFixed(1) });
+      name.textContent = short;
+      const sub = svgNode("text", { x: (x + 7).toFixed(1), y: (y + 29).toFixed(1), class: "tm-sub" });
+      sub.textContent = humanBytes(data.bytes);
+      svg.append(name, sub);
+    }
+    if (vertical) { x += rw; w -= rw; } else { y += rh; h -= rh; }
+    vertical = !vertical;
+  });
 }
 
 /* --------------------------------------------------------------------------
@@ -1004,6 +1288,102 @@ function renderEditorBars() {
     row.append(time, track, count);
     host.appendChild(row);
   }
+}
+
+/* Rule mix, removal CDF and page treemap -------------------------------- */
+const MIX_REASONS = ["big-deletion", "page-blanked", "mass-removal", "custom"];
+
+function alertSizes() {
+  return demo.alerts.map((alert) => alert.removed).sort((a, b) => a - b);
+}
+
+function percentile(sorted, share) {
+  if (!sorted.length) return 0;
+  const index = (sorted.length - 1) * share;
+  const low = Math.floor(index);
+  const high = Math.ceil(index);
+  return Math.round(sorted[low] + (sorted[high] - sorted[low]) * (index - low));
+}
+
+function svgNode(name, attrs = {}) {
+  const node = document.createElementNS("http://www.w3.org/2000/svg", name);
+  for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, String(value));
+  return node;
+}
+
+function renderRuleMix() {
+  const host = $("#rule-mix");
+  if (!host) return;
+  host.replaceChildren();
+  const mix = new Map();
+  for (const alert of demo.alerts) {
+    const row = mix.get(alert.window) || {};
+    row[alert.reason] = (row[alert.reason] || 0) + 1;
+    mix.set(alert.window, row);
+  }
+  const rows = Array.from(mix.entries()).sort((a, b) => a[0].localeCompare(b[0])).slice(-12);
+  const chip = $("#mix-chip");
+  if (chip) chip.textContent = rows.length ? `${rows.length} of ${mix.size} windows` : "last 12 windows";
+  if (!rows.length) {
+    const p = document.createElement("p");
+    p.className = "empty-row";
+    p.textContent = "No windows yet.";
+    host.appendChild(p);
+    return;
+  }
+  const max = Math.max(...rows.map(([, counts]) => Object.values(counts).reduce((a, b) => a + b, 0)), 1);
+  for (const [start, counts] of rows) {
+    const total = Object.values(counts).reduce((a, b) => a + b, 0);
+    const row = document.createElement("div");
+    row.className = "mix-row";
+    row.title = `${windowLabel(start)} \u00b7 ${total} alert${total === 1 ? "" : "s"}`;
+    const time = document.createElement("span");
+    time.textContent = start.slice(11, 16);
+    const track = document.createElement("span");
+    track.className = "mix-track";
+    track.style.width = `${Math.max(3, Math.round((total / max) * 100))}%`;
+    for (const reason of MIX_REASONS) {
+      const count = counts[reason] || 0;
+      if (!count) continue;
+      const segment = document.createElement("span");
+      segment.className = `mix-seg ${reason}`;
+      segment.style.flexGrow = String(count);
+      segment.title = `${reason}: ${count}`;
+      track.appendChild(segment);
+    }
+    const value = document.createElement("span");
+    value.textContent = fmtInt(total);
+    row.append(time, track, value);
+    host.appendChild(row);
+  }
+}
+
+function renderCdf() {
+  const svg = $("#cdf-chart");
+  if (!svg) return;
+  svg.replaceChildren();
+  const sizes = alertSizes();
+  const chip = $("#cdf-chip");
+  if (chip) chip.textContent = `${fmtInt(sizes.length)} alerts`;
+  const maxLabel = $("#cdf-max");
+  if (maxLabel) maxLabel.textContent = sizes.length ? humanBytes(sizes[sizes.length - 1]) : "--";
+  if (!sizes.length) return;
+  const width = 300;
+  const height = 120;
+  const pad = 8;
+  const low = Math.log10(Math.max(1, sizes[0]));
+  const high = Math.log10(Math.max(sizes[sizes.length - 1], Math.pow(10, low + 1)));
+  const x = (value) => pad + ((Math.log10(Math.max(value, 1)) - low) / (high - low || 1)) * (width - pad * 2);
+  const y = (share) => height - pad - share * (height - pad * 2);
+  for (const share of [0.25, 0.5, 0.75]) {
+    svg.appendChild(svgNode("line", { x1: pad, x2: width - pad, y1: y(share), y2: y(share), class: "cdf-grid" }));
+  }
+  const points = [[pad, y(0)]];
+  sizes.forEach((value, index) => points.push([x(value), y((index + 1) / sizes.length)]));
+  const d = points.map(([px, py], index) => `${index ? "L" : "M"}${px.toFixed(1)} ${py.toFixed(1)}`).join(" ");
+  svg.appendChild(svgNode("path", { d, class: "cdf-line" }));
+  const p95 = percentile(sizes, 0.95);
+  svg.appendChild(svgNode("circle", { cx: x(p95), cy: y(0.95), r: 3, class: "cdf-dot" }));
 }
 
 let alertDir = "desc";
@@ -1295,10 +1675,12 @@ function renderMiniAlerts() {
 let overviewCache = null;
 let recordIndexCache = null;
 let datasetSpanCache = null;
+let decisionMapSignature = "";
 function invalidateOverview() {
   overviewCache = null;
   recordIndexCache = null;
   datasetSpanCache = null;
+  decisionMapSignature = "";
 }
 
 function datasetSpan() {
@@ -1404,6 +1786,8 @@ function renderAll({ live = false } = {}) {
     renderChartAndWindows();
     renderPageLeaderboard();
     renderInsights();
+    renderDecisionMap();
+    renderPageTreemap();
   }
   if (!live || viewVisible("alerts")) renderAlerts();
   if (!live || viewVisible("records")) renderRecords();
@@ -1567,6 +1951,8 @@ function resetDemo() {
   demo.editors = new Set();
   demo.histogram = new Array(6).fill(0);
   demo.negatives = 0;
+  demo.last = null;
+  demo.maxEvent = 0;
   heatmapSignature = "";
   invalidateOverview();
   consoleEl.replaceChildren();
@@ -2012,7 +2398,7 @@ function showView(id, { push = true } = {}) {
   if (id === "alerts") renderAlerts();
   if (id === "records") renderRecords();
   if (id === "overview") { renderMiniAlerts(); renderOverviewStats(); }
-  if (id === "pipeline") { renderChartAndWindows(); renderPageLeaderboard(); renderInsights(); }
+  if (id === "pipeline") { renderChartAndWindows(); renderPageLeaderboard(); renderInsights(); renderDecisionMap(); renderPageTreemap(); }
   if (id === "pipeline" && settings.autoStart && !demo.running && demo.index === 0) startDemo();
 }
 
@@ -2467,6 +2853,8 @@ const FEATURES = [
       { icon: "#i-layers", title: "Reason bars", desc: "The alert mix by rule -- big deletion, blanked, mass removal, custom -- as proportional bars." },
       { icon: "#i-grid", title: "Window heatmap", desc: "One cell per window, shaded by bytes removed; click a cell to open its alerts." },
       { icon: "#i-gauge", title: "Run insights", desc: "Biggest deletion, busiest window, top page, average size, editors, pages and sample span at a glance." },
+      { icon: "#i-filter", title: "Decision map", desc: "Every saved record plotted by old vs new size with the assignment threshold drawn -- see why each record was kept or dropped." },
+      { icon: "#i-layers", title: "Affected pages treemap", desc: "Tile area is bytes removed per page; click a tile to search that page in Alerts." },
       { icon: "#i-clock", title: "UTC clock", desc: "A 24-hour or 12-hour UTC clock in the topbar." },
       { icon: "#i-alert", title: "Alerts explorer", desc: "Search, filter by reason, sort any direction and open every alert in a details dialog." },
       { icon: "#i-download", title: "Export", desc: "Alerts as JSON or CSV; settings or a full backup; import them back." },
