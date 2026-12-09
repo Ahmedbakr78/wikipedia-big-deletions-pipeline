@@ -3,12 +3,14 @@
 # Save a live API response as the project fallback, with user handles
 # replaced by salted pseudonyms (privacy rule: the salt is not stored).
 #
-#   ./fetch_fallback.sh [output.json] [pages] [normal_sample] [min_keep_bytes]
+#   ./fetch_fallback.sh [output.json] [pages] [normal_sample] [min_keep_bytes] [start]
 #
 # pages          how many 500-record API pages to walk (default 30 -> 15 000)
 # normal_sample  how many non-alert records to keep (default 5000)
 # min_keep_bytes keep every edit that removed at least this many bytes, even
 #                when it is not a full alert (default 2000; 0 disables)
+# start          walk backwards from this ISO timestamp instead of "now"
+#                (use the oldest saved record to collect only new data)
 #
 # The API is polled serially with a descriptive User-Agent and one second
 # between requests. Every alert-worthy edit is kept; near-miss removals and
@@ -19,6 +21,7 @@ OUT="${1:-data/fallback_recentchanges.json}"
 PAGES="${2:-30}"
 NORMAL_SAMPLE="${3:-5000}"
 MIN_KEEP="${4:-2000}"
+RCSTART="${5:-}"
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 URL='https://en.wikipedia.org/w/api.php?action=query&list=recentchanges&rcprop=title%7Cids%7Csizes%7Ctimestamp%7Cuser&rclimit=500&rcnamespace=0&format=json'
 RAW="$(mktemp)"
@@ -60,6 +63,8 @@ for _ in $(seq 1 "$PAGES"); do
   PAGE_URL="$URL"
   if [ -n "$CONTINUE" ]; then
     PAGE_URL="$URL&rccontinue=$(python3 -c 'import sys,urllib.parse;print(urllib.parse.quote(sys.argv[1]))' "$CONTINUE")"
+  elif [ -n "$RCSTART" ]; then
+    PAGE_URL="$URL&rcstart=$(python3 -c 'import sys,urllib.parse;print(urllib.parse.quote(sys.argv[1]))' "$RCSTART")"
   fi
   RESP="$(fetch_page "$PAGE_URL")" || { echo "warn: page failed after retries -- stopping" >&2; break; }
   printf '%s\n' "$RESP" >> "$RAW"
