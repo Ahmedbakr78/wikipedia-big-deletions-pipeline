@@ -1,7 +1,7 @@
 // احمد ابوبكر حنفى عبدالخالق
 /* Wiki Deletions Control Room -- offline cache.
    Only registered over http(s); file:// keeps working without it. */
-const CACHE = "wiki-deletions-v1";
+const CACHE = "wiki-deletions-v2";
 const ASSETS = [
   "./",
   "./index.html",
@@ -9,6 +9,9 @@ const ASSETS = [
   "./app.js",
   "./manifest.webmanifest",
   "./icons/favicon.svg",
+  "./icons/icon-192.png",
+  "./icons/icon-512.png",
+  "./icons/icon-maskable-512.png",
   "./data/demo-records.js",
 ];
 
@@ -30,14 +33,15 @@ self.addEventListener("activate", (event) => {
 
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
+  // Network first so an updated app is never stuck behind an old cache;
+  // the cache answers when the network is gone.
   event.respondWith(
-    caches.match(event.request).then((cached) => {
-      if (cached) return cached;
-      return fetch(event.request).then((response) => {
+    fetch(event.request)
+      .then((response) => {
         const copy = response.clone();
         caches.open(CACHE).then((cache) => cache.put(event.request, copy)).catch(() => {});
         return response;
-      }).catch(() => caches.match("./index.html"));
-    })
+      })
+      .catch(() => caches.match(event.request).then((cached) => cached || caches.match("./index.html")))
   );
 });

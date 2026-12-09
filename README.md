@@ -1,6 +1,8 @@
 <!-- احمد ابوبكر حنفى عبدالخالق -->
 <div align="center">
 
+<img src="docs/logo.png" alt="Wikipedia Big Deletions Alert logo" width="120">
+
 # Wikipedia Big Deletions Alert
 
 ### A real-time data pipeline: NiFi → Kafka → Spark Structured Streaming → console
