@@ -136,7 +136,10 @@ def test_threshold_and_sidebar_are_wired(css, js):
 def test_all_views_and_nav_links_are_present(html):
     for view in ("overview", "pipeline", "alerts", "features", "account", "docs"):
         assert f'id="view-{view}"' in html
+    for view in ("overview", "pipeline", "alerts", "account", "docs"):
         assert f'data-view="{view}"' in html
+    # Features is palette / "?" only -- its sidebar link was removed on request.
+    assert 'data-view="features"' not in html
 
 
 def test_js_ids_exist_in_html(html, js):
@@ -202,8 +205,11 @@ def test_files_page_local_links_resolve():
 
 
 def test_sidebar_links_every_local_view(html):
-    for view in ("overview", "pipeline", "alerts", "builder", "features", "account", "docs"):
+    for view in ("overview", "pipeline", "alerts", "builder", "account", "docs"):
         assert f'data-view="{view}"' in html
+    # Features stays available from the palette and the "?" shortcut.
+    assert 'id="view-features"' in html
+    assert 'data-view="features"' not in html
     # the two service UIs stay in the sidebar; the file links were removed on request
     assert "localhost:8081/nifi" in html
     assert "localhost:4040" in html
