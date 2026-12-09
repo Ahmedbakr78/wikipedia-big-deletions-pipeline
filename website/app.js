@@ -1548,7 +1548,7 @@ let installPrompt = null;
    -------------------------------------------------------------------------- */
 function bindEvents() {
   // navigation
-  for (const link of $$(".nav-link")) {
+  for (const link of $$(".nav-link[data-view]")) {
     link.addEventListener("click", (event) => { event.preventDefault(); showView(link.dataset.view); });
   }
   for (const link of $$(".bottom-link")) {
