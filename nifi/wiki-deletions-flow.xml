@@ -23,6 +23,9 @@
                 <concurrentlySchedulableTaskCount>1</concurrentlySchedulableTaskCount>
                 <autoTerminatedRelationships>
                     <relationship>Original</relationship>
+                    <relationship>Retry</relationship>
+                    <relationship>No Retry</relationship>
+                    <relationship>Failure</relationship>
                 </autoTerminatedRelationships>
                 <properties>
                     <entry>
@@ -75,7 +78,7 @@
                     </entry>
                     <entry>
                         <key>Keep Source File</key>
-                        <value>true</value>
+                        <value>false</value>
                     </entry>
                 </properties>
             </processor>
@@ -96,6 +99,7 @@
                 <concurrentlySchedulableTaskCount>1</concurrentlySchedulableTaskCount>
                 <autoTerminatedRelationships>
                     <relationship>original</relationship>
+                    <relationship>failure</relationship>
                 </autoTerminatedRelationships>
                 <properties>
                     <entry>
@@ -124,6 +128,8 @@
                 <runDurationMillis>0</runDurationMillis>
                 <concurrentlySchedulableTaskCount>1</concurrentlySchedulableTaskCount>
                 <autoTerminatedRelationships>
+                    <relationship>failure</relationship>
+                    <relationship>unmatched</relationship>
                 </autoTerminatedRelationships>
                 <properties>
                     <entry>
@@ -264,6 +270,7 @@
                 <runDurationMillis>0</runDurationMillis>
                 <concurrentlySchedulableTaskCount>1</concurrentlySchedulableTaskCount>
                 <autoTerminatedRelationships>
+                    <relationship>failure</relationship>
                 </autoTerminatedRelationships>
                 <properties>
                     <entry>
@@ -283,9 +290,9 @@
             <processor>
                 <id>e8e6cc7a-9ff7-50b1-8198-ec34b40d65df</id>
                 <name>PublishKafka_2_6 - wiki-deletions</name>
-                <position x="1920" y="0"/>
+                <position x="1950" y="120"/>
                 <style/>
-                <comment><comment>Publishes the filtered alerts to the Kafka topic (acks=all).</comment></comment>
+                <comment><comment>Publishes the filtered alerts to the Kafka topic (acks=all). A publish failure goes to the error log.</comment></comment>
                 <class>org.apache.nifi.processors.kafka.pubsub.PublishKafka_2_6</class>
                 <maxConcurrentTasks>1</maxConcurrentTasks>
                 <schedulingPeriod>0 sec</schedulingPeriod>
@@ -296,6 +303,7 @@
                 <runDurationMillis>0</runDurationMillis>
                 <concurrentlySchedulableTaskCount>1</concurrentlySchedulableTaskCount>
                 <autoTerminatedRelationships>
+                    <relationship>success</relationship>
                 </autoTerminatedRelationships>
                 <properties>
                     <entry>
@@ -317,38 +325,9 @@
                 </properties>
             </processor>
             <processor>
-                <id>14ab4df3-0dfb-5bc7-8826-08b7eef81ce3</id>
-                <name>LogAttribute - published</name>
-                <position x="2240" y="0"/>
-                <style/>
-                <comment><comment>Successful publishes end here; inspect via Data Provenance.</comment></comment>
-                <class>org.apache.nifi.processors.standard.LogAttribute</class>
-                <maxConcurrentTasks>1</maxConcurrentTasks>
-                <schedulingPeriod>0 sec</schedulingPeriod>
-                <schedulingStrategy>EVENT_DRIVEN</schedulingStrategy>
-                <penaltyDuration>30 sec</penaltyDuration>
-                <yieldDuration>1 sec</yieldDuration>
-                <bulletinLevel>WARN</bulletinLevel>
-                <runDurationMillis>0</runDurationMillis>
-                <concurrentlySchedulableTaskCount>1</concurrentlySchedulableTaskCount>
-                <autoTerminatedRelationships>
-                    <relationship>success</relationship>
-                </autoTerminatedRelationships>
-                <properties>
-                    <entry>
-                        <key>Log Level</key>
-                        <value>info</value>
-                    </entry>
-                    <entry>
-                        <key>Log Payload</key>
-                        <value>false</value>
-                    </entry>
-                </properties>
-            </processor>
-            <processor>
                 <id>85b412a8-d522-5849-857d-84943069c8d5</id>
                 <name>LogAttribute - normal (dropped)</name>
-                <position x="1680" y="260"/>
+                <position x="1700" y="300"/>
                 <style/>
                 <comment><comment>Records that did not match any alert rule. Count them to show kept vs dropped.</comment></comment>
                 <class>org.apache.nifi.processors.standard.LogAttribute</class>
@@ -377,9 +356,9 @@
             <processor>
                 <id>a743bba5-645a-5675-9531-bab544c73f70</id>
                 <name>LogAttribute - errors</name>
-                <position x="1440" y="300"/>
+                <position x="2200" y="300"/>
                 <style/>
-                <comment><comment>Every failure relationship ends here (source outage, unparsable record, Kafka publish failure) so errors are visible in the logs and provenance.</comment></comment>
+                <comment><comment>Kafka publish failures end here so the error is visible in the logs and provenance.</comment></comment>
                 <class>org.apache.nifi.processors.standard.LogAttribute</class>
                 <maxConcurrentTasks>1</maxConcurrentTasks>
                 <schedulingPeriod>0 sec</schedulingPeriod>
@@ -422,54 +401,6 @@
                 <zIndex>0</zIndex>
             </connection>
             <connection>
-                <id>b556450c-1940-5097-84f8-96bcce498e3e</id>
-                <name></name>
-                <sourceId>bbc7148a-f497-58ee-8390-4f57b0e9c515</sourceId>
-                <sourceRelationship>Retry</sourceRelationship>
-                <destinationId>a743bba5-645a-5675-9531-bab544c73f70</destinationId>
-                <maxQueueDataSize>1073741824</maxQueueDataSize>
-                <maxQueueCount>10000</maxQueueCount>
-                <backPressureDataSizeThreshold>1 GB</backPressureDataSizeThreshold>
-                <backPressureObjectThreshold>10000</backPressureObjectThreshold>
-                <flowFileExpiration>0 sec</flowFileExpiration>
-                <prioritizers/>
-                <bends/>
-                <labelIndex>1</labelIndex>
-                <zIndex>0</zIndex>
-            </connection>
-            <connection>
-                <id>655573e0-c62d-5db1-b06a-bf62cac62962</id>
-                <name></name>
-                <sourceId>bbc7148a-f497-58ee-8390-4f57b0e9c515</sourceId>
-                <sourceRelationship>No Retry</sourceRelationship>
-                <destinationId>a743bba5-645a-5675-9531-bab544c73f70</destinationId>
-                <maxQueueDataSize>1073741824</maxQueueDataSize>
-                <maxQueueCount>10000</maxQueueCount>
-                <backPressureDataSizeThreshold>1 GB</backPressureDataSizeThreshold>
-                <backPressureObjectThreshold>10000</backPressureObjectThreshold>
-                <flowFileExpiration>0 sec</flowFileExpiration>
-                <prioritizers/>
-                <bends/>
-                <labelIndex>2</labelIndex>
-                <zIndex>0</zIndex>
-            </connection>
-            <connection>
-                <id>c21fd693-fd28-5b7c-829a-00719d810d48</id>
-                <name></name>
-                <sourceId>bbc7148a-f497-58ee-8390-4f57b0e9c515</sourceId>
-                <sourceRelationship>Failure</sourceRelationship>
-                <destinationId>a743bba5-645a-5675-9531-bab544c73f70</destinationId>
-                <maxQueueDataSize>1073741824</maxQueueDataSize>
-                <maxQueueCount>10000</maxQueueCount>
-                <backPressureDataSizeThreshold>1 GB</backPressureDataSizeThreshold>
-                <backPressureObjectThreshold>10000</backPressureObjectThreshold>
-                <flowFileExpiration>0 sec</flowFileExpiration>
-                <prioritizers/>
-                <bends/>
-                <labelIndex>3</labelIndex>
-                <zIndex>0</zIndex>
-            </connection>
-            <connection>
                 <id>2b0fc76a-cea8-508a-9ed6-0f7179182dad</id>
                 <name>fallback response</name>
                 <sourceId>4f66fea2-e631-51e1-98c8-880c9a199667</sourceId>
@@ -482,7 +413,7 @@
                 <flowFileExpiration>0 sec</flowFileExpiration>
                 <prioritizers/>
                 <bends/>
-                <labelIndex>4</labelIndex>
+                <labelIndex>1</labelIndex>
                 <zIndex>0</zIndex>
             </connection>
             <connection>
@@ -498,23 +429,7 @@
                 <flowFileExpiration>0 sec</flowFileExpiration>
                 <prioritizers/>
                 <bends/>
-                <labelIndex>5</labelIndex>
-                <zIndex>0</zIndex>
-            </connection>
-            <connection>
-                <id>0b234ae9-3b11-5759-97a0-b0f6462276f9</id>
-                <name></name>
-                <sourceId>a471a847-dbe5-5b28-b03b-68464d9c17ad</sourceId>
-                <sourceRelationship>failure</sourceRelationship>
-                <destinationId>a743bba5-645a-5675-9531-bab544c73f70</destinationId>
-                <maxQueueDataSize>1073741824</maxQueueDataSize>
-                <maxQueueCount>10000</maxQueueCount>
-                <backPressureDataSizeThreshold>1 GB</backPressureDataSizeThreshold>
-                <backPressureObjectThreshold>10000</backPressureObjectThreshold>
-                <flowFileExpiration>0 sec</flowFileExpiration>
-                <prioritizers/>
-                <bends/>
-                <labelIndex>6</labelIndex>
+                <labelIndex>2</labelIndex>
                 <zIndex>0</zIndex>
             </connection>
             <connection>
@@ -530,39 +445,7 @@
                 <flowFileExpiration>0 sec</flowFileExpiration>
                 <prioritizers/>
                 <bends/>
-                <labelIndex>7</labelIndex>
-                <zIndex>0</zIndex>
-            </connection>
-            <connection>
-                <id>8a8aac7b-b86b-550b-8907-444a447d82bf</id>
-                <name></name>
-                <sourceId>bed6f1b9-0515-59b0-ab1b-069727e9cfb7</sourceId>
-                <sourceRelationship>unmatched</sourceRelationship>
-                <destinationId>a743bba5-645a-5675-9531-bab544c73f70</destinationId>
-                <maxQueueDataSize>1073741824</maxQueueDataSize>
-                <maxQueueCount>10000</maxQueueCount>
-                <backPressureDataSizeThreshold>1 GB</backPressureDataSizeThreshold>
-                <backPressureObjectThreshold>10000</backPressureObjectThreshold>
-                <flowFileExpiration>0 sec</flowFileExpiration>
-                <prioritizers/>
-                <bends/>
-                <labelIndex>8</labelIndex>
-                <zIndex>0</zIndex>
-            </connection>
-            <connection>
-                <id>4c145a47-4d45-5e98-b426-0348dec4cc13</id>
-                <name></name>
-                <sourceId>bed6f1b9-0515-59b0-ab1b-069727e9cfb7</sourceId>
-                <sourceRelationship>failure</sourceRelationship>
-                <destinationId>a743bba5-645a-5675-9531-bab544c73f70</destinationId>
-                <maxQueueDataSize>1073741824</maxQueueDataSize>
-                <maxQueueCount>10000</maxQueueCount>
-                <backPressureDataSizeThreshold>1 GB</backPressureDataSizeThreshold>
-                <backPressureObjectThreshold>10000</backPressureObjectThreshold>
-                <flowFileExpiration>0 sec</flowFileExpiration>
-                <prioritizers/>
-                <bends/>
-                <labelIndex>9</labelIndex>
+                <labelIndex>3</labelIndex>
                 <zIndex>0</zIndex>
             </connection>
             <connection>
@@ -578,7 +461,7 @@
                 <flowFileExpiration>0 sec</flowFileExpiration>
                 <prioritizers/>
                 <bends/>
-                <labelIndex>10</labelIndex>
+                <labelIndex>4</labelIndex>
                 <zIndex>0</zIndex>
             </connection>
             <connection>
@@ -594,7 +477,7 @@
                 <flowFileExpiration>0 sec</flowFileExpiration>
                 <prioritizers/>
                 <bends/>
-                <labelIndex>11</labelIndex>
+                <labelIndex>5</labelIndex>
                 <zIndex>0</zIndex>
             </connection>
             <connection>
@@ -610,7 +493,7 @@
                 <flowFileExpiration>0 sec</flowFileExpiration>
                 <prioritizers/>
                 <bends/>
-                <labelIndex>12</labelIndex>
+                <labelIndex>6</labelIndex>
                 <zIndex>0</zIndex>
             </connection>
             <connection>
@@ -626,7 +509,7 @@
                 <flowFileExpiration>0 sec</flowFileExpiration>
                 <prioritizers/>
                 <bends/>
-                <labelIndex>13</labelIndex>
+                <labelIndex>7</labelIndex>
                 <zIndex>0</zIndex>
             </connection>
             <connection>
@@ -642,39 +525,7 @@
                 <flowFileExpiration>0 sec</flowFileExpiration>
                 <prioritizers/>
                 <bends/>
-                <labelIndex>14</labelIndex>
-                <zIndex>0</zIndex>
-            </connection>
-            <connection>
-                <id>6087ee99-5315-5066-ae58-26ef69a1676c</id>
-                <name></name>
-                <sourceId>7c44a03b-574b-5821-89fe-1fd2b2ccfc2c</sourceId>
-                <sourceRelationship>failure</sourceRelationship>
-                <destinationId>a743bba5-645a-5675-9531-bab544c73f70</destinationId>
-                <maxQueueDataSize>1073741824</maxQueueDataSize>
-                <maxQueueCount>10000</maxQueueCount>
-                <backPressureDataSizeThreshold>1 GB</backPressureDataSizeThreshold>
-                <backPressureObjectThreshold>10000</backPressureObjectThreshold>
-                <flowFileExpiration>0 sec</flowFileExpiration>
-                <prioritizers/>
-                <bends/>
-                <labelIndex>15</labelIndex>
-                <zIndex>0</zIndex>
-            </connection>
-            <connection>
-                <id>f86bcccb-b1fb-54be-8c12-c5f8de1edd7b</id>
-                <name></name>
-                <sourceId>e8e6cc7a-9ff7-50b1-8198-ec34b40d65df</sourceId>
-                <sourceRelationship>success</sourceRelationship>
-                <destinationId>14ab4df3-0dfb-5bc7-8826-08b7eef81ce3</destinationId>
-                <maxQueueDataSize>1073741824</maxQueueDataSize>
-                <maxQueueCount>10000</maxQueueCount>
-                <backPressureDataSizeThreshold>1 GB</backPressureDataSizeThreshold>
-                <backPressureObjectThreshold>10000</backPressureObjectThreshold>
-                <flowFileExpiration>0 sec</flowFileExpiration>
-                <prioritizers/>
-                <bends/>
-                <labelIndex>16</labelIndex>
+                <labelIndex>8</labelIndex>
                 <zIndex>0</zIndex>
             </connection>
             <connection>
@@ -690,7 +541,7 @@
                 <flowFileExpiration>0 sec</flowFileExpiration>
                 <prioritizers/>
                 <bends/>
-                <labelIndex>17</labelIndex>
+                <labelIndex>9</labelIndex>
                 <zIndex>0</zIndex>
             </connection>
         </connections>

@@ -373,7 +373,7 @@ cannot drift apart.
 | Processor | Key properties |
 |---|---|
 | `InvokeHTTP` | GET, recent-changes URL, descriptive User-Agent, 60 s timer |
-| `GetFile` | `./fallback`, `fallback_recentchanges\.json`, keep source |
+| `GetFile` | `./fallback`, `fallback_recentchanges\.json` (file consumed) |
 | `SplitJson` | `$.query.recentchanges[*]` -- one flowfile per change |
 | `EvaluateJsonPath` | `title`, `oldlen`, `newlen`, `user`, `revid`, `eventtime` |
 | `UpdateAttribute` (delta) | `delta = ${newlen:minus(${oldlen})}`, helper booleans |

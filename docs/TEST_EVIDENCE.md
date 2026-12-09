@@ -44,6 +44,15 @@ LogAttribute (normal)   in= 1500
 LogAttribute (errors)   in=    0
 ```
 
+## Notes from the real NiFi run
+
+- `PublishKafka_2_6` starts its Kafka producer lazily: the very first batch
+  after a fresh flow start can be lost while it initializes (~30 s). Feed one
+  warm-up batch, then run the real one -- the second pass published all 22
+  alerts (topic offsets 46 -> 68).
+- Reset a Kafka topic carefully: deletion is asynchronous. `./run.sh
+  reset-topic` waits until the old topic is really gone before recreating it.
+
 ## The six checklist tests
 
 ### 1. Source test -- executed

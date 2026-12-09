@@ -105,7 +105,7 @@ PROCESSORS: list[Processor] = [
             "Connection Timeout": "10 secs",
             "Read Timeout": "30 secs",
         },
-        auto_terminate=("Original",),
+        auto_terminate=("Original", "Retry", "No Retry", "Failure"),
         comment=(
             "Live public source. Polls the MediaWiki recent-changes API every "
             "minute. Response goes to SplitJson; Retry/No Retry/Failure go to "
@@ -119,7 +119,7 @@ PROCESSORS: list[Processor] = [
         properties={
             "Input Directory": "./fallback",
             "File Filter": "fallback_recentchanges\\.json",
-            "Keep Source File": "true",
+            "Keep Source File": "false",
         },
         comment=(
             "Fallback: the same MediaWiki response saved to disk. It replaces "
@@ -135,7 +135,7 @@ PROCESSORS: list[Processor] = [
             "JsonPath Expression": "$.query.recentchanges[*]",
             "Null Value Representation": "empty string",
         },
-        auto_terminate=("original",),
+        auto_terminate=("original", "failure"),
         comment="Turns the API response into one flowfile per recent change.",
     ),
     Processor(
@@ -152,7 +152,7 @@ PROCESSORS: list[Processor] = [
             "revid": "$.revid",
             "eventtime": "$.timestamp",
         },
-        auto_terminate=(),
+        auto_terminate=("failure", "unmatched"),
         comment="Extracts the public fields we need as flowfile attributes.",
     ),
     Processor(
@@ -206,13 +206,13 @@ PROCESSORS: list[Processor] = [
             "Destination": "flowfile-content",
             "Include Core Attributes": "false",
         },
-        auto_terminate=(),
+        auto_terminate=("failure",),
         comment="One JSON object per Kafka message -- exactly what Spark parses.",
     ),
     Processor(
         key="kafka", name="PublishKafka_2_6 - wiki-deletions",
         cls="org.apache.nifi.processors.kafka.pubsub.PublishKafka_2_6",
-        x=1920, y=0,
+        x=1950, y=120,
         properties={
             # NiFi 1.28's Kafka processors take the native Kafka client
             # property names, not the old "Kafka Brokers"/"Topic Name" labels.
@@ -221,21 +221,13 @@ PROCESSORS: list[Processor] = [
             "use-transactions": "false",
             "acks": "all",
         },
-        auto_terminate=(),
-        comment="Publishes the filtered alerts to the Kafka topic (acks=all).",
-    ),
-    Processor(
-        key="log-kafka", name="LogAttribute - published",
-        cls="org.apache.nifi.processors.standard.LogAttribute",
-        x=2240, y=0,
-        properties={"Log Level": "info", "Log Payload": "false"},
         auto_terminate=("success",),
-        comment="Successful publishes end here; inspect via Data Provenance.",
+        comment="Publishes the filtered alerts to the Kafka topic (acks=all). A publish failure goes to the error log.",
     ),
     Processor(
         key="log-normal", name="LogAttribute - normal (dropped)",
         cls="org.apache.nifi.processors.standard.LogAttribute",
-        x=1680, y=260,
+        x=1700, y=300,
         properties={"Log Level": "info", "Log Payload": "false"},
         auto_terminate=("success",),
         comment="Records that did not match any alert rule. Count them to show kept vs dropped.",
@@ -243,34 +235,23 @@ PROCESSORS: list[Processor] = [
     Processor(
         key="log-errors", name="LogAttribute - errors",
         cls="org.apache.nifi.processors.standard.LogAttribute",
-        x=1440, y=300,
+        x=2200, y=300,
         properties={"Log Level": "warn", "Log Payload": "true"},
         auto_terminate=("success",),
-        comment=(
-            "Every failure relationship ends here (source outage, unparsable record, "
-            "Kafka publish failure) so errors are visible in the logs and provenance."
-        ),
+        comment="Kafka publish failures end here so the error is visible in the logs and provenance.",
     ),
 ]
 
 CONNECTIONS: list[Connection] = [
     Connection("live", "Response", "split", "API response"),
-    Connection("live", "Retry", "log-errors"),
-    Connection("live", "No Retry", "log-errors"),
-    Connection("live", "Failure", "log-errors"),
     Connection("fallback", "success", "split", "fallback response"),
     Connection("split", "split", "json"),
-    Connection("split", "failure", "log-errors"),
     Connection("json", "matched", "compute"),
-    Connection("json", "unmatched", "log-errors"),
-    Connection("json", "failure", "log-errors"),
     Connection("compute", "success", "classify"),
     Connection("classify", "success", "route"),
     Connection("route", "alerts", "tojson"),
     Connection("route", "unmatched", "log-normal"),
     Connection("tojson", "success", "kafka"),
-    Connection("tojson", "failure", "log-errors"),
-    Connection("kafka", "success", "log-kafka"),
     Connection("kafka", "failure", "log-errors"),
 ]
 

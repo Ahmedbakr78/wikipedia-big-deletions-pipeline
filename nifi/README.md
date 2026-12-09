@@ -44,8 +44,8 @@ The exported `nifi/wiki-deletions-flow.json` is a genuine flow definition
 1. Open the NiFi UI (`https://localhost:8443/nifi` by default).
 2. **Upload Template** (top bar) -> select `wiki-deletions-flow.xml`.
 3. Drag the template from the palette onto the canvas.
-4. Put `data/fallback_recentchanges.json` into a `./fallback` folder next to
-   the NiFi installation if you want the fallback branch to work.
+4. Copy `data/fallback_recentchanges.json` into a `./fallback` folder next to
+   the NiFi installation whenever you want to replay it (the file is consumed).
 5. Start the processors (or the whole process group).
 
 ## Processors
@@ -62,7 +62,7 @@ GetFile (fallback)  ----+                                                       
 | Processor | Role | Key properties |
 |---|---|---|
 | `InvokeHTTP` | Live public source | `GET https://en.wikipedia.org/w/api.php?action=query&list=recentchanges...`, descriptive User-Agent, 60 s timer |
-| `GetFile` | Fallback source | `./fallback`, filter `fallback_recentchanges\.json`, keep source file |
+| `GetFile` | Fallback source | `./fallback`, filter `fallback_recentchanges\.json`, file is consumed after reading |
 | `SplitJson` | One flowfile per record | `$.query.recentchanges[*]` |
 | `EvaluateJsonPath` | Record fields as attributes | `title`, `oldlen`, `newlen`, `user`, `revid`, `eventtime` |
 | `UpdateAttribute` (two stages) | Compute `delta`, helper booleans, `reason` | `delta = ${newlen:minus(${oldlen})}` then `massRemoval`, `reason` |
@@ -70,7 +70,7 @@ GetFile (fallback)  ----+                                                       
 | `AttributesToJSON` | One JSON record per message | attributes list, destination `flowfile-content` |
 | `PublishKafka_2_6` | Publish to Kafka | `bootstrap.servers=localhost:9092`, `topic=wiki-deletions`, `use-transactions=false`, `acks=all` |
 | `LogAttribute` (normal) | Dropped records | count kept vs dropped |
-| `LogAttribute` (errors) | Dead-letter path | source outages, unparsable records, publish failures |
+| `LogAttribute` (errors) | Dead-letter path | Kafka publish failures |
 
 ## Filtering rules (priority order)
 
