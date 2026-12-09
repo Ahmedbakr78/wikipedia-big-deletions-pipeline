@@ -6,6 +6,7 @@ written as:
 
 * ``website/icons/favicon.svg``          -- the 128 px rounded PNG embedded in
   an SVG (kept at the same path so every page keeps working),
+* ``website/icons/favicon-32.png``       -- the small tab icon fallback,
 * ``website/icons/icon-192.png`` and
   ``website/icons/icon-512.png``         -- the manifest icons,
 * ``website/icons/icon-maskable-512.png``-- the maskable variant: the rounded
@@ -63,6 +64,8 @@ def main() -> int:
     for size, name in ((192, "icon-192.png"), (512, "icon-512.png")):
         (ICONS / name).write_bytes(png_bytes(rounded(size)))
         print(f"wrote website/icons/{name}")
+    (ICONS / "favicon-32.png").write_bytes(png_bytes(rounded(32)))
+    print("wrote website/icons/favicon-32.png")
     (ICONS / "icon-maskable-512.png").write_bytes(png_bytes(maskable(512)))
     print("wrote website/icons/icon-maskable-512.png")
     embedded = base64.b64encode(png_bytes(rounded(128))).decode()
