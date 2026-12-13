@@ -5,23 +5,61 @@ All notable changes to this project are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/); the project
 follows [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.14.0] - 2026-12-13
+
+### Fixed
+- **Deep-check fixes (2026-12-13):** `./run.sh nifi` now re-detects the NiFi
+  URL while NiFi starts (a local HTTP NiFi on 8081 was missed while polling the
+  HTTPS default), `nifi-status` works without a password on anonymous
+  instances, the NiFi start is detached from the output pipe, and the
+  dashboard's Kafka bridge URL is configurable in Account instead of being
+  hard-coded to port 8765. Fresh evidence is in `docs/TEST_EVIDENCE.md`.
+- **NiFi rule bug:** `blanked` referenced `delta` inside the same
+  `UpdateAttribute` that creates it, so EL never saw a delta and the
+  page-blanked rule could not fire. It now compares `newlen` with `oldlen`.
+- **NiFi error handling:** every failure, retry and malformed-record
+  relationship is routed to the error log instead of being auto-terminated,
+  and the EL expressions are generated from the rule constants.
+- **Stale duplicate flow removed:** an older copy of the flow running flat on
+  the NiFi root canvas was still publishing raw editor handles; it was
+  stopped, purged and deleted. The single remaining flow publishes only the
+  SHA-256 `user_key`.
 
 ### Added
+- **Website v1.14.0 -- more control, more rules, better mobile:**
+  - **Instant theme switching** by default (an optional fade is one switch),
+    plus **sidebar on either side**, **optional bottom navigation**, **toast
+    messages off**, and a **screen wake lock** during a run.
+  - **Rule profiles**: save/load/delete named snapshots of the threshold and
+    every custom rule, and export the current set as JSON.
+  - **Rule tools**: duplicate a rule, reorder custom rules (priority matters),
+    per-rule hit stats with a shadowed-rule warning, and a test bench filled
+    from the last or a random real record.
+  - **Two more accents** (emerald, indigo) and two presets (Forest, Rose).
+  - **Service-worker update check** in Account with a reload action.
+  - **Mobile polish**: edge-swipe opens the drawer, dialogs are bottom sheets,
+    and every view was measured at 320 px with zero horizontal overflow.
+  - **Contrast fixes**: theme buttons no longer inherit the opposite palette
+    (a real bug), primary buttons and green text now pass WCAG AA in both
+    themes. Lighthouse over HTTP: accessibility 100, best practices 100, SEO 100.
+  - **Features view**: a "What's new" section with badges, 82 catalogue
+    entries (28 marked new in this release).
+  - Three stale "50 000 records" placeholders and a "per user" line were
+    corrected to the real 100 000-record sample and the window aggregate.
 - **Third live walk merged**: the fallback is now **159 998 real records**
   (50.6 MB, 429 alerts across 213 windows, 29 h 33 min of edits). The walk
   starts at the oldest saved record, so it adds new history instead of
   re-fetching what the repo already has, and it backs off politely on the
   shared-IP rate limit. The dashboard keeps a 100 000-record subset.
-- **Maximum real dataset**: the dashboard now replays **50 000 real records**
-  (82 alerts, 50 windows, 73 pages) from the saved fallback, itself a 100-page
-  live API walk; `scripts/fetch_website_demo.py` keeps the provenance metadata
+- **Maximum real dataset**: the dashboard replays **100 000 real records**
+  (169 alerts) from the saved fallback, itself a 100-page live API walk;
+  `scripts/fetch_website_demo.py` keeps the provenance metadata
   (source, counts, anonymisation, SHA-256) shown in the Data explorer.
   `scripts/fetch_fallback.sh` pages the API with retries and salted pseudonyms,
   and `scripts/build_expected_counts.py` validates the data and regenerates the
   expected counts from the shared rules.
 - **Scale performance**: bulk runs materialize only the visible console tail
-  (over 10 M records/s at 50 000 records), threshold counts are cached, and the
+  (over 10 M records/s on the full sample), threshold counts are cached, and the
   Data explorer has page jump.
 - **PWA polish**: 192/512 and maskable PNG icons, an apple-touch icon and a
   network-first service worker that still works offline.

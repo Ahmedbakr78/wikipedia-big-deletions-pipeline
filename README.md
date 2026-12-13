@@ -20,7 +20,7 @@
 Detect edits that remove a large amount of text from Wikipedia -- candidates for
 vandalism review -- and print a readable, windowed ranking in real time.
 
-**[Website](website/index.html)** · **[Architecture](docs/ARCHITECTURE.md)** · **[Test evidence](docs/TEST_EVIDENCE.md)** · **[Presentation](docs/PRESENTATION.md)** · **[Releases](../../releases)**
+**[Live dashboard](https://ahmedbakr78.github.io/wikipedia-big-deletions-pipeline/)** · **[Website source](website/index.html)** · **[Architecture](docs/ARCHITECTURE.md)** · **[Test evidence](docs/TEST_EVIDENCE.md)** · **[Presentation](docs/PRESENTATION.md)** · **[Documentation index](docs/README.md)** · **[Releases](../../releases)**
 
 Every course requirement, checked one by one:
 [`docs/ASSIGNMENT_CHECKLIST.md`](docs/ASSIGNMENT_CHECKLIST.md).
@@ -64,7 +64,7 @@ Every course requirement, checked one by one:
 |---|---|
 | **What** | A real-time pipeline that finds Wikipedia edits which delete large amounts of text and aggregates them per page and per 5-minute window |
 | **Source** | MediaWiki recent-changes API -- public, no account, no API key |
-| **Ingest & filter** | Apache NiFi 1.28.1 -- 11 processors, 10 connections |
+| **Ingest & filter** | Apache NiFi 1.28.1 -- 11 processors, 18 connections |
 | **Transport** | Apache Kafka -- topic `wiki-deletions`, 3 partitions, 1 broker |
 | **Process** | Apache Spark 3.5.1 Structured Streaming -- watermark 10 min, 5-minute tumbling windows |
 | **Present** | Console ranking + a dependency-free control-room dashboard |
@@ -398,7 +398,7 @@ make website          # open http://localhost:8080 and press Start
 
 **File:** [`nifi/build_template.py`](nifi/build_template.py) generates
 [`nifi/wiki-deletions-flow.xml`](nifi/wiki-deletions-flow.xml).
-**What runs:** 11 processors, 10 connections.
+**What runs:** 11 processors, 18 connections.
 
 <img src="docs/diagrams/nifi-flow.svg" alt="NiFi processor graph" width="100%">
 
@@ -596,6 +596,8 @@ python3 -m pytest tests -q      # the offline suite
 | Spark contracts | Kafka readStream, explicit schema, watermark + window, checkpoint, append mode, privacy hashing, multiLine replay | `tests/test_spark_contract.py` |
 | Website | No external assets, themes, hidden scrollbars, responsive drawer, icons defined, JS rules == Python rules on every case | `tests/test_website.py` |
 
+<img src="docs/diagrams/test-strategy.svg" alt="Test strategy: 132 automated checks across four files plus six executed checklist runs" width="100%">
+
 ### Really executed (JDK 21 · NiFi 1.28.1 · Kafka 3.9.1 · Spark 3.5.1)
 
 > The captured runs below used an earlier 1 522-record fallback; the current
@@ -628,13 +630,22 @@ server, no network.
 <img src="docs/screenshots/website-overview-dark.jpeg" alt="Dashboard overview in dark mode" width="49%">
 <img src="docs/screenshots/website-overview-light.jpeg" alt="Dashboard overview in light mode" width="49%">
 </p>
+<p>
+<img src="docs/screenshots/website-live-pipeline.jpeg" alt="Live pipeline view with console and window analytics" width="49%">
+<img src="docs/screenshots/nifi-canvas-live.jpeg" alt="The running NiFi canvas" width="49%">
+</p>
+
+The dashboard is live at
+**[ahmedbakr78.github.io/wikipedia-big-deletions-pipeline](https://ahmedbakr78.github.io/wikipedia-big-deletions-pipeline/)**.
 
 - **Themes**: light / dark / system, high contrast, quick presets (midnight,
-  ocean, paper, sunset), five accents plus a custom colour, corner styles,
-  interface or monospace font, density and font scale.
-- **Mobile ready**: the sidebar becomes a drawer below 960 px and a bottom
-  navigation appears; tables turn into stacked cards below 640 px, every
-  control keeps a 44 px touch target, the layout honours notches with
+  ocean, paper, sunset, forest, rose), seven accents plus a custom colour,
+  instant theme switching, corner styles, interface or monospace font,
+  density and font scale.
+- **Mobile ready**: the sidebar becomes a drawer below 960 px (edge swipe
+  opens it, swipe left closes it) and a bottom navigation appears (hideable);
+  tables turn into stacked cards below 640 px, dialogs become bottom sheets,
+  every control keeps a 44 px touch target, the layout honours notches with
   `env(safe-area-inset-*)`, and inputs use 16 px text so iOS never zooms on
   focus.
 - **Installable PWA**: web manifest, 192/512 PNG icons, a maskable icon, an
@@ -644,14 +655,16 @@ server, no network.
   explorer, rules builder, features, account and docs, including the dialogs
   and the command palette.
 - **No scrollbars** anywhere (content still scrolls).
-- **Silent reload**: updates happen in place, with no entrance animations.
+- **Silent reload**: updates happen in place, with no entrance animations;
+  theme changes are instant too.
 - **Live simulator** replaying the fallback through the same rules, with
   start/pause/step/finish/reset and six speeds.
 - **Rules playground** and a **configurable alert threshold** (1 000-20 000 B)
   that re-classifies the demo instantly, with a threshold-sensitivity chart.
 - **Rules builder**: threshold presets with keep-counts, your own custom rules
-  (minimum bytes, minimum percentage, blanked pages) that can be disabled or
-  deleted, a rule test bench and the visible priority order.
+  (minimum bytes, minimum percentage, blanked pages) that can be disabled,
+  duplicated, reordered or deleted, per-rule hit stats, named rule profiles,
+  a rule test bench fed by real records, and the visible priority order.
 - **Console filters** (all / kept / dropped) with auto-scroll and
   show-dropped controls.
 - **Alerts explorer** with search, reason filter, minimum removed bytes, page
@@ -813,7 +826,7 @@ No. It counts distinct editors per window; it never names or groups anyone.
 
 The project lives at
 [`Ahmedbakr78/wikipedia-big-deletions-pipeline`](https://github.com/Ahmedbakr78/wikipedia-big-deletions-pipeline)
-(**private**) with the dashboard published on
+(**public**) with the dashboard published on
 [GitHub Pages](https://ahmedbakr78.github.io/wikipedia-big-deletions-pipeline/).
 
 - **About**: a real-time NiFi -> Kafka -> Spark pipeline with a privacy-first
@@ -824,7 +837,8 @@ The project lives at
   `dashboard`, `data-visualization`, `control-room`, `pwa`, `privacy`,
   `python`, `real-time`, `vanilla-javascript`.
 - **Releases**: every milestone is tagged (`v1.x.y`) with notes; the latest is
-  the dashboard-and-diagrams release. See the [releases page](../../releases).
+  **v1.14.0** (perfect NiFi + the v1.14 dashboard). See the
+  [releases page](../../releases).
 - **CI**: `.github/workflows/ci.yml` runs the offline tests, the NiFi template
   check and the Python compile on every push.
 
@@ -834,6 +848,11 @@ The project lives at
 
 | Version | Date | What |
 |---|---|---|
+| [v1.14.0](../../releases/tag/v1.14.0) | 2026-12-13 | Perfect NiFi (rule bug, error routing, duplicate flow removed) + dashboard v1.14 |
+| [v1.13.0](../../releases/tag/v1.13.0) | 2026-12-09 | 100 000-record sample, more live diagrams, repo + privacy maps |
+| [v1.12.0](../../releases/tag/v1.12.0) | 2026-12-09 | Dashboard diagrams + 50 000-record real sample |
+| [v1.11.0](../../releases/tag/v1.11.0) | 2026-12-09 | Real live data (Wikipedia API + Kafka bridge) |
+| [v1.10.0](../../releases/tag/v1.10.0) | 2026-12-09 | Bigger, more real data (5 011 records) |
 | [v1.9.2](../../releases/tag/v1.9.2) | 2026-12-09 | Sidebar cleanup |
 | [v1.9.1](../../releases/tag/v1.9.1) | 2026-12-09 | Configurable aggregation window |
 | [v1.9.0](../../releases/tag/v1.9.0) | 2026-12-09 | Every local link in the sidebar |

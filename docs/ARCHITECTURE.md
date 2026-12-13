@@ -90,7 +90,7 @@ Live `InvokeHTTP` and the saved-response `GetFile` both feed the same
 `SplitJson`; the filter is a single `RouteOnAttribute` expression built from
 three helper booleans, so a kept record is routed exactly once.
 
-- 11 processors, 10 connections.
+- 11 processors, 18 connections.
 - Two `UpdateAttribute` stages because EL cannot see attributes created in the
   same processor.
 - Every failure relationship ends in `LogAttribute - errors` (dead letter).

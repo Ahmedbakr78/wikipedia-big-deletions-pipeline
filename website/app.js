@@ -5,7 +5,7 @@
    ========================================================================== */
 "use strict";
 
-const APP_VERSION = "1.12.0";
+const APP_VERSION = "1.14.0";
 
 /* --------------------------------------------------------------------------
    Helpers
@@ -95,6 +95,12 @@ const DEFAULTS = {
   motion: true,
   transparency: true,
   silentReload: true,
+  themeTransition: false,    // fade colours on a theme change? false = instant
+  sidebarSide: "left",       // left | right (desktop only)
+  bottomNav: true,           // the quick bar on phones
+  toasts: true,              // confirmation messages
+  wakeLock: false,           // keep the screen awake during a run (if allowed)
+  ruleProfiles: [],          // saved { id, name, threshold, customRules }
   notifications: false,
   sound: false,
   soundVolume: 30,            // 0 .. 100
@@ -117,6 +123,7 @@ const DEFAULTS = {
   confirmActions: true,
   displayName: "Ahmed Abobakr",
   role: "Pipeline engineer",
+  bridgeUrl: "http://localhost:8765", // where ./run.sh bridge listens
 };
 
 function storageGet(key, fallback) {
@@ -159,6 +166,9 @@ function applySettings() {
   root.dataset.font = settings.font;
   root.dataset.transparency = settings.transparency ? "on" : "off";
   root.dataset.motion = settings.motion ? "full" : "reduced";
+  root.dataset.themeTransition = settings.themeTransition ? "on" : "off";
+  root.dataset.sidebarSide = settings.sidebarSide === "right" ? "right" : "left";
+  root.dataset.bottomNav = settings.bottomNav === false ? "off" : "on";
   root.dataset.sidebar = settings.sidebarCollapsed ? "collapsed" : "expanded";
   root.style.setProperty("--font-scale", String(settings.fontScale / 100));
   if (settings.accent === "custom") {
@@ -1811,6 +1821,23 @@ function scheduleRender() {
 /* --------------------------------------------------------------------------
    Demo controls
    -------------------------------------------------------------------------- */
+let wakeLockSentinel = null;
+
+async function requestWakeLock() {
+  if (!settings.wakeLock || wakeLockSentinel || !("wakeLock" in navigator)) return;
+  try {
+    wakeLockSentinel = await navigator.wakeLock.request("screen");
+    wakeLockSentinel.addEventListener("release", () => { wakeLockSentinel = null; });
+  } catch { wakeLockSentinel = null; }
+}
+
+function releaseWakeLock() {
+  if (!wakeLockSentinel) return;
+  const sentinel = wakeLockSentinel;
+  wakeLockSentinel = null;
+  sentinel.release().catch(() => {});
+}
+
 function updateDemoControls() {
   const toggle = $("#demo-toggle");
   toggle.innerHTML = demo.running
@@ -1827,6 +1854,7 @@ function updateDemoControls() {
 
 function startDemo() {
   if (demo.running) return;
+  requestWakeLock();
   if (live.mode !== "sample") {
     demo.running = true;
     if (live.mode === "wiki") {
@@ -1854,6 +1882,7 @@ function pauseDemo() {
   clearInterval(demo.timer);
   demo.timer = null;
   stopLive();
+  releaseWakeLock();
   if (wasRunning) saveSession(true);
   updateDemoControls();
   updateLiveSourceStatus();
@@ -2004,7 +2033,9 @@ function renderDigest() {
    Live sources -- real data instead of the saved sample
    -------------------------------------------------------------------------- */
 const WIKI_API = "https://en.wikipedia.org/w/api.php";
-const BRIDGE_URL = "http://localhost:8765";
+function bridgeUrl() {
+  return String(settings.bridgeUrl || "http://localhost:8765").trim().replace(/\/+$/, "") || "http://localhost:8765";
+}
 
 const live = {
   mode: "sample", // sample | wiki | kafka
@@ -2042,8 +2073,8 @@ function updateLiveSourceStatus() {
   } else {
     el.textContent = demo.running
       ? (live.connected
-        ? `Local pipeline -- ${received} Kafka alerts received from ${BRIDGE_URL}.`
-        : `Local pipeline -- waiting for the bridge at ${BRIDGE_URL} (run: ./run.sh bridge).`)
+        ? `Local pipeline -- ${received} Kafka alerts received from ${bridgeUrl()}.`
+        : `Local pipeline -- waiting for the bridge at ${bridgeUrl()} (run: ./run.sh bridge).`)
       : "Local pipeline -- press Start to read the Kafka topic through the bridge.";
   }
   for (const [id, mode] of [["source-live-wiki", "wiki"], ["source-kafka", "kafka"], ["source-sample", "sample"]]) {
@@ -2124,7 +2155,7 @@ async function pollWiki() {
 function connectKafka() {
   if (live.events) return;
   try {
-    live.events = new EventSource(`${BRIDGE_URL}/events`);
+    live.events = new EventSource(`${bridgeUrl()}/events`);
   } catch {
     live.errors += 1;
     updateLiveSourceStatus();
@@ -2429,25 +2460,33 @@ function closeDrawer() {
 /* --------------------------------------------------------------------------
    Theme
    -------------------------------------------------------------------------- */
-function toggleTheme() {
-  settings.theme = resolvedTheme() === "dark" ? "light" : "dark";
-  saveSettings();
+function applyThemeChange(mutate, { save = true } = {}) {
+  const root = document.documentElement;
+  const instant = !settings.themeTransition;
+  if (instant) root.classList.add("theme-switching");
+  mutate();
+  if (save) saveSettings();
   applySettings();
   syncControls();
+  if (instant) {
+    // Two frames: one to paint the new palette, one to re-enable transitions.
+    requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove("theme-switching")));
+  }
+}
+
+function toggleTheme() {
+  applyThemeChange(() => { settings.theme = resolvedTheme() === "dark" ? "light" : "dark"; });
 }
 
 function setTheme(theme) {
-  settings.theme = theme;
-  saveSettings();
-  applySettings();
-  syncControls();
+  applyThemeChange(() => { settings.theme = theme; });
 }
 
 /* --------------------------------------------------------------------------
    Sync every control with the saved settings
    -------------------------------------------------------------------------- */
 function syncControls() {
-  for (const seg of $$("#theme-seg .seg")) seg.classList.toggle("active", seg.dataset.theme === settings.theme);
+  for (const seg of $$("#theme-seg .seg")) seg.classList.toggle("active", seg.dataset.themeChoice === settings.theme);
   for (const sw of $$("#accent-swatches .swatch")) sw.classList.toggle("active", sw.dataset.accent === settings.accent);
   $("#accent-custom").value = settings.accentCustom;
   for (const seg of $$("#density-seg .seg")) seg.classList.toggle("active", seg.dataset.density === settings.density);
@@ -2489,7 +2528,16 @@ function syncControls() {
   for (const seg of $$("#sidebar-seg .seg")) {
     seg.classList.toggle("active", seg.dataset.sidebar === (settings.sidebarCollapsed ? "collapsed" : "expanded"));
   }
+  for (const seg of $$("#sidebar-side-seg .seg")) {
+    seg.classList.toggle("active", seg.dataset.sidebarSide === settings.sidebarSide);
+  }
+  $("#theme-transition-toggle").checked = settings.themeTransition;
+  $("#bottomnav-toggle").checked = settings.bottomNav;
+  $("#toast-toggle").checked = settings.toasts;
+  $("#wakelock-toggle").checked = settings.wakeLock;
   $("#showdropped-toggle").checked = settings.showDropped;
+  const bridgeField = $("#bridge-url");
+  if (bridgeField) bridgeField.value = settings.bridgeUrl;
   const sourceCount = $("#data-source-count");
   if (sourceCount) sourceCount.textContent = fmtInt(demo.records.length);
   const sourceName = $("#data-source-name");
@@ -2505,6 +2553,8 @@ function syncControls() {
     sidebarTheme.querySelector("span").textContent = dark ? "Dark theme" : "Light theme";
     sidebarTheme.title = "Switch theme (T)";
   }
+  const updateVersion = $("#update-version");
+  if (updateVersion) updateVersion.textContent = APP_VERSION;
   renderBuilder();
 }
 
@@ -2634,6 +2684,223 @@ function newRuleId() {
   return `rule-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
 }
 
+/* Per-rule effectiveness over the saved sample (cached until rules change). */
+let ruleHitCache = { records: null, key: "", value: new Map() };
+
+function ruleHitStats() {
+  const custom = activeCustomRules();
+  const key = `${RULES.threshold}|${custom.map((rule) => `${rule.id}:${rule.type}:${rule.value}:${rule.value2 || 0}`).join("|")}`;
+  if (ruleHitCache.records === demo.records && ruleHitCache.key === key) return ruleHitCache.value;
+  const stats = new Map(custom.map((rule) => [rule.id, { first: 0, total: 0 }]));
+  if (custom.length) {
+    for (const record of demo.records) {
+      const decision = classify(record, RULES.threshold, custom);
+      for (const rule of custom) {
+        if (!ruleMatches(record, rule)) continue;
+        const entry = stats.get(rule.id);
+        entry.total += 1;
+        if (decision.keep && decision.reason === "custom" && decision.rule === rule.name) entry.first += 1;
+      }
+    }
+  }
+  ruleHitCache = { records: demo.records, key, value: stats };
+  return stats;
+}
+
+/* Rule profiles: named snapshots of the threshold and every custom rule. */
+function captureRuleSet() {
+  return {
+    threshold: RULES.threshold,
+    customRules: (settings.customRules || []).map((rule) => ({ ...rule })),
+  };
+}
+
+function saveRuleProfile() {
+  const input = $("#rule-profile-name");
+  const name = input.value.trim();
+  if (!name) { toast("Name the profile first"); input.focus(); return; }
+  const profiles = settings.ruleProfiles || [];
+  if (profiles.some((profile) => profile.name.toLowerCase() === name.toLowerCase())) {
+    toast("A profile with that name already exists");
+    return;
+  }
+  settings.ruleProfiles = [...profiles, { id: newRuleId(), name, at: new Date().toISOString(), ...captureRuleSet() }];
+  saveSettings();
+  input.value = "";
+  renderRuleProfiles();
+  toast(`Profile "${name}" saved`);
+}
+
+function loadRuleProfile(id) {
+  const profile = (settings.ruleProfiles || []).find((entry) => entry.id === id);
+  if (!profile) return;
+  settings.threshold = Number(profile.threshold) || 5000;
+  settings.customRules = Array.isArray(profile.customRules)
+    ? profile.customRules.map((rule) => ({ ...rule }))
+    : [];
+  applyThreshold();
+  saveSettings();
+  syncControls();
+  resetDemo();
+  toast(`Profile "${profile.name}" loaded`);
+}
+
+function deleteRuleProfile(id) {
+  const profile = (settings.ruleProfiles || []).find((entry) => entry.id === id);
+  settings.ruleProfiles = (settings.ruleProfiles || []).filter((entry) => entry.id !== id);
+  saveSettings();
+  renderRuleProfiles();
+  if (profile) toast(`Profile "${profile.name}" deleted`);
+}
+
+function renderRuleProfiles() {
+  const host = $("#rule-profile-list");
+  if (!host) return;
+  host.replaceChildren();
+  const profiles = settings.ruleProfiles || [];
+  const count = $("#rule-profile-count");
+  if (count) count.textContent = `${profiles.length} saved`;
+  if (!profiles.length) {
+    const p = document.createElement("p");
+    p.className = "empty-row";
+    p.textContent = "No profiles yet -- tune the rules, then save them here.";
+    host.appendChild(p);
+    return;
+  }
+  const current = captureRuleSet();
+  for (const profile of profiles) {
+    const row = document.createElement("div");
+    const isCurrent = Number(profile.threshold) === current.threshold
+      && JSON.stringify(profile.customRules || []) === JSON.stringify(current.customRules);
+    row.className = `rule-profile${isCurrent ? " active" : ""}`;
+    const body = document.createElement("div");
+    body.className = "rp-body";
+    const strong = document.createElement("strong");
+    strong.textContent = profile.name;
+    const small = document.createElement("small");
+    const customCount = Array.isArray(profile.customRules) ? profile.customRules.length : 0;
+    small.textContent = `${fmtInt(Number(profile.threshold) || 5000)} B \u00b7 ${customCount} custom rule${customCount === 1 ? "" : "s"}${isCurrent ? " \u00b7 active" : ""}`;
+    body.append(strong, small);
+    const load = document.createElement("button");
+    load.type = "button";
+    load.className = "icon-btn";
+    load.title = "Load this profile";
+    load.setAttribute("aria-label", `Load profile ${profile.name}`);
+    load.innerHTML = '<svg class="icon"><use href="#i-check"/></svg>';
+    load.addEventListener("click", () => loadRuleProfile(profile.id));
+    const del = document.createElement("button");
+    del.type = "button";
+    del.className = "icon-btn";
+    del.title = "Delete this profile";
+    del.setAttribute("aria-label", `Delete profile ${profile.name}`);
+    del.innerHTML = '<svg class="icon"><use href="#i-trash"/></svg>';
+    del.addEventListener("click", () => deleteRuleProfile(profile.id));
+    row.append(body, load, del);
+    host.appendChild(row);
+  }
+}
+
+function duplicateCustomRule(id) {
+  const rules = settings.customRules || [];
+  const source = rules.find((rule) => rule.id === id);
+  if (!source) return;
+  let name = `${source.name} copy`;
+  let suffix = 2;
+  while (rules.some((rule) => rule.name.toLowerCase() === name.toLowerCase())) {
+    name = `${source.name} copy ${suffix}`;
+    suffix += 1;
+  }
+  const index = rules.findIndex((rule) => rule.id === id);
+  const copy = { ...source, id: newRuleId(), name };
+  settings.customRules = [...rules.slice(0, index + 1), copy, ...rules.slice(index + 1)];
+  saveSettings();
+  syncControls();
+  resetDemo();
+  toast(`Rule duplicated as "${name}"`);
+}
+
+function moveCustomRule(id, direction) {
+  const rules = [...(settings.customRules || [])];
+  const index = rules.findIndex((rule) => rule.id === id);
+  const next = index + direction;
+  if (index < 0 || next < 0 || next >= rules.length) return;
+  [rules[index], rules[next]] = [rules[next], rules[index]];
+  settings.customRules = rules;
+  saveSettings();
+  syncControls();
+  resetDemo();
+}
+
+function exportRules() {
+  download("wiki-deletions-rules.json", JSON.stringify({
+    app: "Wiki Deletions Control Room",
+    version: APP_VERSION,
+    exported_at: new Date().toISOString(),
+    ...captureRuleSet(),
+  }, null, 2));
+  toast("Rules exported");
+}
+
+function importRules(file) {
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const data = JSON.parse(String(reader.result));
+      const source = data && typeof data === "object" ? data : {};
+      const threshold = Number(source.threshold);
+      const incoming = Array.isArray(source.customRules) ? source.customRules : null;
+      if (incoming === null && !Number.isFinite(threshold)) throw new Error("shape");
+      if (Number.isFinite(threshold) && threshold > 0) settings.threshold = Math.min(20000, Math.max(1000, Math.round(threshold)));
+      if (incoming) {
+        const types = new Set(["blank", "max-newlen", "min-percent", "min-bytes", "min-percent-bytes"]);
+        const used = new Set();
+        settings.customRules = incoming
+          .filter((rule) => rule && typeof rule.name === "string")
+          .map((rule) => {
+            const base = rule.name.trim().slice(0, 28) || "imported rule";
+            let name = base;
+            let suffix = 2;
+            while (used.has(name.toLowerCase())) { name = `${base} ${suffix}`; suffix += 1; }
+            used.add(name.toLowerCase());
+            return {
+              id: newRuleId(),
+              name,
+              type: types.has(rule.type) ? rule.type : "min-bytes",
+              value: Number(rule.value) || 0,
+              value2: Number(rule.value2) || 0,
+              enabled: rule.enabled !== false,
+            };
+          });
+      }
+      applyThreshold();
+      saveSettings();
+      syncControls();
+      resetDemo();
+      toast("Rules imported");
+    } catch {
+      toast("That file is not a rules export");
+    }
+  };
+  reader.readAsText(file);
+}
+
+function benchFromRecord(record) {
+  const oldlen = toInt(record?.oldlen);
+  const newlen = toInt(record?.newlen);
+  if (oldlen === null || newlen === null) {
+    toast("No record to test yet -- run the pipeline first");
+    return;
+  }
+  $("#bench-oldlen").value = String(oldlen);
+  $("#bench-newlen").value = String(newlen);
+  renderBench();
+}
+
+function benchRandomRecord() {
+  if (!demo.records.length) { benchFromRecord(null); return; }
+  benchFromRecord(demo.records[Math.floor(Math.random() * demo.records.length)]);
+}
+
 function renderBuilder() {
   const thresholdLabel = $("#builder-threshold-label");
   if (!thresholdLabel) return;
@@ -2649,6 +2916,7 @@ function renderBuilder() {
   }
   $("#builder-rule-count").textContent = `${3 + activeCustomRules().length} rules`;
   renderCustomRules();
+  renderRuleProfiles();
   renderBench();
 }
 
@@ -2675,6 +2943,16 @@ function renderCustomRules() {
     const small = document.createElement("small");
     small.textContent = ruleCondition(rule);
     body.append(strong, small);
+    const stats = viewVisible("builder") ? ruleHitStats().get(rule.id) : null;
+    if (stats) {
+      const statLine = document.createElement("small");
+      statLine.className = "cr-stats";
+      const shadowed = stats.total > 0 && stats.first === 0;
+      statLine.innerHTML = shadowed
+        ? `first-match 0 \u00b7 matches ${fmtInt(stats.total)} \u00b7 <span class="shadowed">never reached -- an earlier rule always wins</span>`
+        : `first-match ${fmtInt(stats.first)} \u00b7 matches ${fmtInt(stats.total)}`;
+      body.appendChild(statLine);
+    }
     const toggle = document.createElement("label");
     toggle.className = "switch";
     toggle.title = rule.enabled === false ? "Enable rule" : "Disable rule";
@@ -2685,14 +2963,28 @@ function renderCustomRules() {
     const track = document.createElement("span");
     track.className = "track";
     toggle.append(checkbox, track);
-    const del = document.createElement("button");
-    del.type = "button";
-    del.className = "icon-btn";
-    del.title = "Delete rule";
-    del.setAttribute("aria-label", `Delete rule ${rule.name}`);
-    del.innerHTML = '<svg class="icon"><use href="#i-trash"/></svg>';
-    del.addEventListener("click", () => removeCustomRule(rule.id));
-    row.append(body, toggle, del);
+
+    const actions = document.createElement("div");
+    actions.className = "cr-actions";
+    const index = rules.indexOf(rule);
+    const action = (icon, title, handler, disabled = false) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "icon-btn";
+      button.title = title;
+      button.setAttribute("aria-label", `${title}: ${rule.name}`);
+      button.disabled = disabled;
+      button.innerHTML = `<svg class="icon"><use href="#${icon}"/></svg>`;
+      button.addEventListener("click", handler);
+      return button;
+    };
+    actions.append(
+      action("i-arrow-up", "Move up", () => moveCustomRule(rule.id, -1), index === 0),
+      action("i-arrow-down", "Move down", () => moveCustomRule(rule.id, 1), index === rules.length - 1),
+      action("i-copy", "Duplicate rule", () => duplicateCustomRule(rule.id)),
+      action("i-trash", "Delete rule", () => removeCustomRule(rule.id)),
+    );
+    row.append(body, toggle, actions);
     host.appendChild(row);
   }
 }
@@ -2829,21 +3121,33 @@ const FEATURES = [
       { icon: "#i-sliders", title: "Compound rules", desc: "Combine a percentage with a byte floor, or alert when a page is left under a size." },
       { icon: "#i-code", title: "Rule test bench", desc: "See every rule checked in priority order for any oldlen/newlen pair." },
       { icon: "#i-gauge", title: "Threshold presets", desc: "Compare 2 000 / 5 000 / 10 000 B with the records each would keep before choosing." },
+      { icon: "#i-save", title: "Rule profiles", desc: "Save the threshold and every custom rule as one named profile, then switch back in a click.", new: true },
+      { icon: "#i-sort", title: "Rule priority control", desc: "Move custom rules up or down -- the first match is the reason shown in Alerts.", new: true },
+      { icon: "#i-gauge", title: "Per-rule hit stats", desc: "Each rule shows how often it matches and how often it wins first, with a warning when an earlier rule shadows it.", new: true },
+      { icon: "#i-copy", title: "Duplicate a rule", desc: "Clone a rule and tweak one value instead of retyping it.", new: true },
+      { icon: "#i-download", title: "Export & import rules", desc: "Download the threshold and custom rules as JSON, or load a saved set back in.", new: true },
+      { icon: "#i-sparkles", title: "Bench from real records", desc: "Send the last record or a random saved record into the rule test bench.", new: true },
     ],
   },
   {
     title: "The control room", icon: "#i-grid",
     items: [
       { icon: "#i-sun", title: "Light, dark, system", desc: "Every colour is a token; the theme follows the OS unless you choose one." },
-      { icon: "#i-sparkles", title: "Quick presets", desc: "Midnight, ocean, paper and sunset set theme and accent in one click." },
-      { icon: "#i-palette", title: "Five accents + custom", desc: "Violet, blue, teal, amber, rose -- or any colour you pick." },
+      { icon: "#i-sparkles", title: "Instant theme switch", desc: "Theme changes are applied instantly by default -- no colour fade, no flash. A switch brings the fade back.", new: true },
+      { icon: "#i-sparkles", title: "Quick presets", desc: "Midnight, ocean, paper, sunset, forest and rose set theme and accent in one click." },
+      { icon: "#i-palette", title: "Seven accents + custom", desc: "Violet, blue, teal, amber, rose, emerald, indigo -- or any colour you pick." },
       { icon: "#i-radius", title: "Corners and fonts", desc: "Rounded, soft or sharp corners; interface or monospace; 85-120 % text size." },
       { icon: "#i-layers", title: "Density and transparency", desc: "Comfortable or compact layout, frosted glass on or off." },
+      { icon: "#i-sort", title: "Sidebar on either side", desc: "Keep the desktop sidebar on the left or mirror it to the right.", new: true },
+      { icon: "#i-mobile", title: "Optional bottom navigation", desc: "Hide the phone quick bar when you prefer the drawer only.", new: true },
+      { icon: "#i-bell", title: "Toast control", desc: "Turn the corner confirmation messages off entirely.", new: true },
+      { icon: "#i-zap", title: "Screen wake lock", desc: "Keep the screen awake during a long run where the browser allows it.", new: true },
+      { icon: "#i-refresh", title: "Update check", desc: "Ask the service worker for a new version and reload into it from Account.", new: true },
       { icon: "#i-zap", title: "Silent reload", desc: "Data updates in place -- no flicker, no entrance animations, no layout jump." },
       { icon: "#i-keyboard", title: "Command palette", desc: "Ctrl K or / to jump anywhere and run actions." },
-      { icon: "#i-code", title: "Keyboard shortcuts", desc: "1-7 views, T theme, P pipeline, S step, [ sidebar, M motion." },
+      { icon: "#i-code", title: "Keyboard shortcuts", desc: "1-8 views, T theme, P pipeline, S step, [ sidebar, M motion." },
       { icon: "#i-play", title: "Live simulator", desc: "Start, pause, step and reset, replaying the fallback at six speeds." },
-      { icon: "#i-database", title: "Full real sample", desc: "All 50 000 saved real records are replayed, not a trimmed subset." },
+      { icon: "#i-database", title: "Full real sample", desc: "Every saved real record is replayed, not a trimmed subset." },
       { icon: "#i-gauge", title: "Measured throughput", desc: "The instant run prints how long it took and the records per second." },
       { icon: "#i-sliders", title: "Rules playground", desc: "Type oldlen and newlen and see instantly which rule fires and why." },
       { icon: "#i-clock", title: "Configurable window size", desc: "1, 5 or 15-minute tumbling windows for the demo tables." },
@@ -2862,10 +3166,13 @@ const FEATURES = [
       { icon: "#i-eye", title: "Console autoscroll", desc: "Follow the newest line while streaming -- or freeze the view." },
       { icon: "#i-volume", title: "Sound with volume", desc: "A tiny click on kept alerts, with its own volume slider." },
       { icon: "#i-mobile", title: "Mobile ready", desc: "The sidebar becomes a drawer and a bottom nav appears below 960 px -- swipe the drawer away to close it." },
+      { icon: "#i-chevron", title: "Edge-swipe drawer", desc: "Swipe in from the left edge to open the mobile navigation.", new: true },
+      { icon: "#i-mobile", title: "Bottom-sheet dialogs", desc: "On phones the details dialogs dock to the bottom of the screen, in thumb reach.", new: true },
       { icon: "#i-database", title: "Data explorer", desc: "Browse every saved record with search, verdict filters, sorting and paging; details never show the editor." },
       { icon: "#i-upload", title: "Bring your own records", desc: "Import a MediaWiki recent-changes JSON (or an array) and replay it -- handles are replaced in memory." },
       { icon: "#i-shield", title: "Verified data provenance", desc: "Source, save date, counts, anonymisation note and a SHA-256 of the bundled records." },
       { icon: "#i-activity", title: "Real live sources", desc: "Stream the live Wikipedia API or the local Kafka topic through the bridge -- not only the saved replay." },
+      { icon: "#i-zap", title: "Configurable bridge URL", desc: "Point the Local pipeline source at any host or port, not only localhost:8765.", new: true },
       { icon: "#i-user", title: "Editor aggregate", desc: "Distinct editors per window are counted from one-way keys; the handle itself is never stored or shown." },
       { icon: "#i-window", title: "Layout width", desc: "Contained for readable lines or wide for the whole screen." },
       { icon: "#i-info", title: "Diagnostics", desc: "Version, storage used, demo records, alerts, theme and speed, one copy button." },
@@ -2893,55 +3200,71 @@ const FEATURES = [
   },
 ];
 
+function featureRow(item) {
+  const row = document.createElement("div");
+  row.className = "feature";
+  const check = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  check.setAttribute("class", "icon");
+  const useCheck = document.createElementNS("http://www.w3.org/2000/svg", "use");
+  useCheck.setAttribute("href", item.icon);
+  check.appendChild(useCheck);
+  const body = document.createElement("div");
+  const strong = document.createElement("strong");
+  strong.textContent = item.title;
+  if (item.new) {
+    const badge = document.createElement("span");
+    badge.className = "badge-new";
+    badge.textContent = "new";
+    strong.appendChild(badge);
+  }
+  const small = document.createElement("small");
+  small.textContent = item.desc;
+  body.append(strong, small);
+  row.append(check, body);
+  return row;
+}
+
+function featureCard(title, iconRef, items, extraClass = "") {
+  const card = document.createElement("article");
+  card.className = `card feature-card${extraClass ? ` ${extraClass}` : ""}`;
+  const head = document.createElement("div");
+  head.className = "card-head";
+  const h2 = document.createElement("h2");
+  const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  icon.setAttribute("class", "icon");
+  const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
+  use.setAttribute("href", iconRef);
+  icon.appendChild(use);
+  const iconWrap = document.createElement("span");
+  iconWrap.className = "feature-icon";
+  iconWrap.appendChild(icon);
+  h2.append(iconWrap, document.createTextNode(title));
+  const count = document.createElement("span");
+  count.className = "chip";
+  count.textContent = `${items.length} item${items.length === 1 ? "" : "s"}`;
+  head.append(h2, count);
+  card.appendChild(head);
+  for (const item of items) card.appendChild(featureRow(item));
+  return card;
+}
+
 function renderFeatures(query = "") {
   const q = query.trim().toLowerCase();
   const host = $("#feature-groups");
   host.replaceChildren();
   let shown = 0;
   let total = 0;
+  const newItems = [];
   for (const group of FEATURES) {
     total += group.items.length;
+    for (const item of group.items) if (item.new) newItems.push(item);
     const items = group.items.filter(
       (item) => !q || `${item.title} ${item.desc}`.toLowerCase().includes(q));
     shown += items.length;
-    if (!items.length) continue;
-    const card = document.createElement("article");
-    card.className = "card feature-card";
-    const head = document.createElement("div");
-    head.className = "card-head";
-    const h2 = document.createElement("h2");
-    const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    icon.setAttribute("class", "icon");
-    const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
-    use.setAttribute("href", group.icon);
-    icon.appendChild(use);
-    const iconWrap = document.createElement("span");
-    iconWrap.className = "feature-icon";
-    iconWrap.appendChild(icon);
-    h2.append(iconWrap, document.createTextNode(group.title));
-    const count = document.createElement("span");
-    count.className = "chip";
-    count.textContent = `${items.length} items`;
-    head.append(h2, count);
-    card.appendChild(head);
-    for (const item of items) {
-      const row = document.createElement("div");
-      row.className = "feature";
-      const check = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-      check.setAttribute("class", "icon");
-      const useCheck = document.createElementNS("http://www.w3.org/2000/svg", "use");
-      useCheck.setAttribute("href", item.icon);
-      check.appendChild(useCheck);
-      const body = document.createElement("div");
-      const strong = document.createElement("strong");
-      strong.textContent = item.title;
-      const small = document.createElement("small");
-      small.textContent = item.desc;
-      body.append(strong, small);
-      row.append(check, body);
-      card.appendChild(row);
-    }
-    host.appendChild(card);
+    if (items.length) host.appendChild(featureCard(group.title, group.icon, items));
+  }
+  if (!q && newItems.length) {
+    host.prepend(featureCard(`What's new in v${APP_VERSION}`, "#i-sparkles", newItems, "feature-new-card"));
   }
   if (!shown) {
     const p = document.createElement("p");
@@ -3021,6 +3344,17 @@ const COMMANDS = [
   { label: "Toggle animations", hint: "M", icon: "#i-zap", run: () => {
     settings.motion = !settings.motion; saveSettings(); applySettings(); syncControls();
   } },
+  { label: "Toggle instant theme switching", icon: "#i-sparkles", run: () => {
+    settings.themeTransition = !settings.themeTransition; saveSettings(); applySettings(); syncControls();
+  } },
+  { label: "Move the sidebar to the other side", icon: "#i-sort", run: () => {
+    settings.sidebarSide = settings.sidebarSide === "right" ? "left" : "right"; saveSettings(); applySettings(); syncControls();
+  } },
+  { label: "Show / hide the mobile bottom bar", icon: "#i-mobile", run: () => {
+    settings.bottomNav = !settings.bottomNav; saveSettings(); applySettings(); syncControls();
+  } },
+  { label: "Export the current rules", icon: "#i-download", run: () => exportRules() },
+  { label: "Check for app updates", icon: "#i-refresh", run: () => { showView("account"); checkForUpdates(); } },
   { label: "Collapse / expand the sidebar", hint: "[", icon: "#i-chevron", run: () => {
     settings.sidebarCollapsed = !settings.sidebarCollapsed; saveSettings(); applySettings(); syncControls();
   } },
@@ -3095,6 +3429,7 @@ function runPaletteSelection() {
    Toasts
    -------------------------------------------------------------------------- */
 function toast(message) {
+  if (!settings.toasts) return;
   const host = $("#toasts");
   const node = document.createElement("div");
   node.className = "toast";
@@ -3328,9 +3663,37 @@ function updateClock() {
 }
 
 /* --------------------------------------------------------------------------
-   Install prompt
+   Install prompt + app updates
    -------------------------------------------------------------------------- */
 let installPrompt = null;
+let swRegistration = null;
+
+async function checkForUpdates() {
+  if (!swRegistration) {
+    toast("Update checks need the app served over http(s)");
+    return;
+  }
+  try {
+    await swRegistration.update();
+    if (swRegistration.waiting || swRegistration.installing) {
+      $("#update-reload").hidden = false;
+      toast("A new version is downloading -- reload when it is ready");
+    } else {
+      toast(`You are on the latest version (${APP_VERSION})`);
+    }
+  } catch {
+    toast("Could not check for updates");
+  }
+}
+
+function applyUpdate() {
+  try {
+    if (swRegistration && swRegistration.waiting) {
+      swRegistration.waiting.postMessage({ type: "SKIP_WAITING" });
+    }
+  } catch { /* ignore */ }
+  location.reload();
+}
 
 /* --------------------------------------------------------------------------
    Events
@@ -3377,6 +3740,24 @@ function bindEvents() {
   sidebar.addEventListener("touchend", endDrag);
   sidebar.addEventListener("touchcancel", endDrag);
 
+  // Edge swipe right (from the left edge) opens the drawer on phones.
+  let edgeStart = null;
+  document.addEventListener("touchstart", (event) => {
+    const sidebarNode = $("#sidebar");
+    if (window.innerWidth > 960 || sidebarNode.classList.contains("open")) { edgeStart = null; return; }
+    const touch = event.touches[0];
+    edgeStart = touch.clientX <= 24 ? { x: touch.clientX, y: touch.clientY } : null;
+  }, { passive: true });
+  document.addEventListener("touchmove", (event) => {
+    if (!edgeStart) return;
+    const touch = event.touches[0];
+    const dx = touch.clientX - edgeStart.x;
+    const dy = Math.abs(touch.clientY - edgeStart.y);
+    if (dx > 52 && dx > dy * 1.5) { edgeStart = null; openDrawer(); }
+    else if (dy > 40 || dx < -10) edgeStart = null;
+  }, { passive: true });
+  document.addEventListener("touchend", () => { edgeStart = null; }, { passive: true });
+
   // Long labels become tooltips, which matters in the collapsed icon rail.
   for (const link of $$(".sidebar .nav-link")) {
     const label = link.querySelector("span")?.textContent?.trim();
@@ -3387,9 +3768,13 @@ function bindEvents() {
   $("#theme-toggle").addEventListener("click", toggleTheme);
   $("#sidebar-theme").addEventListener("click", toggleTheme);
   $("#avatar-btn").addEventListener("click", () => showView("account"));
-  darkQuery.addEventListener("change", () => { if (settings.theme === "system") { applySettings(); renderDiagnostics(); } });
+  darkQuery.addEventListener("change", () => {
+    if (settings.theme !== "system") return;
+    applyThemeChange(() => {}, { save: false });
+    renderDiagnostics();
+  });
   for (const seg of $$("#theme-seg .seg")) {
-    seg.addEventListener("click", () => setTheme(seg.dataset.theme));
+    seg.addEventListener("click", () => setTheme(seg.dataset.themeChoice));
   }
   for (const preset of $$("#theme-presets .preset")) {
     preset.addEventListener("click", () => {
@@ -3398,14 +3783,13 @@ function bindEvents() {
         ocean: { theme: "dark", accent: "blue" },
         paper: { theme: "light", accent: "teal" },
         sunset: { theme: "light", accent: "amber" },
+        forest: { theme: "dark", accent: "emerald" },
+        rose: { theme: "light", accent: "rose" },
       };
       const choice = map[preset.dataset.preset];
       if (!choice) return;
-      settings.theme = choice.theme;
       settings.accent = choice.accent;
-      saveSettings();
-      applySettings();
-      syncControls();
+      applyThemeChange(() => { settings.theme = choice.theme; });
       toast(`${preset.textContent.trim()} applied`);
     });
   }
@@ -3431,6 +3815,9 @@ function bindEvents() {
   for (const seg of $$("#sidebar-seg .seg")) {
     seg.addEventListener("click", () => { settings.sidebarCollapsed = seg.dataset.sidebar === "collapsed"; saveSettings(); applySettings(); syncControls(); });
   }
+  for (const seg of $$("#sidebar-side-seg .seg")) {
+    seg.addEventListener("click", () => { settings.sidebarSide = seg.dataset.sidebarSide; saveSettings(); applySettings(); syncControls(); });
+  }
   for (const seg of $$("#corners-seg .seg")) {
     seg.addEventListener("click", () => { settings.corners = seg.dataset.corners; saveSettings(); applySettings(); syncControls(); });
   }
@@ -3446,6 +3833,15 @@ function bindEvents() {
   $("#motion-toggle").addEventListener("change", (event) => { settings.motion = event.target.checked; saveSettings(); applySettings(); });
   $("#transparency-toggle").addEventListener("change", (event) => { settings.transparency = event.target.checked; saveSettings(); applySettings(); });
   $("#silent-toggle").addEventListener("change", (event) => { settings.silentReload = event.target.checked; saveSettings(); });
+  $("#theme-transition-toggle").addEventListener("change", (event) => { settings.themeTransition = event.target.checked; saveSettings(); applySettings(); });
+  $("#bottomnav-toggle").addEventListener("change", (event) => { settings.bottomNav = event.target.checked; saveSettings(); applySettings(); });
+  $("#toast-toggle").addEventListener("change", (event) => { settings.toasts = event.target.checked; saveSettings(); });
+  $("#wakelock-toggle").addEventListener("change", (event) => {
+    settings.wakeLock = event.target.checked;
+    saveSettings();
+    if (settings.wakeLock && demo.running) requestWakeLock();
+    if (!settings.wakeLock) releaseWakeLock();
+  });
 
   // notifications
   $("#notify-toggle").addEventListener("change", async (event) => {
@@ -3507,6 +3903,16 @@ function bindEvents() {
     preset.addEventListener("click", () => setThreshold(preset.dataset.preset));
   }
   $("#custom-rule-add").addEventListener("click", addCustomRule);
+  $("#rule-profile-save").addEventListener("click", saveRuleProfile);
+  $("#rules-export").addEventListener("click", exportRules);
+  $("#rules-import-btn").addEventListener("click", () => $("#rules-import").click());
+  $("#rules-import").addEventListener("change", (event) => {
+    const file = event.target.files[0];
+    if (file) importRules(file);
+    event.target.value = "";
+  });
+  $("#bench-use-last").addEventListener("click", () => benchFromRecord(demo.last?.record));
+  $("#bench-random").addEventListener("click", benchRandomRecord);
   $("#custom-rule-type").addEventListener("change", (event) => {
     const type = event.target.value;
     $("#custom-rule-value2-field").hidden = type !== "min-percent-bytes";
@@ -3648,6 +4054,13 @@ function bindEvents() {
   $("#source-live-wiki").addEventListener("click", () => setLiveMode("wiki"));
   $("#source-kafka").addEventListener("click", () => setLiveMode("kafka"));
   $("#source-sample").addEventListener("click", () => setLiveMode("sample"));
+  $("#bridge-url").addEventListener("change", (event) => {
+    settings.bridgeUrl = event.target.value.trim() || "http://localhost:8765";
+    event.target.value = settings.bridgeUrl;
+    saveSettings();
+    if (live.mode === "kafka" && demo.running) { stopLive(); connectKafka(); }
+    updateLiveSourceStatus();
+  });
   $("#reset-pins").addEventListener("click", () => {
     if (!pinned.size) { toast("No pinned alerts"); return; }
     if (!confirmAction("Remove every pinned alert?")) return;
@@ -3687,6 +4100,8 @@ function bindEvents() {
     installPrompt = null;
     $("#install-btn").hidden = true;
   });
+  $("#update-check").addEventListener("click", checkForUpdates);
+  $("#update-reload").addEventListener("click", applyUpdate);
 
   // copy buttons in docs
   for (const button of $$("[data-copy]")) {
@@ -3736,6 +4151,9 @@ function bindEvents() {
   });
 
   window.addEventListener("resize", () => { if (window.innerWidth > 960) closeDrawer(); }, { passive: true });
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && demo.running && settings.wakeLock) requestWakeLock();
+  });
 
   // clock
   updateClock();
@@ -3762,8 +4180,14 @@ function init() {
   renderHeroTerminal();
   renderDigest();
   if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
-    window.addEventListener("load", () => {
-      navigator.serviceWorker.register("sw.js").catch(() => {});
+    window.addEventListener("load", async () => {
+      try {
+        swRegistration = await navigator.serviceWorker.register("sw.js");
+        swRegistration.addEventListener("updatefound", () => {
+          const button = $("#update-reload");
+          if (button) button.hidden = false;
+        });
+      } catch { /* offline or unsupported -- the app still works */ }
     });
   }
 }

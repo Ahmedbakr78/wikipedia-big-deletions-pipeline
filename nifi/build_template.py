@@ -52,19 +52,22 @@ MASS_RATIO_PERCENT = 80
 MASS_MIN_BYTES = 2000
 
 # Helper attributes are computed first so every EL expression is short and
-# independently testable:
+# independently testable. Every number comes from the constants above, so
+# changing THRESHOLD or MASS_MIN_BYTES can never leave the flow out of date.
 #   blanked      = newlen == 0 and something was removed
 #   massRatio    = newlen*100 <= oldlen*20   (at least 80 % removed)
 #   massRemoval  = massRatio and delta <= -2000
 #   alerts       = assignment rule OR blanked OR massRemoval
-BLANKED_EXPR = "${newlen:equals(0):and(${delta:lt(0)})}"
-MASS_RATIO_EXPR = "${newlen:multiply(100):le(${oldlen:multiply(20)})}"
-MASS_REMOVAL_EXPR = "${massRatio:and(${delta:le(-2000)})}"
-ALERTS_EXPR = "${delta:le(-5000):or(${massRemoval}):or(${blanked})}"
+# `delta` is created in the same UpdateAttribute as `blanked`, and EL only
+# sees incoming attributes -- so blanked compares newlen with oldlen directly.
+BLANKED_EXPR = "${newlen:equals(0):and(${newlen:lt(${oldlen})})}"
+MASS_RATIO_EXPR = f"${{newlen:multiply(100):le(${{oldlen:multiply({100 - MASS_RATIO_PERCENT})}})}}"
+MASS_REMOVAL_EXPR = f"${{massRatio:and(${{delta:le(-{MASS_MIN_BYTES})}})}}"
+ALERTS_EXPR = f"${{delta:le(-{THRESHOLD}):or(${{massRemoval}}):or(${{blanked}})}}"
 
 # Same priority order as spark/wiki_deletions_lib.py: big > blanked > mass.
 REASON_EXPR = (
-    "${delta:le(-5000):ifElse('big-deletion', "
+    f"${{delta:le(-{THRESHOLD}):ifElse('big-deletion', "
     "${blanked:ifElse('page-blanked', 'mass-removal')})}"
 )
 
@@ -106,7 +109,7 @@ PROCESSORS: list[Processor] = [
             "Connection Timeout": "10 secs",
             "Read Timeout": "30 secs",
         },
-        auto_terminate=("Original", "Retry", "No Retry", "Failure"),
+        auto_terminate=("Original",),
         comment=(
             "Live public source. Polls the MediaWiki recent-changes API every "
             "minute. Response goes to SplitJson; Retry/No Retry/Failure go to "
@@ -136,8 +139,8 @@ PROCESSORS: list[Processor] = [
             "JsonPath Expression": "$.query.recentchanges[*]",
             "Null Value Representation": "empty string",
         },
-        auto_terminate=("original", "failure"),
-        comment="Turns the API response into one flowfile per recent change.",
+        auto_terminate=("original",),
+        comment="Turns the API response into one flowfile per recent change. A malformed response goes to the error log.",
     ),
     Processor(
         key="json", name="EvaluateJsonPath - record fields",
@@ -153,8 +156,8 @@ PROCESSORS: list[Processor] = [
             "revid": "$.revid",
             "eventtime": "$.timestamp",
         },
-        auto_terminate=("failure", "unmatched"),
-        comment="Extracts the public fields we need as flowfile attributes.",
+        auto_terminate=(),
+        comment="Extracts the public fields we need as flowfile attributes. Unparseable records go to the error log.",
     ),
     Processor(
         key="compute", name="UpdateAttribute - delta & helpers",
@@ -195,11 +198,13 @@ PROCESSORS: list[Processor] = [
         properties={
             "Routing Strategy": "Route to Property name",
             "alerts": ALERTS_EXPR,
+            "invalid": "${oldlen:isEmpty():or(${newlen:isEmpty()})}",
         },
         comment=(
             f"alerts = delta <= -{THRESHOLD} B (assignment rule) OR page blanked "
             f"OR >= {MASS_RATIO_PERCENT}% removed and >= {MASS_MIN_BYTES} B "
-            "(own rules). Unmatched records are the normal path."
+            "(own rules). invalid = a record without sizes goes to the error log; "
+            "unmatched records are the normal path."
         ),
     ),
     Processor(
@@ -211,8 +216,8 @@ PROCESSORS: list[Processor] = [
             "Destination": "flowfile-content",
             "Include Core Attributes": "false",
         },
-        auto_terminate=("failure",),
-        comment="One JSON object per Kafka message -- exactly what Spark parses.",
+        auto_terminate=(),
+        comment="One JSON object per Kafka message -- exactly what Spark parses. A serialisation failure goes to the error log.",
     ),
     Processor(
         key="kafka", name="PublishKafka_2_6 - wiki-deletions",
@@ -249,14 +254,22 @@ PROCESSORS: list[Processor] = [
 
 CONNECTIONS: list[Connection] = [
     Connection("live", "Response", "split", "API response"),
+    Connection("live", "Retry", "log-errors", "source retry"),
+    Connection("live", "No Retry", "log-errors", "source no retry"),
+    Connection("live", "Failure", "log-errors", "source failure"),
     Connection("fallback", "success", "split", "fallback response"),
     Connection("split", "split", "json"),
+    Connection("split", "failure", "log-errors", "split failure"),
     Connection("json", "matched", "compute"),
+    Connection("json", "unmatched", "log-errors", "json unmatched"),
+    Connection("json", "failure", "log-errors", "json failure"),
     Connection("compute", "success", "classify"),
     Connection("classify", "success", "route"),
     Connection("route", "alerts", "tojson"),
+    Connection("route", "invalid", "log-errors", "missing sizes"),
     Connection("route", "unmatched", "log-normal"),
     Connection("tojson", "success", "kafka"),
+    Connection("tojson", "failure", "log-errors", "tojson failure"),
     Connection("kafka", "failure", "log-errors"),
 ]
 

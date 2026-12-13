@@ -107,7 +107,7 @@ one against this repository. Legend: **met** = delivered and verifiable here;
 
 | Deliverable | Status | Where |
 |---|---|---|
-| NiFi flow definition or template + running-canvas screenshots | met | `nifi/wiki-deletions-flow.xml`, `.json`; `docs/screenshots/nifi-canvas.jpeg` |
+| NiFi flow definition or template + running-canvas screenshots | met | `nifi/wiki-deletions-flow.xml`, `.json`; `docs/screenshots/nifi-canvas.jpeg`, `nifi-canvas-live.jpeg`, `nifi-routeonattribute-properties.jpeg`, `nifi-publishkafka-properties.jpeg` |
 | Kafka topic names + commands | met | `kafka/create-topics.sh`, `kafka/README.md` |
 | Spark script + `spark-submit --packages` command | met | `spark/wiki_deletions_stream.py`, `spark/run_stream.sh` |
 | Recording / screenshots of console output | met | Text captures in `docs/evidence/`; dashboard console screenshot |

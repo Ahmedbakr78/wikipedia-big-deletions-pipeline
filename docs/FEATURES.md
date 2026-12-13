@@ -9,7 +9,7 @@ lives. The control-room list matches the **Features** view inside the app
 - [The control room](#the-control-room)
 - [Privacy](#privacy)
 - [Developer and repository features](#developer-and-repository-features)
-- [What is new in v1.11.0](#what-is-new-in-v1110)
+- [What is new in v1.14.0](#what-is-new-in-v1140)
 
 ## The pipeline
 
@@ -57,23 +57,27 @@ network requests.
 
 - Eight views: Overview, Live pipeline, Alerts, Data explorer, Rules builder,
   Features, Account, Docs.
-- Sidebar: full labels on desktop, collapsible to an icon rail, drawer on mobile.
-- Bottom quick navigation on phones.
+- Sidebar: full labels on desktop, collapsible to an icon rail, on either side
+  of the desktop shell, drawer on mobile (edge swipe opens it, swipe left
+  closes it).
+- Bottom quick navigation on phones (can be hidden).
 - Command palette (`Ctrl K` or `/`).
 - Keyboard shortcuts for everything common.
 - Breadcrumb, UTC clock (12/24 h), theme toggle, avatar.
-- Toast confirmations that never block.
+- Toast confirmations that never block (can be turned off).
 - Skip link, focus-visible rings, `aria-current`, labelled controls.
 
 ### Appearance
 
 - Light, dark and system themes -- every colour is a token.
-- Four quick presets: Midnight, Ocean, Paper, Sunset.
-- Five accents plus any custom colour.
+- Six quick presets: Midnight, Ocean, Paper, Sunset, Forest, Rose.
+- Seven accents plus any custom colour.
+- Instant theme switching by default (an optional fade), so a theme change
+  never flashes or animates the whole page.
 - Comfortable or compact density.
 - Contained or wide layout.
 - Normal or high contrast.
-- Expanded sidebar or icon rail.
+- Expanded sidebar or icon rail; sidebar on the left or right.
 - Rounded, soft or sharp corners.
 - Interface or monospace font; 85-120 % text size.
 - Animations on/off; silent reload; transparency on/off.
@@ -90,8 +94,10 @@ network requests.
 - A live flow map with per-stage counters (records in, kept/dropped, windows,
   pages hit, keep rate).
 - Event-time window timeline, window heatmap (click a cell to drill into its
-  alerts), reason bars and a run-insights panel (biggest deletion, busiest
-  window, top page, average size, editors, pages, sample span).
+  alerts), reason bars, a run-insights panel (biggest deletion, busiest
+  window, top page, average size, editors, pages, sample span), a decision map
+  (every saved record by old vs new size with the threshold drawn) and an
+  affected-pages treemap (area = bytes removed, click to search a page).
 - Windows bar chart and summary table (alerts, removed, pages, editors, top
   page), with drill-down into Alerts.
 - Top affected pages leaderboard across all windows.
@@ -121,8 +127,14 @@ network requests.
 
 - Threshold presets (Sensitive 2 000 B, Balanced 5 000 B, Strict 10 000 B),
   each showing how many records it keeps.
-- Custom rules with five condition types; enable, disable or delete each.
-- Rule test bench: every rule checked in priority order for any size pair.
+- Custom rules with five condition types; enable, disable, duplicate, reorder or
+  delete each.
+- Per-rule hit stats: how often a rule matches and how often it wins first,
+  with a warning when an earlier rule shadows it.
+- Rule profiles: save the threshold and every custom rule as a named profile,
+  load or delete it in a click, and export the current set as JSON.
+- Rule test bench: every rule checked in priority order for any size pair --
+  fill it from the last record or a random saved record.
 - Rules playground with instant verdict and threshold-sensitivity chart.
 - Rule priority list.
 
@@ -132,11 +144,14 @@ network requests.
 - Every appearance, notification and data setting, searchable.
 - Default view, auto-start, default speed, window size, alert threshold,
   console limits, clock format, session restore, confirmations.
-- Data source: bundled sample or an imported file.
+- Theme transition, sidebar side, bottom navigation, toast messages and a
+  screen wake lock during a run.
+- Data source: bundled sample, live Wikipedia, the local Kafka bridge (with a
+  configurable bridge URL) or an imported file.
 - Backup: export/import settings, export alerts, full backup, Markdown
   session report.
 - Diagnostics: version, storage used, records, alerts, theme, speed, one copy
-  button.
+  button; plus a service-worker update check.
 - Install as an app (PWA), and the danger zone (clear data, reset settings,
   reset pins).
 
@@ -166,25 +181,31 @@ network requests.
 - One-command workflows: `make test`, `make verify`, `make website`,
   `./run.sh ...`.
 - CI workflow running the suite and the NiFi template check.
-- Seven SVG diagrams plus Mermaid diagrams in the docs.
+- Eleven SVG diagrams plus Mermaid diagrams in the docs.
 - Full documentation set: architecture, setup, data dictionary, test evidence,
   presentation, demo script, FAQ, glossary, performance, roadmap, ethics and
   this feature list.
 - Saved real-run evidence and screenshots in `docs/`.
 
-## What is new in v1.11.0
+## What is new in v1.14.0
 
 | Feature | Where |
 |---|---|
-| Data explorer with search, filters, sorting and paging | Website |
-| Import your own records (MediaWiki JSON or an array) | Account → Data source |
-| Distinct-editor aggregates per window and per run | Pipeline, windows table, report |
-| Compound custom rule (`% and bytes`) and `max newlen` rule | Rules builder |
-| Layout width control (contained / wide) | Account → Appearance |
-| Swipe-away mobile drawer with focus return | Mobile |
-| Tooltips in the collapsed icon rail | Sidebar |
-| Stacked table cells now carry labels on phones | Alerts, windows, data |
-| One version number everywhere (`1.11.0`) | App, docs, diagnostics |
-| Batched rendering and cached overview stats (instant replay stays smooth) | Website |
-| Live flow map, window timeline, window heatmap, reason bars and run insights | Live pipeline |
-| Bounded Spark micro-batches and adaptive execution | Spark job |
+| Instant theme switching (optional fade) | Account → Appearance |
+| Sidebar on the left or right | Account → Appearance |
+| Seven accents (emerald and indigo added) and two new presets (Forest, Rose) | Account → Appearance |
+| Bottom navigation can be hidden | Account → Appearance |
+| Toast messages can be turned off | Account → Notifications |
+| Screen wake lock during a run | Account → Data & behaviour |
+| Service-worker update check and reload | Account → App updates |
+| Rule profiles (save / load / delete) and rule export | Rules builder |
+| Per-rule hit stats with a shadowed-rule warning | Rules builder |
+| Duplicate and reorder custom rules | Rules builder |
+| Test bench filled from the last or a random real record | Rules builder |
+| Edge-swipe opens the mobile drawer; dialogs are bottom sheets on phones | Mobile |
+| Zero horizontal overflow at 320 px in all eight views | Mobile |
+| "What's new" section with new badges in the feature catalogue | Features |
+| Contrast fixes: theme buttons no longer inherit the wrong palette, primary buttons and green text pass WCAG AA | Light and dark |
+| Lighthouse: accessibility 100, best practices 100, SEO 100 (served over HTTP) | Website |
+
+Previous release notes are in [`CHANGELOG.md`](../CHANGELOG.md).

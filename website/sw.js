@@ -1,7 +1,7 @@
 // احمد ابوبكر حنفى عبدالخالق
 /* Wiki Deletions Control Room -- offline cache.
    Only registered over http(s); file:// keeps working without it. */
-const CACHE = "wiki-deletions-v3";
+const CACHE = "wiki-deletions-v4";
 const ASSETS = [
   "./",
   "./index.html",
@@ -30,6 +30,10 @@ self.addEventListener("activate", (event) => {
       .then((keys) => Promise.all(keys.filter((key) => key !== CACHE).map((key) => caches.delete(key))))
       .then(() => self.clients.claim())
   );
+});
+
+self.addEventListener("message", (event) => {
+  if (event.data && event.data.type === "SKIP_WAITING") self.skipWaiting();
 });
 
 self.addEventListener("fetch", (event) => {

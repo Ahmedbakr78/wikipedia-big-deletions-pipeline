@@ -1,0 +1,103 @@
+<!-- احمد ابوبكر حنفى عبدالخالق -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 430" role="img" aria-labelledby="t d">
+  <title id="t">Test strategy: 132 automated checks plus six executed checklist tests</title>
+  <desc id="d">The offline suite has 132 tests in four files: rules 54, NiFi template 21, Spark contracts 11 and website 46. Separately, six checklist tests were executed against real services: source, filter, Kafka, end-to-end, restart and back-pressure.</desc>
+  <defs>
+    <style>
+      .title { font: 650 16px Inter, -apple-system, "Segoe UI", sans-serif; fill: #14161c; }
+      .sub { font: 450 11.5px Inter, -apple-system, "Segoe UI", sans-serif; fill: #6b7280; }
+      .lane { font: 650 10.5px Inter, -apple-system, "Segoe UI", sans-serif; fill: #7c8294; letter-spacing: .09em; }
+      .card { fill: #ffffff; stroke: #d7dbe4; stroke-width: 1.5; }
+      .file { font: 600 12px ui-monospace, SFMono-Regular, Menlo, monospace; fill: #14161c; }
+      .desc { font: 450 10.5px Inter, -apple-system, "Segoe UI", sans-serif; fill: #6b7280; }
+      .count { font: 700 20px Inter, -apple-system, "Segoe UI", sans-serif; fill: #7c5cff; }
+      .meta { font: 450 10px Inter, sans-serif; fill: #9aa1b1; }
+      .chip { fill: #ffffff; stroke: #c9d3c9; stroke-width: 1.5; }
+      .chip-label { font: 650 11px Inter, -apple-system, "Segoe UI", sans-serif; fill: #14161c; }
+      .chip-sub { font: 450 9.5px Inter, sans-serif; fill: #6b7280; }
+      .foot { font: 500 10.5px ui-monospace, SFMono-Regular, Menlo, monospace; fill: #6b7280; }
+      .badge { fill: #e3f6ee; stroke: #b7e4d2; }
+      .badge-text { font: 650 11px Inter, sans-serif; fill: #067a50; }
+    </style>
+  </defs>
+
+  <rect width="720" height="430" fill="#f7f8fb"/>
+  <text x="30" y="36" class="title">Testing -- 132 automated checks + 6 executed runs</text>
+  <text x="30" y="56" class="sub">The offline suite needs no Java, Kafka, NiFi or Spark; the executed tests use the real services.</text>
+
+  <text x="30" y="90" class="lane">OFFLINE SUITE -- 4 FILES</text>
+  <rect x="588" y="76" width="102" height="22" rx="11" class="badge"/>
+  <text x="639" y="91" text-anchor="middle" class="badge-text">132 passed</text>
+
+  <g>
+    <rect x="30" y="102" width="320" height="80" rx="12" class="card"/>
+    <rect x="46" y="118" width="30" height="30" rx="9" fill="#f4f2ff" stroke="#ddd6fe"/>
+    <text x="61" y="138" text-anchor="middle" style="font: 700 14px Inter, sans-serif" fill="#6d4aff">&#10003;</text>
+    <text x="88" y="126" class="file">test_rules.py</text>
+    <text x="88" y="145" class="desc">thresholds, priority, boundaries, aggregation</text>
+    <text x="334" y="130" text-anchor="end" class="count">54</text>
+    <text x="334" y="146" text-anchor="end" class="meta">tests</text>
+  </g>
+  <g>
+    <rect x="370" y="102" width="320" height="80" rx="12" class="card"/>
+    <rect x="386" y="118" width="30" height="30" rx="9" fill="#eef7f1" stroke="#cfe8d9"/>
+    <text x="401" y="138" text-anchor="middle" style="font: 700 14px Inter, sans-serif" fill="#0f9d6a">&#10003;</text>
+    <text x="428" y="126" class="file">test_flow_template.py</text>
+    <text x="428" y="145" class="desc">NiFi XML, EL wiring, error paths, constants</text>
+    <text x="674" y="130" text-anchor="end" class="count">21</text>
+    <text x="674" y="146" text-anchor="end" class="meta">tests</text>
+  </g>
+  <g>
+    <rect x="30" y="192" width="320" height="80" rx="12" class="card"/>
+    <rect x="46" y="208" width="30" height="30" rx="9" fill="#fff4ec" stroke="#fed7aa"/>
+    <text x="61" y="228" text-anchor="middle" style="font: 700 14px Inter, sans-serif" fill="#d97706">&#10003;</text>
+    <text x="88" y="216" class="file">test_spark_contract.py</text>
+    <text x="88" y="235" class="desc">Kafka read, schema, watermark, checkpoints</text>
+    <text x="334" y="220" text-anchor="end" class="count">11</text>
+    <text x="334" y="236" text-anchor="end" class="meta">tests</text>
+  </g>
+  <g>
+    <rect x="370" y="192" width="320" height="80" rx="12" class="card"/>
+    <rect x="386" y="208" width="30" height="30" rx="9" fill="#fdf2f4" stroke="#fecdd3"/>
+    <text x="401" y="228" text-anchor="middle" style="font: 700 14px Inter, sans-serif" fill="#e11d48">&#10003;</text>
+    <text x="428" y="216" class="file">test_website.py</text>
+    <text x="428" y="235" class="desc">themes, mobile, icons, JS rules == Python</text>
+    <text x="674" y="220" text-anchor="end" class="count">46</text>
+    <text x="674" y="236" text-anchor="end" class="meta">tests</text>
+  </g>
+
+  <text x="30" y="306" class="lane">EXECUTED CHECKLIST -- REAL SERVICES</text>
+  <g>
+    <rect x="30" y="318" width="104" height="48" rx="10" class="chip"/>
+    <text x="82" y="338" text-anchor="middle" class="chip-label">Source</text>
+    <text x="82" y="353" text-anchor="middle" class="chip-sub">live API</text>
+  </g>
+  <g>
+    <rect x="142" y="318" width="104" height="48" rx="10" class="chip"/>
+    <text x="194" y="338" text-anchor="middle" class="chip-label">Filter</text>
+    <text x="194" y="353" text-anchor="middle" class="chip-sub">route counts</text>
+  </g>
+  <g>
+    <rect x="254" y="318" width="104" height="48" rx="10" class="chip"/>
+    <text x="306" y="338" text-anchor="middle" class="chip-label">Kafka</text>
+    <text x="306" y="353" text-anchor="middle" class="chip-sub">1 JSON / msg</text>
+  </g>
+  <g>
+    <rect x="366" y="318" width="104" height="48" rx="10" class="chip"/>
+    <text x="418" y="338" text-anchor="middle" class="chip-label">End-to-end</text>
+    <text x="418" y="353" text-anchor="middle" class="chip-sub">429 alerts</text>
+  </g>
+  <g>
+    <rect x="478" y="318" width="104" height="48" rx="10" class="chip"/>
+    <text x="530" y="338" text-anchor="middle" class="chip-label">Restart</text>
+    <text x="530" y="353" text-anchor="middle" class="chip-sub">checkpoints</text>
+  </g>
+  <g>
+    <rect x="590" y="318" width="100" height="48" rx="10" class="chip"/>
+    <text x="640" y="338" text-anchor="middle" class="chip-label">Back-pressure</text>
+    <text x="640" y="353" text-anchor="middle" class="chip-sub">queue capped</text>
+  </g>
+
+  <text x="30" y="402" class="foot">python3 -m pytest tests -q   -&gt;   132 passed</text>
+  <text x="30" y="420" class="foot">evidence: docs/TEST_EVIDENCE.md  |  run: ./run.sh test</text>
+</svg>

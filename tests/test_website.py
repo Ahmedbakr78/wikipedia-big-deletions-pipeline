@@ -339,11 +339,13 @@ def test_one_version_number_everywhere(html, js):
 
 def test_live_sources_are_wired(html, js):
     for needle in ('id="source-live-wiki"', 'id="source-kafka"', 'id="source-sample"',
-                   'id="live-source-status"'):
+                   'id="live-source-status"', 'id="bridge-url"'):
         assert needle in html, needle
     for needle in ("function setLiveMode", "function pollWiki", "function connectKafka",
-                   "https://en.wikipedia.org/w/api.php", 'origin: "*"', "EventSource"):
+                   "function bridgeUrl", "https://en.wikipedia.org/w/api.php",
+                   'origin: "*"', "EventSource"):
         assert needle in js, needle
+    assert "const BRIDGE_URL" not in js, "the bridge URL must be configurable"
 
 
 def test_live_bridge_streams_kafka():
@@ -385,3 +387,95 @@ def test_live_visualisations_are_wired(html, css, js):
         assert needle in js, needle
     for needle in (".heatmap", ".heat-cell", ".insight-grid", ".insight-value"):
         assert needle in css, needle
+
+
+def test_decision_map_and_page_treemap_are_wired(html, css, js):
+    """Two more live diagrams: the rules scatter and the affected-pages treemap."""
+    for needle in ('id="decision-map"', 'id="decision-map-chip"', 'id="dm-legend"',
+                   'id="page-treemap"', 'id="treemap-chip"'):
+        assert needle in html, needle
+    for needle in ("function renderDecisionMap", "function renderPageTreemap",
+                   "dm-kept", "dm-dropped", "decisionMapSignature"):
+        assert needle in js, needle
+    for needle in (".decision-map", ".dm-grid", ".dm-threshold", ".treemap rect", ".dm-legend"):
+        assert needle in css, needle
+
+
+def test_theme_buttons_do_not_carry_theme_tokens(html):
+    """A button labelled Dark must not get the dark palette applied to itself."""
+    assert html.count('data-theme="') == 1, "only the <html> element may set data-theme"
+    for choice in ("light", "dark", "system"):
+        assert f'data-theme-choice="{choice}"' in html
+    assert "seg.dataset.themeChoice" in (SITE / "app.js").read_text()
+
+
+def test_instant_theme_switch_is_the_default(css, js):
+    assert "themeTransition: false" in js
+    assert "function applyThemeChange" in js
+    assert "theme-switching" in js
+    assert 'data-theme-transition="off"' in css
+    assert "html.theme-switching *" in css
+
+
+def test_new_account_controls_are_wired(html, css, js):
+    for needle in ('id="sidebar-side-seg"', 'data-sidebar-side="right"',
+                   'id="theme-transition-toggle"', 'id="bottomnav-toggle"',
+                   'id="toast-toggle"', 'id="wakelock-toggle"',
+                   'id="update-check"', 'id="update-reload"', 'id="update-version"'):
+        assert needle in html, needle
+    for needle in ('[data-sidebar-side="right"]', '[data-bottom-nav="off"]'):
+        assert needle in css, needle
+    for needle in ("function requestWakeLock", "function releaseWakeLock",
+                   "function checkForUpdates", "function applyUpdate",
+                   "navigator.wakeLock.request"):
+        assert needle in js, needle
+
+
+def test_rule_profiles_and_rule_tools_are_wired(html, css, js):
+    for needle in ('id="rule-profile-name"', 'id="rule-profile-save"',
+                   'id="rule-profile-list"', 'id="rule-profile-count"',
+                   'id="rules-export"', 'id="rules-import-btn"', 'id="rules-import"',
+                   'id="bench-use-last"', 'id="bench-random"'):
+        assert needle in html, needle
+    for needle in ("function saveRuleProfile", "function loadRuleProfile",
+                   "function renderRuleProfiles", "function ruleHitStats",
+                   "function duplicateCustomRule", "function moveCustomRule",
+                   "function exportRules", "function importRules"):
+        assert needle in js, needle
+    for needle in (".rule-profile", ".cr-stats", ".cr-actions"):
+        assert needle in css, needle
+
+
+def test_features_show_what_is_new(css, js):
+    assert "feature-new-card" in js
+    assert "badge-new" in js
+    assert ".feature .badge-new" in css
+    assert "newItems" in js
+
+
+def test_edge_swipe_opens_the_drawer(js):
+    assert "edgeStart" in js
+    assert 'document.addEventListener("touchstart"' in js
+    assert "dx > 52" in js
+
+
+def test_new_accents_and_presets_exist(html, css):
+    for accent in ("emerald", "indigo"):
+        assert f'data-accent="{accent}"' in html
+        assert f'.swatch.{accent}' in css
+        assert f'[data-accent="{accent}"]' in css
+    for preset in ("forest", "rose"):
+        assert f'data-preset="{preset}"' in html
+
+
+def test_mobile_layout_never_scrolls_sideways(css):
+    assert "overflow-x: clip" in css
+    assert ".toolbar > *, .toolbar-group > * { min-width: 0;" in css
+    assert "flex-wrap: wrap" in css
+
+
+def test_primary_buttons_keep_contrast(css):
+    """White-on-accent fails for light accents; the strong shade and dark ink fix it."""
+    assert "linear-gradient(135deg, var(--accent-strong)" in css
+    assert '--accent-contrast: #081512' in css
+

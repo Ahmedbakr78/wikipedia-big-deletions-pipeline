@@ -110,6 +110,18 @@ def test_own_rules_are_exclusive_via_helper_attributes():
     assert "blanked" in second["reason"]
 
 
+def test_helpers_never_read_an_attribute_from_the_same_processor():
+    """EL cannot see an attribute created in the same UpdateAttribute."""
+    computes = [props(p) for p in PROCESSORS if p.findtext("class") == "org.apache.nifi.processors.attributes.UpdateAttribute"]
+    first, second = computes
+    for key in first:
+        if key == "delta":
+            continue
+        assert "delta" not in first[key], f"first stage '{key}' references delta, which it creates"
+    assert "massRatio" in second["massRemoval"], "second stage may use first-stage attributes"
+    assert "delta" in second["massRemoval"]
+
+
 def test_kafka_processor_targets_the_project_topic():
     kafka = props(processor("PublishKafka_2_6"))
     assert kafka["topic"] == "wiki-deletions"
@@ -148,6 +160,44 @@ def test_no_controller_services_needed():
     classes = " ".join(p.findtext("class") for p in PROCESSORS)
     for service_consumer in ("DetectDuplicate", "ListenWebSocket", "ConsumeMQTT"):
         assert service_consumer not in classes
+
+
+def test_error_relationships_are_routed_to_the_error_log():
+    """A failure must be visible in the log, never silently auto-terminated."""
+    errors_id = processor("LogAttribute - errors").findtext("id")
+    routed = {
+        (c.findtext("sourceId"), c.findtext("sourceRelationship"))
+        for c in CONNECTIONS if c.findtext("destinationId") == errors_id
+    }
+    expected = [
+        (processor("InvokeHTTP"), "Retry"),
+        (processor("InvokeHTTP"), "No Retry"),
+        (processor("InvokeHTTP"), "Failure"),
+        (processor("SplitJson"), "failure"),
+        (processor("EvaluateJsonPath"), "unmatched"),
+        (processor("EvaluateJsonPath"), "failure"),
+        (processor("AttributesToJSON"), "failure"),
+        (processor("PublishKafka_2_6"), "failure"),
+        (processor("RouteOnAttribute"), "invalid"),
+    ]
+    for proc, relationship in expected:
+        assert (proc.findtext("id"), relationship) in routed, f"{proc.findtext('name')} -> {relationship} is not logged"
+    auto = [r.text for r in processor("InvokeHTTP").findall(".//autoTerminatedRelationships/relationship")]
+    assert "Failure" not in auto and "Retry" not in auto and "No Retry" not in auto
+
+
+def test_malformed_records_are_not_silently_dropped():
+    route = props(processor("RouteOnAttribute"))
+    assert "invalid" in route
+    assert "isEmpty" in route["invalid"]
+
+
+def test_threshold_constants_drive_every_expression():
+    """Changing a constant must change the flow, not only its comment."""
+    assert str(BUILDER.THRESHOLD) in BUILDER.ALERTS_EXPR
+    assert str(BUILDER.THRESHOLD) in BUILDER.REASON_EXPR
+    assert str(BUILDER.MASS_MIN_BYTES) in BUILDER.MASS_REMOVAL_EXPR
+    assert str(100 - BUILDER.MASS_RATIO_PERCENT) in BUILDER.MASS_RATIO_EXPR
 
 
 @pytest.mark.parametrize(

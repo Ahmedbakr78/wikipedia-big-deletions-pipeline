@@ -33,7 +33,7 @@ website/
 | **Live pipeline** | Replays the fallback records through the same rules as NiFi/Spark, with console search, a page leaderboard and window drill-down |
 | **Alerts** | Every kept record: search, filters, sort, pins, details dialog, JSON/CSV export |
 | **Data explorer** | Every saved record (kept or dropped): search, verdict filter, sort, paging and details |
-| **Rules builder** | Threshold presets, custom rules, rule test bench and priority order |
+| **Rules builder** | Threshold presets, custom rules, rule profiles, hit stats, rule test bench and priority order |
 | **Features** | The full feature catalogue with search and keyboard shortcuts |
 | **Account** | Every preference, backup/import, diagnostics, install and danger zone |
 | **Docs** | Copy-ready commands for Kafka, NiFi, Spark and the offline replay |
@@ -44,20 +44,22 @@ website/
 - **Light, dark and system** themes, persisted in `localStorage` and applied
   before first paint (no flash on reload).
 - **High-contrast** variant for both themes.
-- **Five accents plus any custom colour**, quick theme presets (Midnight,
-  Ocean, Paper, Sunset), density, corner style, interface/monospace font and
-  85-120 % text size.
+- **Seven accents plus any custom colour**, six quick theme presets (Midnight,
+  Ocean, Paper, Sunset, Forest, Rose), density, corner style,
+  interface/monospace font and 85-120 % text size.
 - **Frosted-glass transparency** switch and a global **animations off** switch.
 - **Silent reload**: data updates in place -- no flicker, no entrance
   animations, no layout jump. The soft-refresh action re-renders without a
-  single animation.
+  single animation. Theme changes are instant by default too (an optional
+  fade is one switch away).
 
 ### Live pipeline
 - **Real live sources** (Account -> Data source) instead of the saved sample:
   - **Live Wikipedia**: the browser polls the public recent-changes API every
     10 s (CORS, no key, descriptive project only) and applies the same rules;
   - **Local pipeline**: `./run.sh bridge` streams the actual `wiki-deletions`
-    Kafka topic to the page over SSE on port 8765.
+    Kafka topic to the page over SSE on port 8765 (the bridge URL is
+    configurable in Account if that port is taken).
   The saved sample stays the offline default, and handles are still replaced
   with per-session pseudonyms before anything is counted.
 - Start / pause / **step** / **finish instantly** / reset; six speeds including
@@ -73,6 +75,10 @@ website/
   **reason bars** -- every number computed from the records, not hard-coded.
 - **Run insights**: biggest deletion, busiest window, most affected page,
   average size, editors, pages and sample span at a glance.
+- **Decision map**: every saved record plotted by old vs new size on a
+  square-root scale, with the assignment threshold and the no-change diagonal.
+- **Affected pages treemap**: tile area is bytes removed per page; click a tile
+  to search that page in Alerts.
 - **Top affected pages** leaderboard across the whole run; click a page to
   search it in Alerts.
 
@@ -99,27 +105,37 @@ website/
   each would keep, so the trade-off is visible before choosing.
 - **Custom rules**: removed at least N bytes, removed at least N percent,
   removed at least N percent *and* M bytes, page left at most N bytes, or a
-  blanked page. Enable, disable or delete each one; they apply live after the
-  three built-in rules.
+  blanked page. Enable, disable, **duplicate**, **reorder** or delete each one;
+  they apply live after the three built-in rules.
+- **Per-rule hit stats**: every rule shows how often it matches and how often
+  it wins first -- and warns when an earlier rule always shadows it.
+- **Rule profiles**: save the threshold and all custom rules under a name, then
+  load or delete the profile in a click. Export the current set as JSON.
 - **Rule test bench**: type `oldlen`/`newlen` and see every rule checked in
-  priority order, with the first match shown as the final reason.
+  priority order, with the first match shown as the final reason -- or fill it
+  from the last or a random real record.
 
 ### Account and data
 - Profile name/role (avatar initials only), default view, auto-start, speed,
   threshold, console history, auto-scroll, 24-hour clock, remember session,
   confirm destructive actions, show dropped records and sidebar mode.
-- Layout width (contained / wide), aggregation window, data source import and
-  reset, records per page, and pinned-alert reset.
+- **Layout and comfort controls**: layout width, sidebar side (left/right),
+  bottom navigation on phones, theme transition, toast messages, screen wake
+  lock during a run, aggregation window and records per page.
 - Desktop notifications, alert sound with volume, and a local weekly digest.
+- Data source (saved sample, live Wikipedia, local Kafka bridge or an imported
+  file) and pinned-alert reset.
 - Export/import settings, export alerts, full backup, **Markdown session
-  report**, copy diagnostics, install as an app, reset settings and clear all
-  local data.
+  report**, copy diagnostics, install as an app, **check for a service-worker
+  update**, reset settings and clear all local data.
 
 ### Mobile and accessibility
-- Bottom navigation for the five primary destinations, a drawer with a close
-  button and swipe-to-close, scroll lock while open and safe-area padding.
-- No horizontal page overflow down to 320 px; the layout stacks cleanly and
-  tables become cards.
+- Bottom navigation for the five primary destinations (plus More), a drawer
+  with a close button, edge-swipe to open, swipe-to-close, scroll lock while
+  open and safe-area padding. The quick bar can be hidden if you prefer.
+- Details dialogs become bottom sheets on phones, within thumb reach.
+- No horizontal page overflow down to 320 px in every view; the layout stacks
+  cleanly and tables become cards.
 - Skip link, focus rings, ARIA labels, keyboard shortcuts (`1`-`8`, `T`, `P`,
   `S`, `Shift R`, `[`, `M`, `?`, `Esc`) and a command palette (`Ctrl K` / `/`).
 

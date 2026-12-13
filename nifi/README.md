@@ -30,8 +30,11 @@ NIFI_PASSWORD='your-password' ./run.sh nifi
 python3 nifi/deploy_flow.py --password '...' --start --export nifi/wiki-deletions-flow.json
 ```
 
-It needs NiFi running with a user (default `admin`). `--reset` deletes and
-recreates the process group, `--mode template` uses the XML template instead.
+`./run.sh nifi` starts NiFi if needed and auto-detects its URL (HTTP 8081 or
+HTTPS 8443). A local anonymous NiFi needs no password; set `NIFI_PASSWORD`
+(and optionally `NIFI_USER`, default `admin`) only when your instance requires
+a login. `--reset` deletes and recreates the process group, `--mode template`
+uses the XML template instead.
 
 The exported `nifi/wiki-deletions-flow.json` is a genuine flow definition
 (downloadable from a running NiFi) and can be re-imported from the UI.
@@ -54,10 +57,12 @@ The exported `nifi/wiki-deletions-flow.json` is a genuine flow definition
 <img src="../docs/diagrams/nifi-flow.svg" alt="NiFi processor graph" width="100%">
 
 ```
-InvokeHTTP (live API)  --+
-                        +--> SplitJson --> EvaluateJsonPath --> UpdateAttribute --> RouteOnAttribute --alerts--> AttributesToJSON --> PublishKafka_2_6 --> LogAttribute
-GetFile (fallback)  ----+                                                                        |
-                                                                                                +--unmatched--> LogAttribute (normal)
+InvokeHTTP (live API)  --Response--+
+                                   +--> SplitJson --> EvaluateJsonPath --> UpdateAttribute x2 --> RouteOnAttribute --alerts--> AttributesToJSON --> PublishKafka_2_6
+GetFile (fallback)  ---success-----+                                                                      |
+                                                                                                         +--unmatched--> LogAttribute (normal)
+
+every failure / retry / malformed-record relationship ---------------------------------------------> LogAttribute (errors)
 ```
 
 | Processor | Role | Key properties |
@@ -71,13 +76,19 @@ GetFile (fallback)  ----+                                                       
 | `AttributesToJSON` | One JSON record per message | attributes list, destination `flowfile-content` |
 | `PublishKafka_2_6` | Publish to Kafka | `bootstrap.servers=localhost:9092`, `topic=wiki-deletions`, `use-transactions=false`, `acks=all` |
 | `LogAttribute` (normal) | Dropped records | count kept vs dropped |
-| `LogAttribute` (errors) | Dead-letter path | Kafka publish failures |
+| `LogAttribute` (errors) | Dead-letter path | every failure, retry and malformed-record relationship |
 
 ## Filtering rules (priority order)
 
 1. **big-deletion** -- `delta <= -5000` (the assignment rule; `delta = newlen - oldlen`).
 2. **page-blanked** -- `newlen == 0` and something was removed.
 3. **mass-removal** -- at least 80 % of the page removed **and** at least 2 000 bytes removed.
+
+`blanked` compares `newlen` with `oldlen` directly: it is computed in the same
+`UpdateAttribute` that creates `delta`, and NiFi EL only sees incoming
+attributes, never ones created in the same processor. The second
+`UpdateAttribute` then derives `massRemoval` and `reason` from the first
+stage's attributes.
 
 A record matching rule 1 is not re-checked against rules 2-3: the helper
 attributes (`blanked`, `massRatio`, `massRemoval`) are evaluated per record but
@@ -115,9 +126,12 @@ provenance**, or use the provenance table. Take a screenshot of:
 
 ## Screenshot checklist (for the deliverable)
 
-- [ ] Canvas with all processors running (green checkmarks)
-- [ ] `RouteOnAttribute` showing the `alerts` property
+- [x] Canvas with all processors running (`docs/screenshots/nifi-canvas-live.jpeg`)
+- [x] `RouteOnAttribute` showing the `alerts` property (`docs/screenshots/nifi-routeonattribute-properties.jpeg`)
+- [x] `PublishKafka_2_6` properties (`docs/screenshots/nifi-publishkafka-properties.jpeg`)
 - [ ] Queue counts: kept vs dropped
+- [ ] Source queue + Data Provenance entry
+- [ ] Back-pressure queue (red)
 - [ ] `PublishKafka_2_6` properties (brokers, topic)
 - [ ] Data provenance for one alert record
 - [ ] Back-pressure test (queue full)

@@ -189,8 +189,16 @@ cmd_nifi() {
   if ! nifi_up; then
     need_nifi
     say "Starting NiFi (first start takes a few minutes)"
-    (cd "$NIFI_HOME" && ./bin/nifi.sh start)
-    wait_for 360 nifi_up || die "NiFi did not answer at $NIFI_URL"
+    (cd "$NIFI_HOME" && ./bin/nifi.sh start </dev/null >/dev/null 2>&1)
+    # The URL may only become answerable after the start -- re-detect each try,
+    # otherwise a local HTTP NiFi is missed while we poll the HTTPS default.
+    local i
+    for i in $(seq 1 360); do
+      detect_nifi_url
+      nifi_up && break
+      sleep 1
+    done
+    nifi_up || die "NiFi did not answer -- check $NIFI_HOME/logs/nifi-app.log (tried $NIFI_URL)"
   fi
   say "Deploying the flow to NiFi (reuses an existing flow unless --reset)"
   if [ -n "${NIFI_PASSWORD:-}" ]; then
@@ -258,9 +266,13 @@ cmd_nifi_admin() {
   need_java
   detect_nifi_url
   nifi_up || die "NiFi is not running -- run: ./run.sh nifi"
-  : "${NIFI_PASSWORD:?set NIFI_PASSWORD (and optionally NIFI_USER, default admin)}"
-  python3 nifi/deploy_flow.py --url "$NIFI_URL" --user "${NIFI_USER:-admin}" \
-    --password "$NIFI_PASSWORD" "$@"
+  if [ -n "${NIFI_PASSWORD:-}" ]; then
+    python3 nifi/deploy_flow.py --url "$NIFI_URL" --user "${NIFI_USER:-admin}" \
+      --password "$NIFI_PASSWORD" "$@"
+  else
+    # Anonymous local NiFi needs no credentials, same as ./run.sh nifi.
+    python3 nifi/deploy_flow.py --url "$NIFI_URL" "$@"
+  fi
 }
 
 cmd_open() {
@@ -340,7 +352,7 @@ cmd_stop_app() {
 cmd_bridge() {
   need_java
   kafka_up || die "Kafka is not running -- run: ./run.sh kafka"
-  say "Bridging Kafka topic wiki-deletions to the dashboard on http://localhost:8765"
+  say "Bridging Kafka topic wiki-deletions to the dashboard (SSE)"
   python3 scripts/live_bridge.py --brokers "$KAFKA_BROKERS" "$@"
 }
 

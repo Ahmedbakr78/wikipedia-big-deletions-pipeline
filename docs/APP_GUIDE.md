@@ -13,12 +13,13 @@ network requests. Open `website/index.html` (or `./run.sh website`).
 | 2 | **Live pipeline** | The simulator: stream the saved records through the same rules as NiFi and Spark |
 | 3 | **Alerts** | Every kept record, searchable, sortable and exportable |
 | 4 | **Data explorer** | Every saved record (kept or dropped), searchable, filterable and paged |
-| 5 | **Rules builder** | Tune the threshold, add custom rules, test any record against every rule |
+| 5 | **Rules builder** | Tune the threshold, add custom rules, save rule profiles, test any record against every rule |
 | 6 | **Features** | The complete feature inventory (searchable) and the keyboard shortcuts |
 | 7 | **Account** | Every setting, backup, diagnostics, install and the danger zone |
 | 8 | **Docs** | Quick-start commands with copy buttons and links to the repository documents |
 
-Navigate with the sidebar, the mobile bottom bar (below 960 px), the command
+Navigate with the sidebar, the mobile bottom bar (below 960 px; swipe in from
+the left edge to open the drawer), the command
 palette or the number shortcuts `1`-`8`.
 
 ## Global chrome
@@ -70,9 +71,11 @@ chart plus summary table (window, alerts, removed, pages, editors, top page).
 
 More visualisations in the same view: the **live flow map** (per-stage
 counters), the **event-time window timeline**, the **window heatmap** (one cell
-per window, click to drill into its alerts), the **reason bars**, and the
+per window, click to drill into its alerts), the **reason bars**, the
 **run insights** panel (biggest deletion, busiest window, top page, average
-size, editors, pages and sample span).
+size, editors, pages and sample span), the **decision map** (records by old vs
+new size with the threshold line) and the **affected-pages treemap** (click a
+tile to search that page in Alerts).
 
 ## Alerts
 
@@ -103,8 +106,10 @@ size, editors, pages and sample span).
 | Control | Action |
 |---|---|
 | **Threshold presets** | Sensitive (2 000 B), Balanced (5 000 B), Strict (10 000 B); each shows how many fallback records it keeps |
-| **Custom rules** | Name + condition + value, then **Add rule**. Conditions: removed at least N bytes, removed at least N %, removed at least N % and M bytes, page left at most N bytes, or page is blanked. Each rule can be disabled (switch) or deleted |
-| **Rule test bench** | Enter `oldlen`/`newlen`: every rule is listed in priority order, the first match is highlighted and the verdict chip shows what the simulator would do |
+| **Custom rules** | Name + condition + value, then **Add rule**. Conditions: removed at least N bytes, removed at least N %, removed at least N % and M bytes, page left at most N bytes, or page is blanked. Each rule can be disabled (switch), moved up/down, duplicated or deleted |
+| **Rule stats** | Under each rule: how often it matches and how often it is the first match. A warning appears when an earlier rule always shadows it |
+| **Rule profiles** | Name the current threshold + custom rules and **Save profile**; load or delete a saved profile from the list; **Export rules** downloads them as JSON |
+| **Rule test bench** | Enter `oldlen`/`newlen`: every rule is listed in priority order, the first match is highlighted and the verdict chip shows what the simulator would do. **Use last record** / **Random record** fill the sizes from real data |
 | **Rule priority** | The deterministic order: big deletion, page blanked, mass removal, then custom rules |
 
 Custom rules apply live to the simulator and are saved in `localStorage`.
@@ -122,23 +127,27 @@ Display name and role -- used only for the avatar initials. Nothing leaves the
 device.
 
 ### Appearance
-Theme (light / dark / system), quick presets (Midnight, Ocean, Paper, Sunset),
-accent (5 colours + any custom colour), density, layout width (contained /
-wide), contrast (normal / high), sidebar (expanded / icon rail), corners
-(rounded / soft / sharp), font (interface / monospace), font size (85-120 %),
-animations, silent reload, transparency.
+Theme (light / dark / system), quick presets (Midnight, Ocean, Paper, Sunset,
+Forest, Rose), accent (7 colours + any custom colour), density, layout width
+(contained / wide), contrast (normal / high), sidebar (expanded / icon rail),
+sidebar side (left / right), corners (rounded / soft / sharp), font (interface /
+monospace), font size (85-120 %), animations, silent reload, theme transition,
+bottom navigation, transparency.
 
 ### Notifications
-Desktop notifications, alert sound, volume, weekly digest.
+Desktop notifications, alert sound, volume, weekly digest, toast messages.
 
 ### Data & behaviour
 Default view, auto-start, default speed, aggregation window (1 / 5 / 15 min),
 alert threshold (1 000-20 000 B), console history, console auto-scroll, show
-dropped records, 24-hour clock, remember last session, confirm actions.
+dropped records, 24-hour clock, remember last session, confirm actions, keep
+screen awake during a run.
 
 ### Data source
-The bundled sample or an imported MediaWiki recent-changes JSON (or a plain
-array). Imported records live in memory only; handles are replaced with
+The bundled sample, the live Wikipedia API, the local Kafka bridge, or an
+imported MediaWiki recent-changes JSON (or a plain array). The **Bridge URL**
+field points the Local pipeline source at the `./run.sh bridge` address (any
+host or port). Imported records live in memory only; handles are replaced with
 per-run keys and only safe fields are kept. **Use bundled sample** restores the
 original data.
 
@@ -149,7 +158,8 @@ alerts, timestamped, versioned), session report.
 ### About & diagnostics
 App version, storage used, demo records, collected alerts, current theme,
 speed -- with **Copy diagnostics** and **Install app** (when the browser
-offers it).
+offers it). The **App updates** card asks the service worker for a new version
+and offers a reload when one is ready.
 
 ### Danger zone
 **Clear local data**, **Reset settings** and **Reset pins** -- all ask first

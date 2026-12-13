@@ -107,7 +107,7 @@ option, so a demo can use 5 seconds or even less.
 ## NiFi
 
 **How many processors are there?**
-11 processors, 10 connections. Two are `LogAttribute`: normal (dropped) and
+11 processors, 18 connections. Two are `LogAttribute`: normal (dropped) and
 errors (dead letter).
 
 **Why two `UpdateAttribute` processors?**
