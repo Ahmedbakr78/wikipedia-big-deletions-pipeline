@@ -1326,6 +1326,7 @@ input[type="range"]::-moz-range-thumb {
   background: color-mix(in srgb, var(--accent) 7%, var(--bg-elev));
   font-size: .8rem; color: var(--ink-2);
 }
+.filter-banner[hidden] { display: none; }
 .filter-banner .icon { width: 15px; height: 15px; color: var(--accent); }
 .filter-banner strong { color: var(--ink); font-family: var(--font-mono); }
 .filter-banner .btn { margin-left: auto; }

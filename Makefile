@@ -7,7 +7,7 @@ help:
 	@echo "make test           run the offline test suite"
 	@echo "make verify         run every offline check"
 	@echo "make nifi-template  regenerate the NiFi template XML"
-	@echo "make website        serve the dashboard on http://localhost:8080"
+	@echo "make website        serve the dashboard on http://localhost:8080/website/"
 	@echo "make clean          remove caches and Spark checkpoints"
 
 test:
@@ -20,7 +20,7 @@ nifi-template:
 	cd nifi && $(PY) build_template.py
 
 website:
-	cd website && $(PY) -m http.server 8080
+	$(PY) -m http.server 8080 --bind 127.0.0.1 --directory .
 
 clean:
 	rm -rf .pytest_cache checkpoints

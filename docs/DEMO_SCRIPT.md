@@ -8,8 +8,8 @@ A 5-minute live demo, in order. Every command is copy-paste ready.
 ```bash
 # tools on PATH (adjust to your machine)
 export JAVA_HOME=/path/to/jdk-21
-export PATH="$JAVA_HOME/bin:/path/to/kafka/bin:$PATH"
 export SPARK_HOME=/path/to/spark-3.5.1-bin-hadoop3
+export PATH="$JAVA_HOME/bin:/path/to/kafka/bin:$SPARK_HOME/bin:$PATH"
 ```
 
 - Kafka broker running, NiFi running with the flow imported, Spark ready.
@@ -47,18 +47,33 @@ cd kafka
 
 ## 4. Spark (90 s)
 
+From the repo root (after `cd ..`), so `./run.sh spark-reset` clears the same
+checkpoints:
+
 ```bash
-cd spark
-./run_stream.sh --trigger "5 seconds" --watermark "10 minutes"
+./run.sh stream --trigger "5 seconds" --watermark "10 minutes"
 ```
+
+**Feeding the fallback file? Use the backup mode** (2-hour watermark):
+
+```bash
+./run.sh stream --backup
+```
+
+NiFi publishes the file newest-first over several micro-batches, so the
+10-minute live watermark would silently drop the older alerts. Before feeding
+the file, stop `InvokeHTTP`, wait 15 s, then `./run.sh reset-topic` and
+`./run.sh spark-reset`: one live alert dated today makes the whole file late.
 
 Then, in Kafka:
 
 ```bash
 # advance event time so windows close (a demo producer, not the data source)
-echo '{"title":"Demo page","user_key":"8c4bf549f212087bc538ef6601e0edecb8010c35ac3abe2fd2f08a8efb3027e2","oldlen":"9000","newlen":"1000","delta":"-8000","revid":"1","eventtime":"2026-12-08T23:10:00Z","reason":"big-deletion"}' \
+echo '{"title":"Demo page","user_key":"8c4bf549f212087bc538ef6601e0edecb8010c35ac3abe2fd2f08a8efb3027e2","oldlen":"9000","newlen":"1000","delta":"-8000","revid":"1","eventtime":"'"$(date -u -v+20M +%Y-%m-%dT%H:%M:%SZ)"'","reason":"big-deletion"}' \
   | kafka-console-producer.sh --bootstrap-server localhost:9092 --topic wiki-deletions
 ```
+
+(`date -v+20M` is the macOS form; on Linux use `date -u -d '+20 min' ...`.)
 
 Watch the console print the window ranking and the window summary.
 
@@ -68,16 +83,21 @@ Watch the console print the window ranking and the window summary.
 ## 5. Restart test (45 s)
 
 - Stop the Spark query and NiFi, restart both with the same `checkpoints/`.
+- `GetFile` / `InvokeHTTP` can deliver an edit twice; Spark counts it once
+  (de-duplication on `revid`).
 - Note the batch number continues (it does not restart at 0).
 - Explain duplicates: "at-least-once printing -- a batch printed but not
   committed can print again; the aggregate itself is recomputed correctly."
 
 ## 6. Back-pressure (30 s)
 
-- Stop `PublishKafka_2_6`.
+- Stop `AttributesToJSON` **and** `PublishKafka_2_6`.
 - Set the `RouteOnAttribute -> AttributesToJSON` connection threshold to 10.
 - Start the source: the queue fills to 10, turns red, and NiFi stops
-  scheduling upstream. Reset the threshold afterwards.
+  scheduling upstream.
+- To restore: keep `AttributesToJSON` **stopped** (NiFi refuses to edit a
+  connection while its destination runs), set the threshold back to 10000,
+  then start both processors.
 
 ## 7. The dashboard (rest of the time)
 

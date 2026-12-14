@@ -211,7 +211,7 @@ def test_sidebar_links_every_local_view(html):
     assert 'id="view-features"' in html
     assert 'data-view="features"' not in html
     # the two service UIs stay in the sidebar; the file links were removed on request
-    assert "localhost:8081/nifi" in html
+    assert "localhost:8443/nifi" in html
     assert "localhost:4040" in html
     assert 'href="files.html"' not in html
     assert "nav-details" not in html

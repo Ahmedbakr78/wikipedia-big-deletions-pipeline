@@ -2,7 +2,7 @@
 # Test evidence
 
 One entry per item in the assignment's test checklist. Entries marked
-**automated** run in CI (`python3 -m pytest tests -q`, 128 tests, no Java
+**automated** run in CI (`python3 -m pytest tests -q`, 133 tests, no Java
 needed). Entries marked **executed** were really run on this machine against
 live services; their captured output is in [`evidence/`](evidence/).
 
@@ -134,7 +134,7 @@ LogAttribute (errors)   in=    0
 
 ```
 $ python3 -m pytest tests -q
-128 passed
+133 passed
 ```
 
 | Test area | What is proven | File |

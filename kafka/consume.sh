@@ -28,7 +28,9 @@ fi
 
 # Pretty-print each JSON message on its own block for readable evidence.
 "$CONSUMER" "${args[@]}" | python3 -u -c '
-import json, sys
+import json, signal, sys
+# Ctrl+C reaches the whole pipe: let the consumer stop and print what is left.
+signal.signal(signal.SIGINT, signal.SIG_IGN)
 for line in sys.stdin:
     line = line.strip()
     if not line:

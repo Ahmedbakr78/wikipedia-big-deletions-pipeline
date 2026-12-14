@@ -85,3 +85,11 @@ def test_run_script_has_the_kafka_package():
 
 def test_library_has_no_pyspark_dependency():
     assert "pyspark" not in LIB, "the rules library must stay importable without Spark"
+
+
+def test_repeated_deliveries_are_counted_once():
+    # NiFi polls overlapping windows: de-duplicate on revid, after the
+    # watermark (which bounds the state) and before every aggregation
+    assert 'dropDuplicatesWithinWatermark(["dedup_key"])' in STREAM
+    assert 'F.col("revid").cast(StringType())' in STREAM
+    assert STREAM.index("alerts = drop_repeats(") < STREAM.index("pages = page_aggregates(alerts")

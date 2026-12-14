@@ -21,9 +21,11 @@ Requires a local Kafka broker and its CLI scripts (KAFKA_HOME or
 from __future__ import annotations
 
 import argparse
+import collections
 import json
 import os
 import queue
+import signal
 import subprocess
 import sys
 import threading
@@ -56,6 +58,8 @@ class Broker:
         self.topic = topic
         self.subscribers: set[queue.Queue[str]] = set()
         self.lock = threading.Lock()
+        # replayed to every new browser; below the per-client queue size
+        self.history: collections.deque[str] = collections.deque(maxlen=900)
         command = [
             str(kafka_home / "bin" / "kafka-console-consumer.sh"),
             "--bootstrap-server", brokers,
@@ -85,6 +89,7 @@ class Broker:
             if not line:
                 continue
             with self.lock:
+                self.history.append(line)
                 subscribers = list(self.subscribers)
             for subscriber in subscribers:
                 try:
@@ -95,6 +100,8 @@ class Broker:
     def subscribe(self) -> queue.Queue[str]:
         channel: queue.Queue[str] = queue.Queue(maxsize=1000)
         with self.lock:
+            for line in self.history:
+                channel.put_nowait(line)
             self.subscribers.add(channel)
         return channel
 
@@ -188,6 +195,12 @@ def main(argv: list[str] | None = None) -> int:
         print("Kafka not found: set KAFKA_HOME or install it under ~/tools/kafka_*", file=sys.stderr)
         return 2
 
+    def _terminate(*_: object) -> None:
+        # `stop` / `stop-app` send SIGTERM: take the same path as Ctrl+C so the
+        # console consumer is stopped too instead of being orphaned.
+        raise KeyboardInterrupt
+
+    signal.signal(signal.SIGTERM, _terminate)
     broker = Broker(kafka_home, args.brokers, args.topic, args.from_beginning)
     Handler.broker = broker
     server = ThreadingHTTPServer((args.host, args.port), Handler)

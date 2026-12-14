@@ -16,7 +16,7 @@ Examples:
 
 ```bash
 ./scripts/smoke_test_source.sh
-./scripts/fetch_fallback.sh
+FORCE=1 ./scripts/fetch_fallback.sh   # FORCE=1: overwrite the committed data file
 python3 scripts/fetch_website_demo.py --pages 100
 python3 scripts/build_expected_counts.py
 ./scripts/verify_all.sh
