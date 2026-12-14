@@ -13,7 +13,7 @@
 #  consume    Print the Kafka topic from the beginning
 #  stream     Run Spark Structured Streaming against Kafka
 #  nifi       Deploy the NiFi template to a running NiFi and start it
-#  website    Serve the dashboard on http://localhost:8080
+#  website    Serve the dashboard on http://localhost:8080/website/
 #  share      Serve it and print a public Cloudflare link for friends
 #  stop-app   Stop the dashboard, tunnel and bridge; free the port
 #  bridge     Stream the Kafka topic to the dashboard (SSE, port 8765)
@@ -52,11 +52,17 @@ have() { command -v "$1" >/dev/null 2>&1; }
 first_glob() { for candidate in "$@"; do [ -e "$candidate" ] && { printf '%s' "$candidate"; return 0; }; done; return 0; }
 
 detect_java() {
-  if [ -n "${JAVA_HOME:-}" ] && [ -x "$JAVA_HOME/bin/java" ]; then return; fi
-  if have java; then JAVA_HOME="$(dirname "$(dirname "$(readlink -f "$(command -v java)")")")"; export JAVA_HOME; return; fi
-  local found
-  found="$(first_glob "$HOME"/tools/jdk-*/bin/java /usr/lib/jvm/*/bin/java)"
-  [ -n "$found" ] && export JAVA_HOME="$(dirname "$(dirname "$found")")"
+  # /usr is rejected on purpose: on macOS /usr/bin/java is a stub that runs
+  # $JAVA_HOME/bin/java, so JAVA_HOME=/usr makes it call itself forever.
+  if [ -n "${JAVA_HOME:-}" ] && [ "$JAVA_HOME" != /usr ] && [ -x "$JAVA_HOME/bin/java" ]; then return; fi
+  local found=""
+  if have brew; then found="$(brew --prefix openjdk@21 2>/dev/null)/libexec/openjdk.jdk/Contents/Home"; fi
+  if [ ! -x "$found/bin/java" ] && have java; then
+    found="$(dirname "$(dirname "$(readlink -f "$(command -v java)")")")"
+    [ "$found" = /usr ] && found=""
+  fi
+  [ -x "$found/bin/java" ] || found="$(dirname "$(dirname "$(first_glob "$HOME"/tools/jdk-*/bin/java /usr/lib/jvm/*/bin/java)")")"
+  if [ -x "$found/bin/java" ]; then export JAVA_HOME="$found"; else unset JAVA_HOME; fi
 }
 
 detect_home() { # $1 = env var name, $2 = glob(s)
@@ -116,9 +122,23 @@ wait_for() { # wait_for <seconds> <command...>
 # ---------------------------------------------------------------------------
 # Commands
 # ---------------------------------------------------------------------------
+# The system python3 often has no pytest, so also look in the usual venvs.
+pytest_python() {
+  local candidate
+  for candidate in python3 "${VIRTUAL_ENV:+$VIRTUAL_ENV/bin/python}" \
+      "$ROOT/.venv/bin/python" "$ROOT/venv/bin/python" "$HOME/tools/venv/bin/python"; do
+    [ -n "$candidate" ] || continue
+    "$candidate" -c 'import pytest' >/dev/null 2>&1 && { printf '%s' "$candidate"; return 0; }
+  done
+  return 1
+}
+
 cmd_test() {
   say "Offline test suite"
-  python3 -m pytest tests -q
+  local py
+  py="$(pytest_python)" || die "pytest not found. Install it once: python3 -m venv ~/tools/venv && ~/tools/venv/bin/pip install pytest"
+  [ "$py" = python3 ] || ok "using $py (python3 has no pytest)"
+  "$py" -m pytest tests -q
   (cd nifi && python3 build_template.py --check)
   python3 -m py_compile spark/wiki_deletions_lib.py spark/wiki_deletions_stream.py
   ok "tests, template freshness and compile checks passed"
@@ -132,7 +152,10 @@ cmd_replay() {
     spark/wiki_deletions_stream.py --replay data/fallback_recentchanges.json | tee "$RUN_DIR/replay.out"
   local kept
   kept=$(python3 -c "import json; print(json.load(open('data/expected_counts.json'))['kept'])")
-  ok "replay finished (expected: $kept alerts)"
+  local got
+  got=$(sed -n 's/^ *TOTAL alerts: *//p' "$RUN_DIR/replay.out")
+  [ "$got" = "$kept" ] || die "replay found ${got:-no} alerts, expected $kept"
+  ok "replay finished: $got alerts, matches the expected $kept"
 }
 
 cmd_kafka() {
@@ -147,6 +170,9 @@ cmd_kafka() {
   # awk, not sed: the project path can contain '&' (H&S), which sed would
   # expand to the matched text in the replacement.
   awk -v dir="$RUN_DIR/kafka-data" '/^log.dirs=/{print "log.dirs=" dir; next} {print}' "$config" > "$run_config"
+  # An open consumer or bridge would otherwise auto-create the topic with 1
+  # partition while reset-topic is recreating it.
+  printf '\nauto.create.topics.enable=false\n' >> "$run_config"
   if [ ! -f "$RUN_DIR/kafka-data/meta.properties" ]; then
     kafka-storage.sh format -t "$(kafka-storage.sh random-uuid)" -c "$run_config" >/dev/null
   fi
@@ -180,6 +206,13 @@ cmd_stream() {
   need_spark; need_java
   kafka_up || die "Kafka is not running -- run: ./run.sh kafka"
   say "Spark Structured Streaming from $KAFKA_BROKERS"
+  # --backup: for the fallback file. NiFi publishes it newest-first over several
+  # micro-batches, so the 10-minute live watermark would drop the older alerts.
+  # Later options win, so the two values can still be overridden.
+  if [ "${1:-}" = "--backup" ]; then
+    shift
+    set -- --watermark "2 hours" --trigger "5 seconds" "$@"
+  fi
   ./spark/run_stream.sh "$@"
 }
 
@@ -201,14 +234,15 @@ cmd_nifi() {
     nifi_up || die "NiFi did not answer -- check $NIFI_HOME/logs/nifi-app.log (tried $NIFI_URL)"
   fi
   say "Deploying the flow to NiFi (reuses an existing flow unless --reset)"
+  mkdir -p "$RUN_DIR"
   if [ -n "${NIFI_PASSWORD:-}" ]; then
     python3 nifi/deploy_flow.py --url "$NIFI_URL" --user "${NIFI_USER:-admin}" \
-      --password "$NIFI_PASSWORD" --start --export nifi/wiki-deletions-flow.json "$@"
+      --password "$NIFI_PASSWORD" --start --export "$RUN_DIR/wiki-deletions-flow.json" "$@"
   else
     # A local NiFi with anonymous access needs no password; deploy_flow.py
     # prints a clear error if this instance actually requires a login.
     python3 nifi/deploy_flow.py --url "$NIFI_URL" \
-      --start --export nifi/wiki-deletions-flow.json "$@"
+      --start --export "$RUN_DIR/wiki-deletions-flow.json" "$@"
   fi
 }
 
@@ -222,6 +256,7 @@ cmd_demo() {
   mkdir -p "$RUN_DIR"
   rm -rf "$RUN_DIR/checkpoints"   # fresh checkpoint: replay the topic from earliest
   timeout -s TERM "$seconds" ./spark/run_stream.sh --trigger "5 seconds" \
+    --watermark "0 seconds" \
     --checkpoint-root "$RUN_DIR/checkpoints" \
     > "$RUN_DIR/demo.out" 2> "$RUN_DIR/demo.err" || true
   for pid in $(pgrep -f "SparkSubmi[t]" 2>/dev/null || true); do kill -TERM "$pid" 2>/dev/null || true; done
@@ -290,6 +325,9 @@ cmd_open() {
   if have xdg-open; then
     xdg-open "$url" >/dev/null 2>&1 &
     ok "opened $url"
+  elif have open; then
+    open "$url"
+    ok "opened $url"
   else
     ok "$url"
   fi
@@ -326,6 +364,9 @@ cmd_stop() {
   if [ -n "${NIFI_HOME:-}" ] && [ -x "$NIFI_HOME/bin/nifi.sh" ] && nifi_up; then
     (cd "$NIFI_HOME" && ./bin/nifi.sh stop) >/dev/null 2>&1 && { ok "NiFi stopped"; stopped=1; } || warn "NiFi did not stop cleanly"
   fi
+  if pkill -f 'kafka\.tools\.(consumer\.)?ConsoleConsumer' 2>/dev/null; then
+    ok "stopped Kafka console consumers"; stopped=1
+  fi
   if [ -n "${KAFKA_HOME:-}" ] && kafka_up; then
     "$KAFKA_HOME/bin/kafka-server-stop.sh" >/dev/null 2>&1 && { ok "Kafka stop requested"; stopped=1; } || warn "Kafka did not stop cleanly"
   fi
@@ -335,8 +376,10 @@ cmd_stop() {
 
 cmd_website() {
   local port="${1:-8080}"
-  say "Serving the dashboard on http://localhost:$port (Ctrl+C to stop)"
-  python3 -m http.server "$port" --directory website
+  say "Serving the dashboard on http://localhost:$port/website/ (Ctrl+C to stop)"
+  # The repo root, so the ../docs, ../data ... links on files.html work;
+  # loopback only, so nobody else on the network can read it.
+  python3 -m http.server "$port" --bind 127.0.0.1 --directory "$ROOT"
 }
 
 cmd_share() {
@@ -382,7 +425,7 @@ cmd_links() {
   detect_nifi_url
   say "Local links"
   printf '%s\n' \
-    "  Dashboard    http://localhost:8080            (./run.sh website)" \
+    "  Dashboard    http://localhost:8080/website/   (./run.sh website)" \
     "  Files page   file://$ROOT/website/files.html" \
     "  Control room file://$ROOT/website/index.html" \
     "  NiFi UI      ${NIFI_URL%/nifi-api}/nifi" \
@@ -425,13 +468,14 @@ Commands
   topics     List the Kafka topics
   reset-topic  Delete and recreate wiki-deletions (empty)
   stream     Run Spark Structured Streaming against Kafka
+             (stream --backup: 2-hour watermark for the fallback file)
   spark-reset  Remove Spark checkpoints (start from scratch)
   demo [s]   Unattended run: produce samples, stream for s seconds, show output
   logs [x]   Show the last demo console (or another .run log file)
   nifi       Deploy the NiFi flow (reuses it; --reset recreates it)
   nifi-status  Show the deployed NiFi flow status
   nifi-stop  Stop the deployed NiFi flow
-  website [port]  Serve the dashboard (default http://localhost:8080)
+  website [port]  Serve the dashboard (default http://localhost:8080/website/)
   share [port]   Share it with friends: Cloudflare tunnel + public link
   stop-app [port]  Stop the dashboard, the tunnel and the bridge; free the port
   bridge     Stream the Kafka topic to the dashboard (SSE, port 8765)
@@ -459,7 +503,6 @@ case "${1:-help}" in
   kafka)   cmd_kafka ;;
   topic)   cmd_topic ;;
   produce) cmd_produce ;;
-  consume) cmd_consume ;;
   stream)  shift; cmd_stream "$@" ;;
   nifi)    shift; cmd_nifi "$@" ;;
   consume) shift; cmd_consume "$@" ;;

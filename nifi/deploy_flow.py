@@ -328,6 +328,14 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--template", default=str(DEFAULT_TEMPLATE))
     args = parser.parse_args(argv)
 
+    try:
+        return run(args)
+    except RuntimeError as error:
+        print(f"ERROR: {error}", file=sys.stderr)
+        return 1
+
+
+def run(args: argparse.Namespace) -> int:
     nifi = Nifi(args.url)
     nifi.login(args.user, args.password)
     if args.status or args.stop:

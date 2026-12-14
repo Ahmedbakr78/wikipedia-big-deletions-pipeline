@@ -24,6 +24,12 @@ MIN_KEEP="${4:-2000}"
 RCSTART="${5:-}"
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 URL='https://en.wikipedia.org/w/api.php?action=query&list=recentchanges&rcprop=title%7Cids%7Csizes%7Ctimestamp%7Cuser&rclimit=500&rcnamespace=0&format=json'
+# Never overwrite the committed data by accident: the expected counts and the
+# tests are built from it.
+if [ "$OUT" -ef "$ROOT/data/fallback_recentchanges.json" ] && [ "${FORCE:-0}" != 1 ]; then
+  echo "refusing to overwrite $OUT -- give another output file, or set FORCE=1" >&2
+  exit 1
+fi
 RAW="$(mktemp)"
 BODY="$(mktemp)"
 

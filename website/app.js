@@ -2089,7 +2089,7 @@ function ingestLive(raw) {
     oldlen: toInt(raw.oldlen),
     newlen: toInt(raw.newlen),
     timestamp: String(raw.timestamp || raw.eventtime || new Date().toISOString()),
-    user: liveEditorKey(raw.user),
+    user: liveEditorKey(raw.user || raw.user_key),
   };
   if (!record.title || record.oldlen === null || record.newlen === null) return;
   const removed = record.oldlen - record.newlen;
@@ -4173,6 +4173,8 @@ function init() {
   renderOverviewStats();
   restoreSession();
   showView(location.hash ? location.hash.slice(1) : settings.defaultView, { push: false });
+  // A hash typed in the address bar or a Back step must switch the view too.
+  window.addEventListener("hashchange", () => showView(location.hash.slice(1), { push: false }));
   renderAll();
   updateDemoControls();
   updateLiveSourceStatus();

@@ -238,7 +238,7 @@ PROCESSORS: list[Processor] = [
         key="log-normal", name="LogAttribute - normal (dropped)",
         cls="org.apache.nifi.processors.standard.LogAttribute",
         x=1700, y=300,
-        properties={"Log Level": "info", "Log Payload": "false"},
+        properties={"Log Level": "debug", "Log Payload": "false"},
         auto_terminate=("success",),
         comment="Records that did not match any alert rule. Count them to show kept vs dropped.",
     ),

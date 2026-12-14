@@ -347,7 +347,7 @@
                 <properties>
                     <entry>
                         <key>Log Level</key>
-                        <value>info</value>
+                        <value>debug</value>
                     </entry>
                     <entry>
                         <key>Log Payload</key>

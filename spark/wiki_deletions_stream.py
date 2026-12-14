@@ -235,7 +235,26 @@ def clean_alerts(df: DataFrame, threshold: int) -> DataFrame:
             .when(blank, rules.REASON_PAGE_BLANKED)
             .when(mass, rules.REASON_MASS_REMOVAL),
         )
-        .drop("user_key", "revid")
+        .drop("user_key")
+    )
+
+
+def drop_repeats(alerts: DataFrame) -> DataFrame:
+    """Count each edit once, however often NiFi delivered it.
+
+    The live source re-reads overlapping windows of the API, so Kafka delivery
+    is at-least-once. ``revid`` identifies the edit; a message without one
+    (hand-made) falls back to its title, time and sizes. Needs a watermark on
+    ``event_ts`` already, which bounds the state Spark keeps.
+    """
+    key = F.coalesce(
+        F.col("revid").cast(StringType()),
+        F.concat_ws("|", "title", "eventtime", "oldlen", "newlen"),
+    )
+    return (
+        alerts.withColumn("dedup_key", key)
+        .dropDuplicatesWithinWatermark(["dedup_key"])
+        .drop("dedup_key", "revid")
     )
 
 
@@ -431,7 +450,9 @@ def run_streaming(spark: SparkSession, args: argparse.Namespace) -> None:
     )
 
     # Watermark must be applied before the windowed aggregation.
-    alerts = clean_alerts(parsed, args.threshold).withWatermark("event_ts", args.watermark)
+    alerts = drop_repeats(
+        clean_alerts(parsed, args.threshold).withWatermark("event_ts", args.watermark)
+    )
 
     print()
     print(LINE)
@@ -561,6 +582,7 @@ def run_replay(spark: SparkSession, args: argparse.Namespace) -> int:
     print_page_batch(pages, 0, args.top_n)
     print_window_batch(totals, 0)
     print_editor_batch(editors, 0)
+    print(f" TOTAL alerts: {alerts.count()}")
 
     if args.json:
         summary = {

@@ -250,7 +250,7 @@ record and the hand-checked sample.
 ./run.sh consume    # check what NiFi published
 ./run.sh stream     # Spark Structured Streaming
 ./run.sh demo 60    # unattended: produce samples, stream 60 s, print the result
-./run.sh website    # the dashboard on http://localhost:8080
+./run.sh website    # the dashboard on http://localhost:8080/website/
 ./run.sh share      # the same dashboard + a public Cloudflare link
 ```
 
@@ -275,7 +275,7 @@ record and the hand-checked sample.
 | `nifi` | Deploy the NiFi flow (reuses it; `--reset` recreates it) |
 | `nifi-status` | Show the deployed NiFi flow status |
 | `nifi-stop` | Stop the deployed NiFi flow |
-| `website [port]` | Serve the dashboard (default `http://localhost:8080`) |
+| `website [port]` | Serve the dashboard (default `http://localhost:8080/website/`, this machine only) |
 | `share [port]` | Serve it and print a public Cloudflare link to send to friends |
 | `stop-app [port]` | Stop the dashboard, the tunnel and the bridge; free the port |
 | `open [x]` | Open a local link: `files`, `app`, `nifi`, `spark`, `github` |
@@ -325,7 +325,7 @@ Full details: [`docs/SETUP.md`](docs/SETUP.md) ·
 
 ```bash
 ./run.sh all          # tests + a real Spark replay of the saved response
-make website          # open http://localhost:8080 and press Start
+make website          # open http://localhost:8080/website/ and press Start
 ```
 
 ---
@@ -520,7 +520,10 @@ flowchart LR
 
 - Events carry the Wikipedia edit timestamp (event time), not the arrival time.
 - A **10-minute watermark** tolerates late records; anything later is dropped
-  by Spark, as documented.
+  by Spark, as documented. For the fallback file use `./run.sh stream --backup`
+  (2-hour watermark): NiFi publishes it newest-first over several micro-batches.
+- NiFi polls overlapping windows, so Kafka delivery is at-least-once. Spark
+  counts each edit once: **de-duplication on `revid`** within the watermark.
 - **Append mode** means a window is printed exactly once, when the watermark
   passes its end -- never as a partial result.
 - The window label is converted back to UTC before printing, so console,
