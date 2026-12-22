@@ -8,17 +8,12 @@ One sheet per team, for the submission.
 | Course | Selected Topics |
 | Project | Real-Time Data Pipeline Projects |
 | Selected topic | **7 -- Wikipedia Big Deletions Alert** |
-| Team ID | _fill in from the course sheet_ |
-| Team name | _fill in_ |
-| Submission date | 2026-12-09 |
 
 ## Team members
 
-| # | Name | ID | Main responsibility |
-|---|---|---|---|
-| 1 | Ahmed Abobakr | _fill in_ | NiFi flow, Kafka, Spark job, tests, docs |
-| 2 | _fill in_ | | |
-| 3 | _fill in_ | | |
+The completed official cover sheet (PDF) is handed in directly to the course
+staff. Member names and student IDs are personal data, so they are not
+published in this public repository.
 
 ## Selected project card
 
@@ -44,7 +39,7 @@ One sheet per team, for the submission.
       dashboard console in `docs/screenshots/website-live-pipeline.jpeg`)
 - [x] Test evidence (`docs/TEST_EVIDENCE.md`)
 - [x] Presentation (`docs/PRESENTATION.md`)
-- [x] This cover sheet
+- [x] Cover sheet (handed in separately as a PDF)
 
 Every requirement is tracked one by one in
 [`ASSIGNMENT_CHECKLIST.md`](ASSIGNMENT_CHECKLIST.md).

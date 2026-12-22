@@ -77,8 +77,8 @@ LogAttribute (errors)   in=    0
 - **Goal:** matching and non-matching records are routed correctly.
 - **Done:** the known sample (20 hand-checked records) routes correctly in
   `tests/test_rules.py`; the real NiFi flow routed 1 522 records into 22 alerts
-  and 1 500 normal records, matching `data/expected_counts.json`
-  (20 big-deletion + 2 mass-removal).
+  and 1 500 normal records (20 big-deletion + 2 mass-removal), the expected
+  counts for the earlier 1 522-record file.
 - **Bug found and fixed by this test:** helper attributes referenced in the
   same `UpdateAttribute` are invisible to EL -- the flow now uses two
   `UpdateAttribute` stages.
@@ -101,7 +101,7 @@ LogAttribute (errors)   in=    0
   counts.
 - **Done:** the real Spark 3.5.1 job on the saved response:
   `spark-submit --master 'local[4]' spark/wiki_deletions_stream.py --replay data/fallback_recentchanges.json --json`
-  -> **22 alerts, 14 windows**, identical to `data/expected_counts.json`.
+  -> **429 alerts, 213 windows**, identical to `data/expected_counts.json`.
 - **Bug found and fixed:** `spark.read.json` needed `multiLine=true` for the
   pretty-printed response.
 

@@ -9,7 +9,7 @@
 
 **Selected Topic 7** · Real-Time Data Pipeline Projects · **Provided by Ahmed Abobakr**
 
-[![Tests](https://img.shields.io/badge/tests-114%20passed-brightgreen)](#testing)
+[![Tests](https://img.shields.io/badge/tests-133%20passed-brightgreen)](#testing)
 [![Apache NiFi](https://img.shields.io/badge/Apache%20NiFi-1.28.1-728da3)](https://nifi.apache.org/)
 [![Apache Kafka](https://img.shields.io/badge/Apache%20Kafka-one%20local%20broker-231f20)](https://kafka.apache.org/)
 [![Apache Spark](https://img.shields.io/badge/Apache%20Spark-3.5.1-e25a1c)](https://spark.apache.org/)
@@ -599,7 +599,7 @@ python3 -m pytest tests -q      # the offline suite
 | Spark contracts | Kafka readStream, explicit schema, watermark + window, checkpoint, append mode, privacy hashing, multiLine replay | `tests/test_spark_contract.py` |
 | Website | No external assets, themes, hidden scrollbars, responsive drawer, icons defined, JS rules == Python rules on every case | `tests/test_website.py` |
 
-<img src="docs/diagrams/test-strategy.svg" alt="Test strategy: 132 automated checks across four files plus six executed checklist runs" width="100%">
+<img src="docs/diagrams/test-strategy.svg" alt="Test strategy: 133 automated checks across four files plus six executed checklist runs" width="100%">
 
 ### Really executed (JDK 21 · NiFi 1.28.1 · Kafka 3.9.1 · Spark 3.5.1)
 
@@ -611,7 +611,7 @@ python3 -m pytest tests -q      # the offline suite
 |---|---|---|
 | NiFi fallback pass | 1 522 records → **22 alerts + 1 500 normal** | queue stats |
 | Kafka | exactly 22 messages from one pass (20 big-deletion + 2 mass-removal) | [`nifi-to-kafka-messages.jsonl`](docs/evidence/nifi-to-kafka-messages.jsonl) |
-| Spark replay | exit 0, **22 alerts / 14 windows**, matches `expected_counts.json` | [`spark-replay-console.txt`](docs/evidence/spark-replay-console.txt) |
+| Spark replay | exit 0, **429 alerts / 213 windows**, matches `expected_counts.json` | [`spark-replay-console.txt`](docs/evidence/spark-replay-console.txt) |
 | Full chain | NiFi → Kafka → Spark streaming printed the window ranking | [`spark-from-nifi-console.txt`](docs/evidence/spark-from-nifi-console.txt) |
 | Streaming | Windows print **only after the watermark closes them** | [`spark-streaming-run1.txt`](docs/evidence/spark-streaming-run1.txt) |
 | Restart (Spark) | resumed at **batch 5**, not 0 | [`spark-streaming-restart.txt`](docs/evidence/spark-streaming-restart.txt) |

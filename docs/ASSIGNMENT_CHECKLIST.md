@@ -3,7 +3,7 @@
 
 Every requirement from the Selected Topics project document, checked one by
 one against this repository. Legend: **met** = delivered and verifiable here;
-**fill in** = needs your personal data (IDs, names) before submission.
+**separate** = handed in outside this public repository.
 
 ## 1. The project card -- #7 Wikipedia Big Deletions Alert
 
@@ -112,7 +112,7 @@ one against this repository. Legend: **met** = delivered and verifiable here;
 | Spark script + `spark-submit --packages` command | met | `spark/wiki_deletions_stream.py`, `spark/run_stream.sh` |
 | Recording / screenshots of console output | met | Text captures in `docs/evidence/`; dashboard console screenshot |
 | Test evidence per test + presentation | met | `docs/TEST_EVIDENCE.md`, `docs/PRESENTATION.md` |
-| Completed cover sheet (team members, Team ID) | **fill in** | `docs/COVER_SHEET.md` -- IDs and extra members are personal data only you can supply |
+| Completed cover sheet (team members, Team ID) | **separate** | The official PDF is handed in directly; member IDs are personal data and are not published here (`docs/COVER_SHEET.md`) |
 
 ## 11. Grading rubric -- where each part is answered
 
